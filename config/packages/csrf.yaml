@@ -9,3 +9,10 @@ framework:
             - submit
             - authenticate
             - logout
+            # The player stays from page to page (data-turbo-permanent) with the tokens of its first
+            # page: tied to the session, they went stale once it was renewed (24 min idle, then
+            # « Se souvenir de moi »; or an update of the site), and the heart, the listens and the
+            # saved position were refused. Checked against the request's origin instead.
+            - favorite_toggle
+            - listen_record
+            - playback_state
