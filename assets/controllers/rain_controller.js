@@ -21,7 +21,7 @@ export default class extends Controller
 
     connect()
     {
-        if (!this.timer && new Date().getMonth() === 11) {
+        if (!this.timer) {
             this.schedule(DECEMBER_FIRST);
         }
     }
@@ -32,11 +32,15 @@ export default class extends Controller
         this.timer = null;
     }
 
-    // December: a light snowfall now and then, behind the player.
+    // December: a light snowfall now and then, behind the player. The month is checked each time,
+    // not once when the page opens: Unison stays open for days, December can begin meanwhile.
     schedule([min, max])
     {
         this.timer = setTimeout(() => {
-            this.fall('snow', { above: false, count: 18 });
+            if (new Date().getMonth() === 11) {
+                this.fall('snow', { above: false, count: 18 });
+            }
+
             this.schedule(DECEMBER_NEXT);
         }, random(min, max) * 1000);
     }
