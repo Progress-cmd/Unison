@@ -547,3 +547,153 @@
     font-weight: 500;
     line-height: 1.1;
 }
+
+/* --- « Tes récaps »: one card per year (templates/history/recaps.html.twig) --- */
+
+.recaps-subtitle {
+    margin: -8px 0 24px;
+    color: var(--color-text-muted);
+}
+
+.recap-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recap-cards-empty {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+}
+
+.recap-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    height: 100%;
+    padding: 20px;
+    border-radius: 18px;
+    background: radial-gradient(circle at 15% 10%, #4b6aa8, #24345a 55%, #10172b);
+    color: white;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+a.recap-card:hover,
+a.recap-card:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgb(0 0 0 / 22%);
+}
+
+/* The year in progress: the same card, quieter, until December. */
+.recap-card.is-waiting {
+    background: radial-gradient(circle at 15% 10%, #6d6a75, #3a3842 55%, #1e1d22);
+}
+
+.recap-card small {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(255 255 255 / 70%);
+}
+
+.recap-card-head strong {
+    font-family: var(--serif);
+    font-size: 44px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.recap-card-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 0;
+}
+
+.recap-card-figures dt {
+    font-size: 12px;
+    color: rgb(255 255 255 / 70%);
+}
+
+.recap-card-figures dd {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.recap-card-artist {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+}
+
+.recap-card-artist img,
+.recap-card-initial {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.recap-card-initial {
+    display: grid;
+    place-items: center;
+    background: rgb(255 255 255 / 15%);
+    font-family: var(--serif);
+    font-size: 22px;
+}
+
+.recap-card-action {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.recap-card.is-waiting .recap-card-action {
+    font-weight: 400;
+    color: rgb(255 255 255 / 75%);
+}
+
+.recap-card-action svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* « Tous tes récaps » at the end of the years, on Mes écoutes. */
+.recap-year--all {
+    justify-content: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.recap-year--all small {
+    color: var(--color-text-muted);
+}
+
+.recap-year--all strong {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recap-card {
+        transition: none;
+    }
+
+    a.recap-card:hover,
+    a.recap-card:focus-visible {
+        transform: none;
+    }
+}
