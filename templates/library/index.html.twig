@@ -7,5 +7,16 @@
 {% block body %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'tracks'} %}
+{# The genres of the library, the biggest first: one picked shows only its tracks. #}
+{% if genres is not empty %}
+    <nav class="genre-filter" aria-label="Genres">
+        <a class="genre-chip" href="{{ path('app_library') }}" {% if genre is null %}aria-current="page"{% endif %}>Tous</a>
+        {% for row in genres %}
+            <a class="genre-chip" href="{{ path('app_library', {genre: row.genre.id}) }}" {% if genre and genre.id == row.genre.id %}aria-current="page"{% endif %}>
+                {{ row.genre.name }} <small>{{ row.tracks }}</small>
+            </a>
+        {% endfor %}
+    </nav>
+{% endif %}
 {% include 'library/_track_list.html.twig' %}
 {% endblock %}

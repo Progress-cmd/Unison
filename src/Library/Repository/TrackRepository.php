@@ -4,6 +4,7 @@ namespace App\Library\Repository;
 
 use App\Account\Entity\User;
 use App\Library\Entity\Artist;
+use App\Library\Entity\Genre;
 use App\Library\Entity\Track;
 use App\Library\Entity\FavoriteTrack;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -28,15 +29,21 @@ class TrackRepository extends ServiceEntityRepository
      *
      * @return WindowPage<Track>
      */
-    public function paginateLatest(Window $window): WindowPage
+    // The latest tracks first; only those of $genre when given.
+    public function paginateLatest(Window $window, ?Genre $genre = null): WindowPage
     {
-        $query = $this->createQueryBuilder('t')
+        $qb = $this->createQueryBuilder('t')
             ->orderBy('t.createdAt', 'DESC')
             ->addOrderBy('t.id', 'DESC')
             ->leftJoin('t.artists', 'a')
             ->addSelect('a')
-            ->getQuery()
         ;
+
+        if (null !== $genre) {
+            $qb->innerJoin('t.genres', 'g', 'WITH', 'g = :genre')->setParameter('genre', $genre);
+        }
+
+        $query = $qb->getQuery();
 
         return (new OffsetPaginator())->paginate($query, $window);
     }

@@ -139,3 +139,54 @@
         justify-content: flex-start;
     }
 }
+
+/* --- Genres above the tracks: one row of chips, scrolling sideways on a phone --- */
+
+.genre-filter {
+    display: flex;
+    gap: 8px;
+    margin: -8px 0 20px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.genre-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 14px;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.genre-chip small {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.genre-chip:hover {
+    border-color: var(--color-accent);
+}
+
+.genre-chip[aria-current="page"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: #fff;
+}
+
+.genre-chip[aria-current="page"] small {
+    color: rgb(255 255 255 / 80%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .genre-chip {
+        transition: none;
+    }
+}
