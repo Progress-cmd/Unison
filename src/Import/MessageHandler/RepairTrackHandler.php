@@ -35,7 +35,11 @@ final class RepairTrackHandler
             return;
         }
 
-        if (!is_file($this->musicDir.'/'.$track->getFileName())) {
+        $audio = $this->musicDir.'/'.$track->getFileName();
+
+        if (!is_file($audio) || 0 === filesize($audio)) {
+            // yt-dlp doesn't write over an existing file (--no-overwrites), even an empty one.
+            @unlink($audio);
             $track->setFileName($this->ytDlpClient->downloadAudio($track->getSourceUrl()));
         }
 
@@ -61,6 +65,7 @@ final class RepairTrackHandler
 
     private function isLocalFile(?string $cover): bool
     {
-        return null !== $cover && str_starts_with($cover, '/covers/') && is_file($this->publicDir.$cover);
+        return null !== $cover && str_starts_with($cover, '/covers/') && is_file($this->publicDir.$cover)
+            && filesize($this->publicDir.$cover) > 0 && false !== @getimagesize($this->publicDir.$cover);
     }
 }
