@@ -98,16 +98,33 @@ class TrackRepository extends ServiceEntityRepository
         return (new OffsetPaginator())->paginate($query, $window);
     }
 
-    // The length of all the tracks of an artist, in seconds (the « 100 % » playlists).
-    public function durationByArtist(Artist $artist): int
+    /**
+     * The tracks of a « 100 % » playlist (an artist's or a genre's), by title.
+     */
+    public function paginateMix(Artist|Genre $subject, Window $window): WindowPage
     {
-        return (int) $this->createQueryBuilder('t')
-            ->select('SUM(t.duration)')
-            ->innerJoin('t.artists', 'a')
-            ->andWhere('a = :artist')
-            ->setParameter('artist', $artist)
+        $query = $this->mixQuery($subject)
+            ->leftJoin('t.artists', 'a')
+            ->addSelect('a')
+            ->orderBy('t.title', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
             ->getQuery()
-            ->getSingleScalarResult()
+        ;
+
+        return (new OffsetPaginator())->paginate($query, $window);
+    }
+
+    // The length of a « 100 % » playlist, in seconds.
+    public function durationOfMix(Artist|Genre $subject): int
+    {
+        return (int) $this->mixQuery($subject)->select('SUM(t.duration)')->getQuery()->getSingleScalarResult();
+    }
+
+    private function mixQuery(Artist|Genre $subject): QueryBuilder
+    {
+        return $this->createQueryBuilder('t')
+            ->innerJoin($subject instanceof Artist ? 't.artists' : 't.genres', 'subject', 'WITH', 'subject = :subject')
+            ->setParameter('subject', $subject)
         ;
     }
 

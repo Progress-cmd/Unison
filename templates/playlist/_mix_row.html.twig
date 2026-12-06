@@ -1,0 +1,12 @@
+{# One row of « 100 % » cards (Mixes::forUser), scrolling sideways. #}
+<ul class="mix-row">
+    {% for mix in mixes %}
+        <li>
+            <a class="mix-card" href="{{ path('app_mix', {kind: mix.kind, id: mix.subject.id}) }}">
+                {% include 'playlist/_mix_cover.html.twig' with {subject: mix.subject, covers: mix.covers} %}
+                <span class="mix-name">100 % {{ mix.subject.name }}</span>
+                <span class="mix-count">{{ mix.tracks }} titres</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>

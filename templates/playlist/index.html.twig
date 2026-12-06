@@ -11,21 +11,19 @@
     {{ form_row(form.name) }}
     <button type="submit" class="btn">Créer</button>
 {{ form_end(form) }}
-{# Made by Unison from the library: every track of an artist, kept apart from the playlists below. #}
-{% if mixes is not empty %}
+{# Made by Unison from the library: every track of an artist or of a genre, kept apart from the
+   playlists below. #}
+{% if artistMixes is not empty or genreMixes is not empty %}
     <h2>100 %</h2>
-    <p class="mixes-subtitle">Tous les titres d'un artiste, tenus à jour tout seuls.</p>
-    <ul class="mix-row">
-        {% for mix in mixes %}
-            <li>
-                <a class="mix-card" href="{{ path('app_mix_artist', {id: mix.artist.id}) }}">
-                    {% include 'playlist/_mix_cover.html.twig' with {artist: mix.artist} %}
-                    <span class="mix-name">100 % {{ mix.artist.name }}</span>
-                    <span class="mix-count">{{ mix.tracks }} titres</span>
-                </a>
-            </li>
-        {% endfor %}
-    </ul>
+    <p class="mixes-subtitle">Tous les titres d'un artiste ou d'un genre, tenus à jour tout seuls.</p>
+    {% if artistMixes is not empty %}
+        <h3 class="mix-row-title">Artistes</h3>
+        {% include 'playlist/_mix_row.html.twig' with {mixes: artistMixes} %}
+    {% endif %}
+    {% if genreMixes is not empty %}
+        <h3 class="mix-row-title">Genres</h3>
+        {% include 'playlist/_mix_row.html.twig' with {mixes: genreMixes} %}
+    {% endif %}
 {% endif %}
 
 <h2>Nos playlists</h2>

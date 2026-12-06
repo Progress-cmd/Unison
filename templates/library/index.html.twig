@@ -17,6 +17,13 @@
             </a>
         {% endfor %}
     </nav>
+    {# The genre picked has enough tracks for its « 100 % » playlist (Mixes::MIN_TRACKS). #}
+    {% if genre and page.totalCount >= constant('App\\Playlist\\Mix\\Mixes::MIN_TRACKS') %}
+        <a class="btn btn-secondary genre-mix-link" href="{{ path('app_mix', {kind: 'genre', id: genre.id}) }}">
+            {{ ux_icon('material-symbols:queue-music') }}
+            100 % {{ genre.name }}
+        </a>
+    {% endif %}
 {% endif %}
 {% include 'library/_track_list.html.twig' %}
 {% endblock %}
