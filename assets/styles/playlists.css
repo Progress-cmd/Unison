@@ -348,3 +348,131 @@
         transition: none;
     }
 }
+
+/* --- « 100 % »: every track of an artist (templates/playlist/mix.html.twig) --- */
+
+.mixes-subtitle {
+    margin: -8px 0 16px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+/* One row of square covers, scrolling sideways. */
+.mix-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 132px;
+    gap: 16px;
+    margin: 0 0 32px;
+    padding: 0 0 8px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+}
+
+.mix-row > li {
+    scroll-snap-align: start;
+}
+
+.mix-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.mix-card .mix-cover {
+    margin-bottom: 8px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mix-card:hover .mix-cover,
+.mix-card:focus-visible .mix-cover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+}
+
+.mix-name {
+    overflow: hidden;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mix-count {
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+/* The artist's photo, darkened at the bottom under a big « 100 % ». */
+.mix-cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--color-accent-soft);
+}
+
+.mix-cover img,
+.mix-cover-initial {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mix-cover-initial {
+    display: grid;
+    place-items: center;
+    color: var(--color-accent);
+    font-family: var(--serif);
+    font-size: 56px;
+}
+
+.mix-cover::after {
+    content: "";
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+}
+
+.mix-cover-badge {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    z-index: 1;
+    color: white;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* Bigger on its own page, in the header. */
+.detail-header > .mix-cover {
+    width: 180px;
+    flex: none;
+}
+
+.detail-header > .mix-cover .mix-cover-badge {
+    font-size: 38px;
+}
+
+.artist-mix-link {
+    margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mix-card .mix-cover {
+        transition: none;
+    }
+
+    .mix-card:hover .mix-cover,
+    .mix-card:focus-visible .mix-cover {
+        transform: none;
+    }
+}

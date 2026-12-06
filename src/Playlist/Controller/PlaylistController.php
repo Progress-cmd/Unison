@@ -5,6 +5,7 @@ namespace App\Playlist\Controller;
 use App\Account\Entity\User;
 use App\Library\Repository\FavoriteTrackRepository;
 use App\Playlist\Entity\Playlist;
+use App\Playlist\Mix\ArtistMixes;
 use App\Playlist\Form\PlaylistType;
 use App\Playlist\Repository\PlaylistRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class PlaylistController extends AbstractController
 {
     #[Route('/playlists', name: 'app_playlists')]
-    public function index(Request $request, EntityManagerInterface $em, PlaylistRepository $playlistRepository, #[CurrentUser] User $user): Response
+    public function index(Request $request, EntityManagerInterface $em, PlaylistRepository $playlistRepository, ArtistMixes $artistMixes, #[CurrentUser] User $user): Response
     {
         $playlist = new Playlist($user);
         $form = $this->createForm(PlaylistType::class, $playlist);
@@ -34,6 +35,8 @@ final class PlaylistController extends AbstractController
         return $this->render('playlist/index.html.twig', [
             'form' => $form,
             'playlists' => $playlistRepository->findBy([], ['updatedAt' => 'DESC']),
+            // The « 100 % » of the artists the account listens to most (not saved, not shared).
+            'mixes' => $artistMixes->forUser($user, 12),
         ]);
     }
 

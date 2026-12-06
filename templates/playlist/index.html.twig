@@ -11,6 +11,23 @@
     {{ form_row(form.name) }}
     <button type="submit" class="btn">Créer</button>
 {{ form_end(form) }}
+{# Made by Unison from the library: every track of an artist, kept apart from the playlists below. #}
+{% if mixes is not empty %}
+    <h2>100 %</h2>
+    <p class="mixes-subtitle">Tous les titres d'un artiste, tenus à jour tout seuls.</p>
+    <ul class="mix-row">
+        {% for mix in mixes %}
+            <li>
+                <a class="mix-card" href="{{ path('app_mix_artist', {id: mix.artist.id}) }}">
+                    {% include 'playlist/_mix_cover.html.twig' with {artist: mix.artist} %}
+                    <span class="mix-name">100 % {{ mix.artist.name }}</span>
+                    <span class="mix-count">{{ mix.tracks }} titres</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
 <h2>Nos playlists</h2>
 <ul class="playlist-list">
     {% for playlist in playlists %}

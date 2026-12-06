@@ -20,6 +20,13 @@
     <div class="detail-info">
         <h2>{{ artist.name }}</h2>
         <span class="artist-tracks">{% if trackCount == 0 %}Aucun titre{% elseif trackCount == 1 %}1 titre{% else %}{{ trackCount }} titres{% endif %}</span>
+        {# Enough tracks for a « 100 % » playlist (ArtistMixes::MIN_TRACKS). #}
+        {% if trackCount >= constant('App\\Playlist\\Mix\\ArtistMixes::MIN_TRACKS') %}
+            <a class="btn btn-secondary artist-mix-link" href="{{ path('app_mix_artist', {id: artist.id}) }}">
+                {{ ux_icon('material-symbols:queue-music') }}
+                100 % {{ artist.name }}
+            </a>
+        {% endif %}
     </div>
 </div>
 {% if artist.albums is not empty %}
