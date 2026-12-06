@@ -80,6 +80,14 @@
                 }), 'Aucune écoute pour l\'instant.') }}
             </section>
         </div>
+
+        <div class="chart-grid chart-grid--single">
+            <section class="chart-card" aria-labelledby="chart-genres">
+                <h2 class="chart-title" id="chart-genres">Tes genres</h2>
+                <p class="chart-subtitle">Ce que tu écoutes, depuis le début</p>
+                {{ charts.radar(genreRadar, genres, 'écoute', 'écoutes', 'Les genres de tes titres arrivent : ils sont cherchés après chaque import.') }}
+            </section>
+        </div>
     </section>
 
     <h2 class="listens-history-title">Historique</h2>

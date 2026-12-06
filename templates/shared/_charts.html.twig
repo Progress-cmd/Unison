@@ -78,3 +78,50 @@
         </ol>
     {% endif %}
 {% endmacro %}
+
+{# A web, one axis per row: radar = App\Shared\Stats\RadarChart::build(rows), null under three
+   rows (then a ranking says it better). Each label carries its share; the table has the numbers. #}
+{% macro radar(radar, rows, singular, plural, empty) %}
+    {% if rows is empty %}
+        <p class="chart-empty">
+            {{ ux_icon('material-symbols:query-stats') }}
+            {{ empty }}
+        </p>
+    {% elseif radar is null %}
+        {{ _self.ranking(rows, empty) }}
+    {% else %}
+        <div class="chart radar">
+            <svg class="radar-svg" viewBox="-80 -14 460 328" role="img" aria-label="{{ rows|map(row => row.name ~ ' : ' ~ row.value ~ ' ' ~ (row.value > 1 ? plural : singular))|join(', ') }}">
+                {% for ring in radar.rings %}
+                    <polygon class="radar-ring" points="{{ ring }}"/>
+                {% endfor %}
+                {% for axis in radar.axes %}
+                    <line class="radar-axis" x1="{{ radar.centre }}" y1="{{ radar.centre }}" x2="{{ axis.end.x }}" y2="{{ axis.end.y }}"/>
+                {% endfor %}
+                <polygon class="radar-shape" points="{{ radar.shape }}"/>
+                {% for axis in radar.axes %}
+                    <circle class="radar-point" cx="{{ axis.point.x }}" cy="{{ axis.point.y }}" r="3.5">
+                        <title>{{ axis.name }} : {{ axis.value|number_format(0, ',', ' ') }} {{ axis.value > 1 ? plural : singular }}</title>
+                    </circle>
+                    <text class="radar-label" x="{{ axis.label.x }}" y="{{ axis.lift ? axis.label.y - 16 : axis.label.y }}" text-anchor="{{ axis.anchor }}" dominant-baseline="{{ axis.baseline }}">
+                        {{- axis.name -}}
+                        <tspan class="radar-share" x="{{ axis.label.x }}" dy="1.2em">{{ axis.share }} %</tspan>
+                    </text>
+                {% endfor %}
+            </svg>
+            <details class="chart-table">
+                <summary>Voir les chiffres</summary>
+                <table>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <th scope="row">{{ row.name }}</th>
+                                <td>{{ row.value|number_format(0, ',', ' ') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        </div>
+    {% endif %}
+{% endmacro %}

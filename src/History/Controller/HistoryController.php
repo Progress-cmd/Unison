@@ -9,6 +9,7 @@ use App\Library\Repository\FavoriteTrackRepository;
 use App\Playback\Service\ListQueue;
 use App\Shared\Pagination\ListPage;
 use App\Shared\Stats\LocalCalendar;
+use App\Shared\Stats\RadarChart;
 use Doctrine\ORM\Tools\Pagination\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,6 +63,9 @@ final class HistoryController extends AbstractController
             'moments' => $calendar->moments($listenRepository->countPerHour(null, $user)),
             'topTracks' => $listenRepository->topTracks(5, $user),
             'topArtists' => $listenRepository->topArtists(5, $user),
+            // Up to 8 genres: past that, the web is a hedgehog.
+            'genres' => $genres = $listenRepository->topGenres(8, $user),
+            'genreRadar' => RadarChart::build($genres),
         ]);
     }
 }
