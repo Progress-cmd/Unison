@@ -12,6 +12,11 @@
     </template>
 </turbo-stream>
 
+{# The number on the Favoris tab, on the library pages. #}
+<turbo-stream action="update" target="favorites-tab-count">
+    <template>{{ summary.count }}</template>
+</turbo-stream>
+
 {# No longer a favourite: its rows leave the favourite lists (favourites page, home). #}
 {% if not isFavorite %}
     <turbo-stream action="remove" targets="[data-favorites-list] .track-{{ track.id }}"></turbo-stream>
