@@ -1,0 +1,21 @@
+{# The top of the favourites page: how many, how long, the last one added. Replaced after each
+   heart clicked (favorite_toggle.stream.html.twig). #}
+{% set hours = summary.seconds // 3600 %}
+{% set minutes = (summary.seconds % 3600) // 60 %}
+<div class="detail-header" id="favorites-summary">
+    <div class="playlist-cover favorites-cover">
+        {{ ux_icon('material-symbols:favorite') }}
+    </div>
+    <div class="detail-info">
+        <h2>Tes favoris</h2>
+        <div class="playlist-summary">
+            {% if summary.count == 0 %}
+                Aucun favori pour l'instant : touche le cœur d'un titre pour l'ajouter ici.
+            {% else %}
+                {{ summary.count }} titre{{ summary.count > 1 ? 's' }} ·
+                {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min ·
+                dernier ajout le {{ summary.lastAddedAt|date('d/m/Y') }}
+            {% endif %}
+        </div>
+    </div>
+</div>

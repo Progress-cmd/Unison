@@ -7,5 +7,6 @@
 {% block body %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'favorites'} %}
+{% include 'library/_favorites_summary.html.twig' %}
 {% include 'library/_track_list.html.twig' with {favoritesList: true} %}
 {% endblock %}
