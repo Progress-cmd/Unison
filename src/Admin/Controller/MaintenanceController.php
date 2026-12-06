@@ -7,6 +7,7 @@ use App\Admin\Maintenance\MediaCheck;
 use App\Import\Message\RepairTrack;
 use App\Import\Service\YtDlpClient;
 use App\Library\Message\FindArtistPicture;
+use App\Library\Message\FindTrackGenre;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,7 +31,7 @@ final class MaintenanceController extends AbstractController
 
         return $this->render('admin/maintenance.html.twig', [
             'report' => $report,
-            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']),
+            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']) + count($report['tracksWithoutGenre']),
             'cookies' => $cookiesFile->status(),
             'ytDlpVersion' => $version,
             'ytDlpAge' => $age,
@@ -69,9 +70,15 @@ final class MaintenanceController extends AbstractController
             $bus->dispatch(new FindArtistPicture($artist->getId()));
         }
 
+        foreach ($report['tracksWithoutGenre'] as $track) {
+            $bus->dispatch(new FindTrackGenre($track->getId()));
+        }
+
         $done = array_filter([
             $tracks ? sprintf('%d titre%s en réparation', count($tracks), count($tracks) > 1 ? 's' : '') : null,
             ($n = count($report['artistsWithoutPicture'])) ? sprintf('%d photo%s d\'artiste à chercher', $n, $n > 1 ? 's' : '') : null,
+            // iTunes takes one search every 3.5 s: about 17 titles a minute.
+            ($n = count($report['tracksWithoutGenre'])) ? sprintf('%d genre%s à chercher (environ %d min)', $n, $n > 1 ? 's' : '', max(1, (int) ceil($n / 17))) : null,
         ]);
 
         $this->addFlash('success', $done

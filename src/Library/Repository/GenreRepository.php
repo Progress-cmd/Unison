@@ -3,6 +3,7 @@
 namespace App\Library\Repository;
 
 use App\Library\Entity\Genre;
+use App\Library\Entity\Track;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,28 +17,52 @@ class GenreRepository extends ServiceEntityRepository
         parent::__construct($registry, Genre::class);
     }
 
-//    /**
-//     * @return Genre[] Returns an array of Genre objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('g')
-//            ->andWhere('g.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('g.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    public function findOrCreate(string $name): Genre
+    {
+        $genre = $this->findOneBy(['name' => $name]);
 
-//    public function findOneBySomeField($value): ?Genre
-//    {
-//        return $this->createQueryBuilder('g')
-//            ->andWhere('g.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+        if (null === $genre) {
+            $genre = (new Genre())->setName($name);
+            $this->getEntityManager()->persist($genre);
+        }
+
+        return $genre;
+    }
+
+    /**
+     * Gives the track this genre (iTunes files a song under one), or none when it wasn't found,
+     * and notes that it was looked for.
+     */
+    public function assign(Track $track, ?string $name): void
+    {
+        foreach ($track->getGenres() as $genre) {
+            $track->removeGenre($genre);
+        }
+
+        if (null !== $name) {
+            $track->addGenre($this->findOrCreate($name));
+        }
+
+        $track->setGenreSearchedAt(new \DateTimeImmutable());
+    }
+
+    /**
+     * The genres that have tracks, the biggest first, with their number of tracks.
+     *
+     * @return list<array{genre: Genre, tracks: int}>
+     */
+    public function findWithCounts(): array
+    {
+        $rows = $this->createQueryBuilder('g')
+            ->select('g AS genre, COUNT(t.id) AS tracks')
+            ->innerJoin('g.tracks', 't')
+            ->groupBy('g.id')
+            ->orderBy('tracks', 'DESC')
+            ->addOrderBy('g.name', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return array_map(fn (array $row) => ['genre' => $row['genre'], 'tracks' => (int) $row['tracks']], $rows);
+    }
 }

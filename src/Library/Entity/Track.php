@@ -61,6 +61,11 @@ class Track
     #[ORM\ManyToMany(targetEntity: Genre::class, inversedBy: 'tracks')]
     private Collection $genres;
 
+    // When the genre was last looked for (TrackGenre): a track iTunes doesn't know stays without
+    // genre, and isn't looked for again at each repair.
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $genreSearchedAt = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $addedBy = null;
@@ -220,6 +225,18 @@ class Track
     public function removeArtist(Artist $artist): static
     {
         $this->artists->removeElement($artist);
+
+        return $this;
+    }
+
+    public function getGenreSearchedAt(): ?\DateTimeImmutable
+    {
+        return $this->genreSearchedAt;
+    }
+
+    public function setGenreSearchedAt(?\DateTimeImmutable $genreSearchedAt): static
+    {
+        $this->genreSearchedAt = $genreSearchedAt;
 
         return $this;
     }
