@@ -21,6 +21,11 @@ class Artist
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $image = null;
 
+    // When the photo was last looked for (ArtistPicture): an artist Deezer doesn't know keeps
+    // its initial, and isn't looked for again at each repair.
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $pictureSearchedAt = null;
+
     /**
      * @var Collection<int, Album>
      */
@@ -64,6 +69,18 @@ class Artist
     public function setImage(?string $image): static
     {
         $this->image = $image;
+
+        return $this;
+    }
+
+    public function getPictureSearchedAt(): ?\DateTimeImmutable
+    {
+        return $this->pictureSearchedAt;
+    }
+
+    public function setPictureSearchedAt(?\DateTimeImmutable $pictureSearchedAt): static
+    {
+        $this->pictureSearchedAt = $pictureSearchedAt;
 
         return $this;
     }

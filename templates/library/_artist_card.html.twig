@@ -1,3 +1,4 @@
+{# `trackCounts`: the number of tracks by artist id (ArtistRepository::countTracks). #}
 <a class="artist-card" href="{{ path('app_artists_show', {'id': artist.id}) }}">
     {% if artist.image %}
         <img class="artist-image" src="{{ artist.image }}" alt="" loading="lazy">
@@ -7,6 +8,7 @@
 
     <div class="artist-info">
         <span class="artist-name">{{ artist.name }}</span>
-        <span class="artist-count">{% if artist.tracks|length == 0 %}Aucun titre{% elseif artist.tracks|length == 1%}1 titre{% else %}{{ artist.tracks|length }} titres{% endif %}</span>
+        {% set count = trackCounts[artist.id] ?? 0 %}
+        <span class="artist-count">{% if count == 0 %}Aucun titre{% elseif count == 1 %}1 titre{% else %}{{ count }} titres{% endif %}</span>
     </div>
 </a>

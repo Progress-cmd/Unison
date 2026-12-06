@@ -19,15 +19,19 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class ArtistController extends AbstractController
 {
     #[Route('/library/artists', name: 'app_artists')]
-    public function index(ArtistRepository $artistRepository): Response
+    public function index(Request $request, ArtistRepository $artistRepository): Response
     {
-        return $this->render('library/artists.html.twig', [
-            'artists' => $artistRepository->findBy([], ['name' => 'ASC']),
+        $page = $artistRepository->paginateByName(ListPage::window($request));
+
+        // The next 50, while scrolling: the cards alone.
+        return $this->render(ListPage::isNextRows($request) ? 'library/_artist_rows.html.twig' : 'library/artists.html.twig', [
+            'page' => $page,
+            'trackCounts' => $artistRepository->countTracks($page),
         ]);
     }
 
     #[Route('/artists/{id}', name: 'app_artists_show', requirements: ['id' => '[0-9]+'])]
-    public function show(Request $request, Artist $artist, #[CurrentUser] User $user, FavoriteTrackRepository $favoriteTrackRepository, TrackRepository $trackRepository, ListQueue $listQueue): Response
+    public function show(Request $request, Artist $artist, #[CurrentUser] User $user, ArtistRepository $artistRepository, FavoriteTrackRepository $favoriteTrackRepository, TrackRepository $trackRepository, ListQueue $listQueue): Response
     {
         // Playing a track: the whole list as a queue (JSON for the player).
         $queue = $listQueue->response($request, fn (Window $window) => $trackRepository->paginateByArtist($artist, $window)->getItems());
@@ -42,6 +46,7 @@ final class ArtistController extends AbstractController
         return $this->render(ListPage::isNextRows($request) ? 'library/_track_rows.html.twig' : 'library/artist.html.twig', [
             'artist' => $artist,
             'page' => $page,
+            'trackCount' => $page->getTotalCount(),
             'favoriteIds' => $favoriteTrackRepository->findTrackIds($user),
         ]);
     }

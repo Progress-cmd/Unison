@@ -7,13 +7,7 @@
 {% block body %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'artists'} %}
-<ul class="artist-grid">
-    {% for artist in artists %}
-        <li>
-            {% include 'library/_artist_card.html.twig' %}
-        </li>
-    {% else %}
-        <li>Aucun artiste pour l'instant.</li>
-    {% endfor %}
+<ul class="artist-grid" data-controller="infinite-scroll">
+    {% include 'library/_artist_rows.html.twig' %}
 </ul>
 {% endblock %}

@@ -7,6 +7,8 @@ use App\Library\Entity\Album;
 use App\Library\Repository\AlbumRepository;
 use App\Library\Repository\FavoriteTrackRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Shared\Pagination\ListPage;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -14,10 +16,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class AlbumController extends AbstractController
 {
     #[Route('/library/albums', name: 'app_albums')]
-    public function index(AlbumRepository $albumRepository): Response
+    public function index(Request $request, AlbumRepository $albumRepository): Response
     {
-        return $this->render('library/albums.html.twig', [
-            'albums' => $albumRepository->findAllAlbum(),
+        $page = $albumRepository->paginate(ListPage::window($request));
+
+        // The next 50, while scrolling: the cards alone.
+        return $this->render(ListPage::isNextRows($request) ? 'library/_album_rows.html.twig' : 'library/albums.html.twig', [
+            'page' => $page,
         ]);
     }
 

@@ -24,7 +24,8 @@ final class HomeController extends AbstractController
             'tracks' => $trackRepository->findFavorites($user, 5),
             'recentAlbums' => $albumRepository->findAllAlbum(6),
             'discoverTracks' => $trackRepository->findRandom(8),
-            'topArtists' => $artistRepository->findTop(6),
+            'topArtists' => $topArtists = $artistRepository->findTop(6),
+            'trackCounts' => $artistRepository->countTracks($topArtists),
         ]);
     }
 }

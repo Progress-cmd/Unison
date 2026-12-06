@@ -19,7 +19,7 @@
     {% endif %}
     <div class="detail-info">
         <h2>{{ artist.name }}</h2>
-        <span class="artist-tracks">{% if artist.tracks|length == 0 %}Aucun titre{% elseif artist.tracks|length == 1%}1 titre{% else %}{{ artist.tracks|length }} titres{% endif %}</span>
+        <span class="artist-tracks">{% if trackCount == 0 %}Aucun titre{% elseif trackCount == 1 %}1 titre{% else %}{{ trackCount }} titres{% endif %}</span>
     </div>
 </div>
 {% if artist.albums is not empty %}

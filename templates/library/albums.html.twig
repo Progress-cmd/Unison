@@ -7,13 +7,7 @@
 {% block body %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'albums'} %}
-<ul class="album-grid">
-    {% for album in albums %}
-        <li>
-            {% include 'library/_album_card.html.twig' %}
-        </li>
-    {% else %}
-        <li>Aucun album pour l'instant.</li>
-    {% endfor %}
+<ul class="album-grid" data-controller="infinite-scroll">
+    {% include 'library/_album_rows.html.twig' %}
 </ul>
 {% endblock %}

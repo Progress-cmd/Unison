@@ -10,8 +10,12 @@
     color: var(--color-text-muted);
 }
 
-/* Last row of a long list while the next 50 load (templates/shared/_more_rows.html.twig). */
-.track-list > li.list-more {
+/* Last row of a long list while the next 50 load (templates/shared/_more_rows.html.twig).
+   In a grid of cards (albums, artists), it spans the whole row. */
+.track-list > li.list-more,
+.album-grid > li.list-more,
+.artist-grid > li.list-more {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
