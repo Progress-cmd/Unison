@@ -397,6 +397,51 @@
     font-weight: 500;
 }
 
+/* --- Paste links: folded by default, the search comes first --- */
+
+.import-links summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.import-links summary::-webkit-details-marker {
+    display: none;
+}
+
+.import-links .import-heading {
+    font-size: 18px;
+}
+
+.import-links-hint {
+    display: block;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.import-links-chevron {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-muted);
+    transition: transform 0.2s ease;
+}
+
+.import-links summary:hover .import-links-chevron {
+    color: var(--color-accent);
+}
+
+.import-links[open] .import-links-chevron {
+    transform: rotate(180deg);
+}
+
+.import-links[open] summary {
+    margin-bottom: 16px;
+}
+
 .import-summary,
 .import-date,
 .import-note,
@@ -584,7 +629,8 @@
     .search-bar,
     .search-bar-submit,
     .search-bar-submit svg,
-    .track .youtube-import {
+    .track .youtube-import,
+    .import-links-chevron {
         transition: none;
     }
 
