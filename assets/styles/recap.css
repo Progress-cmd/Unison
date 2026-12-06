@@ -482,12 +482,51 @@
 
 /* --- Ways in: the home banner (December, January) and the years on « Mes écoutes » --- */
 
+/* The banner and its cross, laid over its top right corner. */
+.recap-banner-wrap {
+    position: relative;
+    margin: 0 0 24px;
+}
+
+.recap-banner-wrap.is-closing {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.recap-banner-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 18%);
+    color: white;
+    cursor: pointer;
+}
+
+.recap-banner-close:hover,
+.recap-banner-close:focus-visible {
+    background: rgb(0 0 0 / 35%);
+}
+
+.recap-banner-close svg {
+    width: 18px;
+    height: 18px;
+}
+
 .recap-banner {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 0 0 24px;
-    padding: 16px 18px;
+    margin: 0;
+    /* Room on the right for the cross above the arrow. */
+    padding: 16px 44px 16px 18px;
     border-radius: 16px;
     background: radial-gradient(circle at 15% 20%, #e0734f, #b44c30 55%, #6e2a17);
     color: white;
