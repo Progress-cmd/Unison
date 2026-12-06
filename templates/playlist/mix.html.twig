@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Unison - 100 % {{ artist.name }}{% endblock %}
+{% block title %}Unison - 100 % {{ subject.name }}{% endblock %}
 
 {% block section %}library{% endblock %}
 
@@ -17,21 +17,23 @@
 <div class="detail-header">
     {% include 'playlist/_mix_cover.html.twig' %}
     <div class="detail-info">
-        <h2>100 % {{ artist.name }}</h2>
+        <h2>100 % {{ subject.name }}</h2>
         <div class="playlist-summary">
             {{ page.totalCount }} titres ·
             {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min ·
             tenue à jour par Unison
         </div>
         <div class="playlist-actions" data-controller="discover">
-            <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_mix_artist_play', {id: artist.id}) }}">
+            <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_mix_play', {kind: kind, id: subject.id}) }}">
                 {{ ux_icon('material-symbols:shuffle') }}
                 Lecture aléatoire
             </button>
-            <a class="btn btn-secondary" href="{{ path('app_artists_show', {id: artist.id}) }}">
-                {{ ux_icon('material-symbols:person-outline') }}
-                L'artiste
-            </a>
+            {% if kind == 'artist' %}
+                <a class="btn btn-secondary" href="{{ path('app_artists_show', {id: subject.id}) }}">
+                    {{ ux_icon('material-symbols:person-outline') }}
+                    L'artiste
+                </a>
+            {% endif %}
         </div>
     </div>
 </div>
