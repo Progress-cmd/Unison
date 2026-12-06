@@ -1143,6 +1143,26 @@ a.error-context:hover {
     gap: 12px;
 }
 
+/* The frame of yt-dlp's card is only a wrapper: the card stays an item of the grid. */
+#maintenance-ytdlp {
+    display: contents;
+}
+
+/* While the files are checked and yt-dlp answers. */
+.maintenance-spinner {
+    animation: maintenance-spin 1s linear infinite;
+}
+
+@keyframes maintenance-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .maintenance-spinner {
+        animation: none;
+    }
+}
+
 .maintenance-card form {
     margin: 0;
 }

@@ -21,18 +21,35 @@ final class MaintenanceController extends AbstractController
     // Past this age, yt-dlp may no longer keep up with YouTube's changes.
     private const YTDLP_OLD_DAYS = 45;
 
+    // The page comes at once: the files (every cover opened to check it) and yt-dlp's version
+    // (yt-dlp started) arrive after, each in its frame.
     #[Route('/admin/maintenance', name: 'app_admin_maintenance')]
-    public function index(MediaCheck $mediaCheck, CookiesFile $cookiesFile, YtDlpClient $ytDlpClient): Response
+    public function index(CookiesFile $cookiesFile): Response
+    {
+        return $this->render('admin/maintenance.html.twig', [
+            'cookies' => $cookiesFile->status(),
+        ]);
+    }
+
+    #[Route('/admin/maintenance/files', name: 'app_admin_maintenance_files', methods: ['GET'])]
+    public function files(MediaCheck $mediaCheck): Response
     {
         $report = $mediaCheck->report();
+
+        return $this->render('admin/_maintenance_files.html.twig', [
+            'report' => $report,
+            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']) + count($report['tracksWithoutGenre']),
+        ]);
+    }
+
+    #[Route('/admin/maintenance/ytdlp', name: 'app_admin_maintenance_ytdlp', methods: ['GET'])]
+    public function ytDlp(YtDlpClient $ytDlpClient): Response
+    {
         $version = $ytDlpClient->version();
         $released = $version ? \DateTimeImmutable::createFromFormat('!Y.m.d', substr($version, 0, 10)) : false;
         $age = $released ? $released->diff(new \DateTimeImmutable('today'))->days : null;
 
-        return $this->render('admin/maintenance.html.twig', [
-            'report' => $report,
-            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']) + count($report['tracksWithoutGenre']),
-            'cookies' => $cookiesFile->status(),
+        return $this->render('admin/_maintenance_ytdlp.html.twig', [
             'ytDlpVersion' => $version,
             'ytDlpAge' => $age,
             'ytDlpOld' => null !== $age && $age > self::YTDLP_OLD_DAYS,
