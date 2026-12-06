@@ -5,6 +5,7 @@ namespace App\History\Repository;
 use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\Library\Entity\Artist;
+use App\Library\Entity\Genre;
 use App\Library\Entity\Track;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -135,6 +136,29 @@ class ListenRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult()
         ;
+    }
+
+    /**
+     * The most listened genres (one per track, from iTunes), with their listens.
+     *
+     * @return list<array{name: string, value: int}>
+     */
+    public function topGenres(int $limit, ?User $user = null): array
+    {
+        $rows = $this->filtered($this->getEntityManager()->createQueryBuilder(), $user)
+            ->select('g.name AS name', 'COUNT(l.id) AS value')
+            ->from(Genre::class, 'g')
+            ->innerJoin('g.tracks', 't')
+            ->innerJoin(Listen::class, 'l', 'WITH', 'l.track = t')
+            ->groupBy('g.id')
+            ->orderBy('value', 'DESC')
+            ->addOrderBy('g.name', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getArrayResult()
+        ;
+
+        return array_map(fn (array $row) => ['name' => $row['name'], 'value' => (int) $row['value']], $rows);
     }
 
     /**
