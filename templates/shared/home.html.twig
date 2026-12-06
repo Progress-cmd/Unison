@@ -19,6 +19,18 @@
         <p class="home-subtitle">Que veux-tu écouter aujourd'hui ?</p>
     {% endif %}
 
+    {# December and January: the year recap is out. #}
+    {% set recapYear = recap_announced_year() %}
+    {% if recapYear %}
+        <a class="recap-banner" href="{{ path('app_recap', {year: recapYear}) }}">
+            <span class="recap-banner-text">
+                <strong>Ton année {{ recapYear }} est prête</strong>
+                Tes titres, tes artistes, tes moments et tes records de l'année.
+            </span>
+            {{ ux_icon('material-symbols:chevron-right') }}
+        </a>
+    {% endif %}
+
     <div class="home-columns">
         <div class="home-main">
             <section class="home-section">

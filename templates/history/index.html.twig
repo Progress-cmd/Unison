@@ -9,6 +9,19 @@
 {% block body %}
 <h1>Mes écoutes</h1>
 
+{# The year recaps open so far (each one from 1 December). #}
+{% set recapYears = recap_years() %}
+{% if recapYears is not empty %}
+    <nav class="recap-years" aria-label="Tes récaps de l'année">
+        {% for year in recapYears %}
+            <a class="recap-year" href="{{ path('app_recap', {year: year}) }}">
+                <small>Récap</small>
+                <strong>{{ year }}</strong>
+            </a>
+        {% endfor %}
+    </nav>
+{% endif %}
+
 {# The figures only once there is something to count: the history says « Aucune écoute » otherwise. #}
 {% if nbListens > 0 %}
     <section class="listens-section" aria-label="En chiffres">

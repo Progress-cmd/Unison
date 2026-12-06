@@ -1,0 +1,273 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Ton année {{ recap.year }}{% endblock %}
+
+{% block section %}account{% endblock %}
+
+{# A number that counts up when its slide appears (recap_controller.js). #}
+{% macro count(value, decimals = 0) %}<span data-recap-count="{{ value }}" data-recap-decimals="{{ decimals }}">{{ value|number_format(decimals, ',', ' ') }}</span>{% endmacro %}
+
+{% macro cover(track) %}
+    {% if track.cover %}<img class="recap-cover" src="{{ track.cover }}" alt="">{% else %}<span class="recap-cover"></span>{% endif %}
+{% endmacro %}
+
+{% block body %}
+{% import _self as m %}
+{% set r = recap %}
+
+<div
+    class="recap"
+    data-controller="recap"
+    data-action="keydown@window->recap#key"
+    data-recap-close-url-value="{{ path('app_history') }}"
+>
+    <div
+        class="recap-stage"
+        data-action="click->recap#tap pointerdown->recap#swipeStart pointerup->recap#swipeEnd"
+        aria-roledescription="récit"
+        aria-label="Ton année {{ r.year }} sur Unison"
+    >
+        <div class="recap-progress" aria-hidden="true" data-recap-target="progress"></div>
+
+        <a class="recap-close" href="{{ path('app_history') }}" aria-label="Fermer le récap">
+            {{ ux_icon('material-symbols:close') }}
+        </a>
+
+        {% if r.listens < minListens %}
+            <section class="recap-slide recap-theme-ink" data-recap-target="slide">
+                <p class="recap-eyebrow">Ton année {{ r.year }}</p>
+                <h1 class="recap-title">Pas encore assez d'écoutes</h1>
+                <p class="recap-text">
+                    {{ r.listens == 0 ? 'Aucune écoute' : r.listens ~ ' écoute' ~ (r.listens > 1 ? 's') }} en {{ r.year }} :
+                    il en faut au moins {{ minListens }} pour raconter ton année. Lance de la musique, ton récap se remplira tout seul.
+                </p>
+            </section>
+        {% else %}
+            {# 1. Opening #}
+            <section class="recap-slide recap-theme-accent recap-slide--intro" data-recap-target="slide">
+                <p class="recap-eyebrow">Unison</p>
+                <h1 class="recap-title recap-title--huge">Ton année<br><em>{{ r.year }}</em></h1>
+                <p class="recap-text">{{ app.user.username }}, voici ce que tu as écouté cette année.</p>
+                <p class="recap-hint">Touche la droite pour avancer, la gauche pour revenir</p>
+            </section>
+
+            {# 2. Time #}
+            <section class="recap-slide recap-theme-night" data-recap-target="slide">
+                <p class="recap-eyebrow">Cette année, tu as écouté</p>
+                <p class="recap-figure">{{ m.count(r.minutes) }}</p>
+                <p class="recap-text recap-text--strong">minutes de musique</p>
+                <p class="recap-text">
+                    {% if r.minutes >= 1440 %}
+                        Soit {{ r.days|number_format(1, ',', ' ') }} jours entiers, sans pause.
+                    {% else %}
+                        Soit {{ r.minutes // 60 }} h {{ '%02d'|format(r.minutes % 60) }}.
+                    {% endif %}
+                </p>
+                {% if r.previousMinutes %}
+                    {% set diff = r.minutes - r.previousMinutes %}
+                    <p class="recap-badge">
+                        {{ diff >= 0 ? '+' : '–' }}{{ (diff|abs)|number_format(0, ',', ' ') }} minutes par rapport à {{ r.year - 1 }}
+                    </p>
+                {% endif %}
+            </section>
+
+            {# 3. Figures #}
+            <section class="recap-slide recap-theme-plum" data-recap-target="slide">
+                <p class="recap-eyebrow">En chiffres</p>
+                <dl class="recap-grid">
+                    <div><dt>écoutes</dt><dd>{{ m.count(r.listens) }}</dd></div>
+                    <div><dt>titres différents</dt><dd>{{ m.count(r.distinctTracks) }}</dd></div>
+                    <div><dt>artistes</dt><dd>{{ m.count(r.distinctArtists) }}</dd></div>
+                    <div><dt>découvertes</dt><dd>{{ m.count(r.discoveries) }}</dd></div>
+                </dl>
+                <p class="recap-text">
+                    {{ r.discoveries }} titre{{ r.discoveries > 1 ? 's' }} entendu{{ r.discoveries > 1 ? 's' }} pour la première fois,
+                    sur {{ r.activeDays }} jour{{ r.activeDays > 1 ? 's' }} d'écoute.
+                </p>
+            </section>
+
+            {# 4–5. Artists #}
+            {% if r.topArtists is not empty %}
+                {% set top = r.topArtists|first %}
+                <section class="recap-slide recap-theme-gold" data-recap-target="slide">
+                    <p class="recap-eyebrow">Ton artiste de l'année</p>
+                    <span class="recap-avatar" aria-hidden="true">{{ top.artist.name|first|upper }}</span>
+                    <h2 class="recap-title">{{ top.artist.name }}</h2>
+                    <p class="recap-text">{{ top.listens }} écoutes · {{ top.minutes }} minutes ensemble</p>
+                </section>
+
+                {% if r.topArtists|length > 1 %}
+                    <section class="recap-slide recap-theme-gold" data-recap-target="slide">
+                        <p class="recap-eyebrow">Tes artistes préférés</p>
+                        <ol class="recap-list">
+                            {% for row in r.topArtists %}
+                                <li>
+                                    <span class="recap-rank">{{ loop.index }}</span>
+                                    <span class="recap-avatar recap-avatar--small" aria-hidden="true">{{ row.artist.name|first|upper }}</span>
+                                    <span class="recap-list-text"><strong>{{ row.artist.name }}</strong><small>{{ row.listens }} écoutes</small></span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+                {% endif %}
+            {% endif %}
+
+            {# 6–7. Tracks #}
+            {% if r.topTracks is not empty %}
+                {% set top = r.topTracks|first %}
+                <section class="recap-slide recap-theme-accent" data-recap-target="slide">
+                    <p class="recap-eyebrow">Ton titre de l'année</p>
+                    {{ m.cover(top.track) }}
+                    <h2 class="recap-title">{{ top.track.title }}</h2>
+                    <p class="recap-text">{{ top.track.artists|map(a => a.name)|join(', ') }}</p>
+                    <p class="recap-badge">{{ top.listens }} écoutes</p>
+                </section>
+
+                {% if r.topTracks|length > 1 %}
+                    <section class="recap-slide recap-theme-accent" data-recap-target="slide">
+                        <p class="recap-eyebrow">Tes titres préférés</p>
+                        <ol class="recap-list">
+                            {% for row in r.topTracks %}
+                                <li>
+                                    <span class="recap-rank">{{ loop.index }}</span>
+                                    {{ m.cover(row.track) }}
+                                    <span class="recap-list-text"><strong>{{ row.track.title }}</strong><small>{{ row.track.artists|map(a => a.name)|join(', ') }} · {{ row.listens }} écoutes</small></span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+                {% endif %}
+            {% endif %}
+
+            {# 8. Albums #}
+            {% if r.topAlbums is not empty %}
+                <section class="recap-slide recap-theme-forest" data-recap-target="slide">
+                    <p class="recap-eyebrow">Tes albums</p>
+                    <ol class="recap-list">
+                        {% for row in r.topAlbums %}
+                            <li>
+                                <span class="recap-rank">{{ loop.index }}</span>
+                                {{ m.cover(row.album) }}
+                                <span class="recap-list-text"><strong>{{ row.album.title }}</strong><small>{{ row.listens }} écoutes</small></span>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </section>
+            {% endif %}
+
+            {# 9. Months #}
+            {% set maxMonth = max(r.months.series|map(p => p.value)) %}
+            <section class="recap-slide recap-theme-night" data-recap-target="slide">
+                <p class="recap-eyebrow">Mois par mois</p>
+                <h2 class="recap-title">Ton mois : {{ r.months.best }}</h2>
+                <p class="recap-text">{{ r.months.bestListens }} écoutes, {{ r.months.bestMinutes }} minutes.</p>
+                <ol class="recap-bars" aria-label="Écoutes par mois">
+                    {% for point in r.months.series %}
+                        <li title="{{ point.title }} : {{ point.value }} écoutes">
+                            <span class="recap-bar{{ point.title == r.months.best ? ' is-best' }}" style="--h: {{ maxMonth ? (point.value / maxMonth * 100)|round(1) : 0 }}%"></span>
+                            <span class="recap-bar-label">{{ point.label|upper }}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            {# 10. Moments #}
+            <section class="recap-slide recap-theme-plum" data-recap-target="slide">
+                <p class="recap-eyebrow">Tes moments</p>
+                <h2 class="recap-title">Surtout {{ r.profile.moment }}</h2>
+                <ul class="recap-moments">
+                    {% for moment in r.moments %}
+                        <li>
+                            <span>{{ moment.name|capitalize }} <small>{{ moment.hours }}</small></span>
+                            <span class="recap-meter"><span style="--w: {{ moment.share }}%"></span></span>
+                            <strong>{{ moment.share }} %</strong>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="recap-text">Ton heure de pointe : {{ r.peakHour }} h. Ton jour préféré : le {{ r.favoriteWeekday }}.</p>
+            </section>
+
+            {# 11. Records #}
+            <section class="recap-slide recap-theme-ink" data-recap-target="slide">
+                <p class="recap-eyebrow">Tes records</p>
+                <ul class="recap-records">
+                    <li>
+                        <strong>{{ m.count(r.bestDay.listens) }}</strong>
+                        <span>écoutes le {{ r.bestDay.date }}, ta plus grosse journée</span>
+                    </li>
+                    <li>
+                        <strong>{{ m.count(r.streak.length) }}</strong>
+                        <span>
+                            jour{{ r.streak.length > 1 ? 's' }} d'écoute d'affilée{% if r.streak.length > 1 %}, du {{ r.streak.from }} au {{ r.streak.to }}{% endif %}
+                        </span>
+                    </li>
+                    {% if r.onRepeat %}
+                        <li>
+                            <strong>{{ m.count(r.onRepeat.times) }}</strong>
+                            <span>fois « {{ r.onRepeat.track.title }} » le {{ r.onRepeat.date }} : en boucle</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </section>
+
+            {# 12. First and last #}
+            <section class="recap-slide recap-theme-forest" data-recap-target="slide">
+                <p class="recap-eyebrow">Le début et la fin</p>
+                <div class="recap-pair">
+                    <div>
+                        <small>Ton premier titre de l'année</small>
+                        {{ m.cover(r.first.track) }}
+                        <strong>{{ r.first.track.title }}</strong>
+                        <span>{{ r.first.date }}, {{ r.first.time }}</span>
+                    </div>
+                    <div>
+                        <small>Ton dernier, pour l'instant</small>
+                        {{ m.cover(r.last.track) }}
+                        <strong>{{ r.last.track.title }}</strong>
+                        <span>{{ r.last.date }}, {{ r.last.time }}</span>
+                    </div>
+                </div>
+            </section>
+
+            {# 13. Library #}
+            <section class="recap-slide recap-theme-gold" data-recap-target="slide">
+                <p class="recap-eyebrow">Ta pierre à l'édifice</p>
+                <dl class="recap-grid recap-grid--three">
+                    <div><dt>titres importés</dt><dd>{{ m.count(r.library.imported) }}</dd></div>
+                    <div><dt>favoris</dt><dd>{{ m.count(r.library.favorites) }}</dd></div>
+                    <div><dt>playlists</dt><dd>{{ m.count(r.library.playlists) }}</dd></div>
+                </dl>
+                <p class="recap-text">Ce que tu as ajouté à Unison en {{ r.year }}, pour toi et pour les autres.</p>
+            </section>
+
+            {# 14. Profile #}
+            <section class="recap-slide recap-theme-accent" data-recap-target="slide">
+                <p class="recap-eyebrow">Ton profil d'auditeur</p>
+                <h2 class="recap-title recap-title--huge">{{ r.profile.title }}</h2>
+                <p class="recap-text">{{ r.profile.text }}</p>
+                <p class="recap-badge">et surtout {{ r.profile.moment }} ({{ r.profile.momentShare }} %)</p>
+            </section>
+
+            {# 15. Summary #}
+            <section class="recap-slide recap-theme-ink recap-slide--summary" data-recap-target="slide">
+                <p class="recap-eyebrow">Ton année {{ r.year }} sur Unison</p>
+                <dl class="recap-summary">
+                    <div><dt>Minutes</dt><dd>{{ r.minutes|number_format(0, ',', ' ') }}</dd></div>
+                    <div><dt>Profil</dt><dd>{{ r.profile.title }}</dd></div>
+                    {% if r.topArtists is not empty %}<div><dt>Artiste</dt><dd>{{ (r.topArtists|first).artist.name }}</dd></div>{% endif %}
+                    {% if r.topTracks is not empty %}<div><dt>Titre</dt><dd>{{ (r.topTracks|first).track.title }}</dd></div>{% endif %}
+                    <div><dt>Mois</dt><dd>{{ r.months.best|capitalize }}</dd></div>
+                    <div><dt>Découvertes</dt><dd>{{ r.discoveries }}</dd></div>
+                </dl>
+                <div class="recap-actions" data-controller="discover">
+                    <button type="button" class="recap-button" data-action="discover#play" data-discover-url-param="{{ path('app_recap_top', {year: r.year}) }}">
+                        {{ ux_icon('material-symbols:play-arrow') }}
+                        Écouter ton top {{ r.year }}
+                    </button>
+                    <button type="button" class="recap-button recap-button--ghost" data-action="recap#restart">Revoir</button>
+                </div>
+            </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

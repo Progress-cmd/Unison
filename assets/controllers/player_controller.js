@@ -964,7 +964,8 @@ export default class extends Controller
             return;
         }
 
-        if (document.querySelector('dialog[open]')) {
+        // A window open, or the year recap (its arrows turn the slides).
+        if (document.querySelector('dialog[open], [data-controller~="recap"]')) {
             return;
         }
 
