@@ -63,16 +63,9 @@ final class ImportController extends AbstractController
             return $this->redirectToRoute('app_import');
         }
 
-        $session = $request->getSession();
-
-        // "q" in the URL: a search was just sent (an empty one clears it). Keep it for later.
-        // No "q": the page was opened from the menu. Take back the last search.
-        if ($request->query->has('q')) {
-            $query = trim($request->query->getString('q'));
-            $session->set('import_query', $query);
-        } else {
-            $query = $session->get('import_query', '');
-        }
+        // Only the search just sent (« q » in the address): opened from the menu, the page starts
+        // empty instead of running the last search again.
+        $query = trim($request->query->getString('q'));
 
         $results = [];
 
