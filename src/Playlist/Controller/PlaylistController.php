@@ -38,6 +38,7 @@ final class PlaylistController extends AbstractController
             // The « 100 % » of the artists and genres the account listens to most (not saved, not shared).
             'artistMixes' => $mixes->forUser($user, Mixes::ARTIST, 12),
             'genreMixes' => $mixes->forUser($user, Mixes::GENRE, 12),
+            'hiddenMixes' => [...$mixes->forUser($user, Mixes::ARTIST, 100, hidden: true), ...$mixes->forUser($user, Mixes::GENRE, 100, hidden: true)],
         ]);
     }
 
