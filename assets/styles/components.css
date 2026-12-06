@@ -97,6 +97,15 @@
     font-weight: 500;
 }
 
+/* How many a tab holds, small and quiet next to its name. */
+.tab-count {
+    margin-left: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 /* A section title right under the tabs needs no extra space above it. */
 .tabs + h2 {
     margin-top: 0;
