@@ -19,16 +19,22 @@
         <p class="home-subtitle">Que veux-tu écouter aujourd'hui ?</p>
     {% endif %}
 
-    {# December and January: the year recap is out. #}
+    {# December and January: the year recap is out. Its cross hides it for that year, on this
+       browser (cookie set by recap_banner_controller.js). #}
     {% set recapYear = recap_announced_year() %}
-    {% if recapYear %}
-        <a class="recap-banner" href="{{ path('app_recap', {year: recapYear}) }}">
-            <span class="recap-banner-text">
-                <strong>Ton année {{ recapYear }} est prête</strong>
-                Tes titres, tes artistes, tes moments et tes records de l'année.
-            </span>
-            {{ ux_icon('material-symbols:chevron-right') }}
-        </a>
+    {% if recapYear and app.request.cookies.get('recap_banner_closed') != recapYear %}
+        <div class="recap-banner-wrap" data-controller="recap-banner" data-recap-banner-year-value="{{ recapYear }}">
+            <a class="recap-banner" href="{{ path('app_recap', {year: recapYear}) }}">
+                <span class="recap-banner-text">
+                    <strong>Ton année {{ recapYear }} est prête</strong>
+                    Tes titres, tes artistes, tes moments et tes records de l'année.
+                </span>
+                {{ ux_icon('material-symbols:chevron-right') }}
+            </a>
+            <button type="button" class="recap-banner-close" aria-label="Fermer : le récap reste dans Mes écoutes" title="Fermer" data-action="recap-banner#close">
+                {{ ux_icon('material-symbols:close') }}
+            </button>
+        </div>
     {% endif %}
 
     <div class="home-columns">
