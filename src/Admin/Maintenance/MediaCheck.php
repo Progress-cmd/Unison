@@ -53,7 +53,8 @@ final class MediaCheck
         $orphanCovers = array_keys(array_filter($covers, fn (array $file, string $name) => !isset($usedCovers[$name]) && !$file['recent'], ARRAY_FILTER_USE_BOTH));
 
         return [
-            'missingAudio' => array_values(array_filter($tracks, fn (Track $track) => !isset($music[$track->getFileName()]))),
+            // An empty audio file is as good as none.
+            'missingAudio' => array_values(array_filter($tracks, fn (Track $track) => ($music[$track->getFileName()]['size'] ?? 0) === 0)),
             'brokenCovers' => array_values(array_filter($tracks, fn (Track $track) => !$this->coverIsHere($track->getCover(), $covers))),
             'brokenAlbumCovers' => array_values(array_filter($albums, fn (Album $album) => !$this->coverIsHere($album->getCover(), $covers))),
             'orphanMusic' => $orphanMusic,
@@ -135,6 +136,8 @@ final class MediaCheck
     {
         $name = $this->coverName($cover);
 
-        return null !== $name && isset($covers[$name]);
+        // Present, and a real picture: an empty or cut file shows as a blank square on the pages.
+        return null !== $name && isset($covers[$name]) && $covers[$name]['size'] > 0
+            && false !== @getimagesize($this->coversDir.'/'.$name);
     }
 }
