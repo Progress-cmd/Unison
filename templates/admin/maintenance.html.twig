@@ -43,9 +43,13 @@
                     <dt>Photos d'artistes à chercher</dt>
                     <dd>{{ report.artistsWithoutPicture|length }}</dd>
                 </div>
+                <div>
+                    <dt>Genres à chercher</dt>
+                    <dd>{{ report.tracksWithoutGenre|length }}</dd>
+                </div>
             </dl>
             {{ _self.titles(report.missingAudio) }}
-            <p class="help-text">Le worker retélécharge l'audio ou la pochette qui manque, et cherche chez Deezer la photo des artistes ; le reste (playlists, favoris, écoutes) ne bouge pas.</p>
+            <p class="help-text">Le worker retélécharge l'audio ou la pochette qui manque, cherche la photo des artistes (Deezer) et le genre des titres (iTunes, environ 17 par minute) ; le reste (playlists, favoris, écoutes) ne bouge pas.</p>
             <form method="post" action="{{ path('app_admin_maintenance_repair') }}">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('maintenance_repair') }}">
                 <button type="submit" class="btn" {{ nbToRepair or report.brokenAlbumCovers is not empty ? '' : 'disabled' }}>Réparer{{ nbToRepair ? ' (' ~ nbToRepair ~ ')' }}</button>

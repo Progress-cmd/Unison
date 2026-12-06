@@ -35,6 +35,7 @@ final class MediaCheck
      *     orphanCovers: list<string>,
      *     orphanBytes: int,
      *     artistsWithoutPicture: list<Artist>,
+     *     tracksWithoutGenre: list<Track>,
      * }
      */
     public function report(): array
@@ -71,6 +72,8 @@ final class MediaCheck
                 fn (Artist $artist) => null === $artist->getPictureSearchedAt()
                     || (null !== $artist->getImage() && !$this->artistPicture->isHere($artist->getImage())),
             )),
+            // Never looked for (those iTunes doesn't know aren't counted again).
+            'tracksWithoutGenre' => array_values(array_filter($tracks, fn (Track $track) => null === $track->getGenreSearchedAt())),
         ];
     }
 

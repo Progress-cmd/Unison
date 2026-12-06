@@ -155,6 +155,28 @@
                 </section>
             {% endif %}
 
+            {# 8b. Genres (once the tracks have theirs) #}
+            {% if r.genres.top is not empty %}
+                {% set topGenre = r.genres.top|first %}
+                <section class="recap-slide recap-theme-plum" data-recap-target="slide">
+                    <p class="recap-eyebrow">Tes genres</p>
+                    <h2 class="recap-title">{{ topGenre.name }}</h2>
+                    <p class="recap-text">
+                        {{ topGenre.share }} % de tes écoutes
+                        {%- if r.genres.count > 1 %}, sur {{ r.genres.count }} genres écoutés cette année{% endif %}.
+                    </p>
+                    <ul class="recap-moments">
+                        {% for genre in r.genres.top %}
+                            <li>
+                                <span>{{ genre.name }} <small>{{ genre.listens }} écoute{{ genre.listens > 1 ? 's' }}</small></span>
+                                <span class="recap-meter"><span style="--w: {{ genre.share }}%"></span></span>
+                                <strong>{{ genre.share }} %</strong>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+
             {# 9. Months #}
             {% set maxMonth = max(r.months.series|map(p => p.value)) %}
             <section class="recap-slide recap-theme-night" data-recap-target="slide">
@@ -257,7 +279,11 @@
                     {% if r.topArtists is not empty %}<div><dt>Artiste</dt><dd>{{ (r.topArtists|first).artist.name }}</dd></div>{% endif %}
                     {% if r.topTracks is not empty %}<div><dt>Titre</dt><dd>{{ (r.topTracks|first).track.title }}</dd></div>{% endif %}
                     <div><dt>Mois</dt><dd>{{ r.months.best|capitalize }}</dd></div>
-                    <div><dt>Découvertes</dt><dd>{{ r.discoveries }}</dd></div>
+                    {% if r.genres.top is not empty %}
+                        <div><dt>Genre</dt><dd>{{ (r.genres.top|first).name }}</dd></div>
+                    {% else %}
+                        <div><dt>Découvertes</dt><dd>{{ r.discoveries }}</dd></div>
+                    {% endif %}
                 </dl>
                 <div class="recap-actions" data-controller="discover">
                     <button type="button" class="recap-button" data-action="discover#play" data-discover-url-param="{{ path('app_recap_top', {year: r.year}) }}">

@@ -5,7 +5,6 @@ namespace App\Library\Service;
 use App\Library\Entity\Artist;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\Process;
-use Symfony\Component\String\UnicodeString;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -66,7 +65,7 @@ final class ArtistPicture
         // The search also returns lookalikes ("Gorillaz" brings other bands): only the same name
         // counts, accents, case and punctuation aside. The first is the most followed.
         foreach ($data['data'] ?? [] as $found) {
-            if ($this->key($found['name'] ?? '') !== $this->key($name)) {
+            if (NameKey::of($found['name'] ?? '') !== NameKey::of($name)) {
                 continue;
             }
 
@@ -76,15 +75,6 @@ final class ArtistPicture
         }
 
         return null;
-    }
-
-    // "Beyoncé", "BEYONCE" and "Beyonce." give the same key; "&" and "and" too.
-    private function key(string $name): string
-    {
-        $key = (new UnicodeString($name))->ascii()->lower()->toString();
-        $key = preg_replace('/\s*&\s*/', ' and ', $key);
-
-        return preg_replace('/[^a-z0-9]+/', '', $key);
     }
 
     private function download(string $url, int $artistId): ?string
