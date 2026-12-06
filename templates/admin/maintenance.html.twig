@@ -11,96 +11,38 @@
 </header>
 {% include 'admin/_tabs.html.twig' with {active: 'maintenance'} %}
 
-{# A few titles of a list, and how many more. #}
-{% macro titles(items) %}
-    {% if items is not empty %}
-        <p class="maintenance-names">
-            {{ items|slice(0, 6)|map(item => item.title)|join(' · ') }}
-            {%- if items|length > 6 %} · et {{ items|length - 6 }} autre{{ items|length - 6 > 1 ? 's' }}{% endif %}
-        </p>
-    {% endif %}
-{% endmacro %}
 
 <section class="admin-group" aria-labelledby="maintenance-files">
     <h2 class="admin-heading" id="maintenance-files">Fichiers</h2>
-    <div class="maintenance-grid">
-        {# What the library lacks: the worker downloads it again. #}
-        <section class="admin-card maintenance-card">
-            <h3 class="maintenance-title">
-                {{ ux_icon(nbToRepair ? 'material-symbols:build-outline' : 'material-symbols:check-circle-outline', {class: nbToRepair ? 'maintenance-icon--todo' : 'maintenance-icon--ok'}) }}
-                À réparer
-            </h3>
-            <dl class="maintenance-figures">
-                <div>
-                    <dt>Titres sans fichier audio</dt>
-                    <dd>{{ report.missingAudio|length }}</dd>
-                </div>
-                <div>
-                    <dt>Pochettes manquantes ou chez YouTube</dt>
-                    <dd>{{ report.brokenCovers|length + report.brokenAlbumCovers|length }}</dd>
-                </div>
-                <div>
-                    <dt>Photos d'artistes à chercher</dt>
-                    <dd>{{ report.artistsWithoutPicture|length }}</dd>
-                </div>
-                <div>
-                    <dt>Genres à chercher</dt>
-                    <dd>{{ report.tracksWithoutGenre|length }}</dd>
-                </div>
-            </dl>
-            {{ _self.titles(report.missingAudio) }}
-            <p class="help-text">Le worker retélécharge l'audio ou la pochette qui manque, cherche la photo des artistes (Deezer) et le genre des titres (iTunes, environ 17 par minute) ; le reste (playlists, favoris, écoutes) ne bouge pas.</p>
-            <form method="post" action="{{ path('app_admin_maintenance_repair') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('maintenance_repair') }}">
-                <button type="submit" class="btn" {{ nbToRepair or report.brokenAlbumCovers is not empty ? '' : 'disabled' }}>Réparer{{ nbToRepair ? ' (' ~ nbToRepair ~ ')' }}</button>
-            </form>
-        </section>
-
-        {# What nothing uses any more: room to free. #}
-        {% set nbOrphans = report.orphanMusic|length + report.orphanCovers|length %}
-        {% set orphanSize = report.orphanBytes|file_size %}
-        <section class="admin-card maintenance-card">
-            <h3 class="maintenance-title">
-                {{ ux_icon(nbOrphans ? 'material-symbols:folder-delete-outline' : 'material-symbols:check-circle-outline', {class: nbOrphans ? 'maintenance-icon--todo' : 'maintenance-icon--ok'}) }}
-                Fichiers orphelins
-            </h3>
-            <dl class="maintenance-figures">
-                <div>
-                    <dt>Musiques</dt>
-                    <dd>{{ report.orphanMusic|length }}</dd>
-                </div>
-                <div>
-                    <dt>Pochettes</dt>
-                    <dd>{{ report.orphanCovers|length }}</dd>
-                </div>
-            </dl>
-            <p class="help-text">Des fichiers qu'aucun titre ni album n'utilise{{ nbOrphans ? ' : ' ~ orphanSize.value ~ ' ' ~ orphanSize.unit ~ ' à libérer' }}. Ceux de moins d'une heure sont laissés (un téléchargement peut être en cours).</p>
-            <form method="post" action="{{ path('app_admin_maintenance_orphans') }}" data-turbo-confirm="Supprimer {{ nbOrphans }} fichier{{ nbOrphans > 1 ? 's' }} orphelin{{ nbOrphans > 1 ? 's' }} ? C'est définitif.">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('maintenance_orphans') }}">
-                <button type="submit" class="btn btn-danger" {{ nbOrphans ? '' : 'disabled' }}>Supprimer</button>
-            </form>
-        </section>
-    </div>
+    {# Filled once the files are checked (admin/_maintenance_files.html.twig): the page doesn't wait. #}
+    <turbo-frame id="maintenance-files" src="{{ path('app_admin_maintenance_files') }}" target="_top">
+        <div class="maintenance-grid">
+            {% for title in ['À réparer', 'Fichiers orphelins'] %}
+                <section class="admin-card maintenance-card maintenance-card--loading">
+                    <h3 class="maintenance-title">
+                        {{ ux_icon('material-symbols:progress-activity', {class: 'maintenance-icon--muted maintenance-spinner'}) }}
+                        {{ title }}
+                    </h3>
+                    <p class="help-text" role="status">Vérification des fichiers…</p>
+                </section>
+            {% endfor %}
+        </div>
+    </turbo-frame>
 </section>
 
 <section class="admin-group" aria-labelledby="maintenance-tools">
     <h2 class="admin-heading" id="maintenance-tools">Téléchargement</h2>
     <div class="maintenance-grid">
-        <section class="admin-card maintenance-card">
-            <h3 class="maintenance-title">
-                {{ ux_icon(ytDlpOld or not ytDlpVersion ? 'material-symbols:update' : 'material-symbols:check-circle-outline', {class: ytDlpOld or not ytDlpVersion ? 'maintenance-icon--todo' : 'maintenance-icon--ok'}) }}
-                yt-dlp
-            </h3>
-            {% if ytDlpVersion %}
-                <p class="maintenance-value">Version {{ ytDlpVersion }}{% if ytDlpAge is not null %} · il y a {{ ytDlpAge }} jour{{ ytDlpAge > 1 ? 's' }}{% endif %}</p>
-                <p class="help-text">
-                    {% if ytDlpOld %}<strong>Plus d'un mois et demi :</strong>{% endif %}
-                    YouTube change souvent ; reconstruire l'image prend la dernière version (<code>sudo update.sh unison --build</code> sur le serveur).
-                </p>
-            {% else %}
-                <p class="maintenance-value">yt-dlp ne répond pas sur ce serveur.</p>
-            {% endif %}
-        </section>
+        {# Filled once yt-dlp has answered (admin/_maintenance_ytdlp.html.twig). #}
+        <turbo-frame id="maintenance-ytdlp" src="{{ path('app_admin_maintenance_ytdlp') }}">
+            <section class="admin-card maintenance-card maintenance-card--loading">
+                <h3 class="maintenance-title">
+                    {{ ux_icon('material-symbols:progress-activity', {class: 'maintenance-icon--muted maintenance-spinner'}) }}
+                    yt-dlp
+                </h3>
+                <p class="help-text" role="status">Version en cours de lecture…</p>
+            </section>
+        </turbo-frame>
 
         <section class="admin-card maintenance-card">
             <h3 class="maintenance-title">

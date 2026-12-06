@@ -1,0 +1,19 @@
+{# yt-dlp's version, asked after the page is shown (starting yt-dlp takes a moment on the server):
+   MaintenanceController::ytDlp, into the frame of admin/maintenance.html.twig. #}
+<turbo-frame id="maintenance-ytdlp">
+        <section class="admin-card maintenance-card">
+            <h3 class="maintenance-title">
+                {{ ux_icon(ytDlpOld or not ytDlpVersion ? 'material-symbols:update' : 'material-symbols:check-circle-outline', {class: ytDlpOld or not ytDlpVersion ? 'maintenance-icon--todo' : 'maintenance-icon--ok'}) }}
+                yt-dlp
+            </h3>
+            {% if ytDlpVersion %}
+                <p class="maintenance-value">Version {{ ytDlpVersion }}{% if ytDlpAge is not null %} · il y a {{ ytDlpAge }} jour{{ ytDlpAge > 1 ? 's' }}{% endif %}</p>
+                <p class="help-text">
+                    {% if ytDlpOld %}<strong>Plus d'un mois et demi :</strong>{% endif %}
+                    YouTube change souvent ; reconstruire l'image prend la dernière version (<code>sudo update.sh unison --build</code> sur le serveur).
+                </p>
+            {% else %}
+                <p class="maintenance-value">yt-dlp ne répond pas sur ce serveur.</p>
+            {% endif %}
+        </section>
+</turbo-frame>
