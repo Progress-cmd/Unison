@@ -36,24 +36,29 @@ final class Mixes
 
     /**
      * The mixes of one kind with enough tracks, those the account listens to most first, then the
-     * biggest.
+     * biggest. Those it hid are left out, or alone with $hidden. The number of tracks leaves out
+     * those it removed; a mix still needs MIN_TRACKS in the library to exist.
      *
      * @return list<array{kind: string, subject: Artist|Genre, tracks: int, covers: list<string>}>
      */
-    public function forUser(User $user, string $kind, int $limit): array
+    public function forUser(User $user, string $kind, int $limit, bool $hidden = false): array
     {
         ['table' => $table, 'column' => $column] = self::LINKS[$kind];
+        $isHidden = 'EXISTS (SELECT 1 FROM mix_exclusion h WHERE h.user_id = :user AND h.kind = :kind AND h.ref_id = m.'.$column.' AND h.track_id IS NULL)';
 
         $rows = $this->db->fetchAllAssociative(
-            "SELECT m.$column AS id, COUNT(DISTINCT m.track_id) AS tracks,
+            "SELECT m.$column AS id, COUNT(DISTINCT m.track_id) AS total,
+                    COUNT(DISTINCT CASE WHEN e.id IS NULL THEN m.track_id END) AS tracks,
                     (SELECT COUNT(*) FROM listens l JOIN $table lm ON lm.track_id = l.track_id
                       WHERE lm.$column = m.$column AND l.user_id = :user) AS listens
                FROM $table m
+               LEFT JOIN mix_exclusion e ON e.user_id = :user AND e.kind = :kind AND e.ref_id = m.$column AND e.track_id = m.track_id
+              WHERE ".($hidden ? '' : 'NOT ')."$isHidden
               GROUP BY m.$column
-             HAVING tracks >= :min
+             HAVING total >= :min
               ORDER BY listens DESC, tracks DESC
               LIMIT $limit",
-            ['user' => $user->getId(), 'min' => self::MIN_TRACKS],
+            ['user' => $user->getId(), 'kind' => $kind, 'min' => self::MIN_TRACKS],
         );
 
         return $this->withSubjects($kind, $rows);

@@ -34,9 +34,46 @@
                     L'artiste
                 </a>
             {% endif %}
+            {# Out of the rows of the Playlists tab, or back in them. Only for this account. #}
+            <form method="post" action="{{ path(hidden ? 'app_mix_unhide' : 'app_mix_hide', {kind: kind, id: subject.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('mix') }}">
+                <button type="submit" class="btn btn-secondary">
+                    {{ ux_icon(hidden ? 'material-symbols:visibility-outline' : 'material-symbols:visibility-off-outline') }}
+                    {{ hidden ? 'Remettre dans Playlists' : 'Masquer' }}
+                </button>
+            </form>
         </div>
     </div>
 </div>
+
+{% if hidden %}
+    <p class="mix-notice">{{ ux_icon('material-symbols:visibility-off-outline') }} Ce 100 % est masqué : il n'apparaît plus dans l'onglet Playlists.</p>
+{% endif %}
+
+{# The tracks taken out, to put back one by one or all at once. #}
+{% if removed is not empty %}
+    <details class="mix-removed">
+        <summary>{{ removed|length }} titre{{ removed|length > 1 ? 's' }} retiré{{ removed|length > 1 ? 's' }} de ce 100 %</summary>
+        <ul>
+            {% for track in removed %}
+                <li>
+                    <span>{{ track.title }} <small>{{ track.artists|map(a => a.name)|join(', ') }}</small></span>
+                    <form method="post" action="{{ path('app_mix_restore_tracks', {kind: kind, id: subject.id}) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('mix') }}">
+                        <input type="hidden" name="track" value="{{ track.id }}">
+                        <button type="submit" class="btn btn-secondary btn-small">Remettre</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if removed|length > 1 %}
+            <form method="post" action="{{ path('app_mix_restore_tracks', {kind: kind, id: subject.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('mix') }}">
+                <button type="submit" class="btn btn-secondary">Tout remettre</button>
+            </form>
+        {% endif %}
+    </details>
+{% endif %}
 
 {% include 'library/_track_list.html.twig' %}
 {% endblock %}

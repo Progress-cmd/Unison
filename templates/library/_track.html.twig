@@ -61,6 +61,15 @@
         {{ ux_icon('material-symbols:more-vert') }}
     </button>
 
+    {# In a « 100 % » playlist: out of it, for this account (MixController). #}
+    {% if mixRemove ?? false %}
+        <form method="post" action="{{ path('app_mix_remove_track', {kind: kind, id: subject.id}) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('mix') }}">
+            <input type="hidden" name="track" value="{{ track.id }}">
+            <button class="icon-btn" aria-label="Retirer de ce 100 %" title="Retirer de ce 100 %" type="submit">{{ ux_icon('material-symbols:playlist-remove') }}</button>
+        </form>
+    {% endif %}
+
     {% if inPlaylist is defined %}
         <form method="post" action="{{ path('app_playlist_remove_track', {id: playlist.id}) }}">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('playlist_remove_track') }}">

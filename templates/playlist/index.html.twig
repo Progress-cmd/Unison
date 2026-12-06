@@ -26,6 +26,25 @@
     {% endif %}
 {% endif %}
 
+{# The « 100 % » this account hid: one click puts each back. #}
+{% if hiddenMixes is not empty %}
+    <details class="mix-hidden">
+        <summary>Masqués · {{ hiddenMixes|length }}</summary>
+        <ul>
+            {% for mix in hiddenMixes %}
+                <li>
+                    <a href="{{ path('app_mix', {kind: mix.kind, id: mix.subject.id}) }}">100 % {{ mix.subject.name }}</a>
+                    <form method="post" action="{{ path('app_mix_unhide', {kind: mix.kind, id: mix.subject.id}) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('mix') }}">
+                        <input type="hidden" name="back" value="playlists">
+                        <button type="submit" class="btn btn-secondary btn-small">Remettre</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </details>
+{% endif %}
+
 <h2>Nos playlists</h2>
 <ul class="playlist-list">
     {% for playlist in playlists %}

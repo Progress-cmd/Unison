@@ -99,11 +99,14 @@ class TrackRepository extends ServiceEntityRepository
     }
 
     /**
-     * The tracks of a « 100 % » playlist (an artist's or a genre's), by title.
+     * The tracks of a « 100 % » playlist (an artist's or a genre's), by title, without those the
+     * account removed from it ($removedIds).
+     *
+     * @param list<int> $removedIds
      */
-    public function paginateMix(Artist|Genre $subject, Window $window): WindowPage
+    public function paginateMix(Artist|Genre $subject, Window $window, array $removedIds = []): WindowPage
     {
-        $query = $this->mixQuery($subject)
+        $query = $this->mixQuery($subject, $removedIds)
             ->leftJoin('t.artists', 'a')
             ->addSelect('a')
             ->orderBy('t.title', 'ASC')
@@ -115,17 +118,23 @@ class TrackRepository extends ServiceEntityRepository
     }
 
     // The length of a « 100 % » playlist, in seconds.
-    public function durationOfMix(Artist|Genre $subject): int
+    public function durationOfMix(Artist|Genre $subject, array $removedIds = []): int
     {
-        return (int) $this->mixQuery($subject)->select('SUM(t.duration)')->getQuery()->getSingleScalarResult();
+        return (int) $this->mixQuery($subject, $removedIds)->select('SUM(t.duration)')->getQuery()->getSingleScalarResult();
     }
 
-    private function mixQuery(Artist|Genre $subject): QueryBuilder
+    private function mixQuery(Artist|Genre $subject, array $removedIds): QueryBuilder
     {
-        return $this->createQueryBuilder('t')
+        $qb = $this->createQueryBuilder('t')
             ->innerJoin($subject instanceof Artist ? 't.artists' : 't.genres', 'subject', 'WITH', 'subject = :subject')
             ->setParameter('subject', $subject)
         ;
+
+        if ([] !== $removedIds) {
+            $qb->andWhere('t.id NOT IN (:removed)')->setParameter('removed', $removedIds);
+        }
+
+        return $qb;
     }
 
     public function findRandom(int $count, ?Track $exclude = null): array
