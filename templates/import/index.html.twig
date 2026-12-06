@@ -7,7 +7,7 @@
 {% block body %}
 <header class="import-header">
     <h1>Importer</h1>
-    <p class="import-subtitle">Cherche un titre, ou colle directement des liens YouTube.</p>
+    <p class="import-subtitle">Cherche un titre pour l'importer depuis YouTube Music.</p>
 </header>
 
 <div class="import-layout">
@@ -64,8 +64,16 @@
     </div>
 
     <aside class="import-side">
-        {{ form_start(form, {attr: {class: 'form import-card', 'data-controller': 'import-preview'}}) }}
-            <h2 class="import-heading">Coller des liens</h2>
+        {# Folded by default: the search comes first. Open again when the links were refused. #}
+        <details class="import-card import-links" {% if not form.vars.valid %}open{% endif %}>
+            <summary>
+                <span>
+                    <h2 class="import-heading">Coller des liens</h2>
+                    <span class="import-links-hint">Un titre ou une playlist YouTube précis</span>
+                </span>
+                {{ ux_icon('material-symbols:expand-more', {class: 'import-links-chevron'}) }}
+            </summary>
+        {{ form_start(form, {attr: {class: 'form', 'data-controller': 'import-preview'}}) }}
 
             {{ form_row(form.urls) }}
 
@@ -84,6 +92,7 @@
 
             <button type="submit" class="btn import-submit">Importer</button>
         {{ form_end(form) }}
+        </details>
 
         <turbo-frame id="import-jobs" src="{{ path('app_import_jobs') }}"></turbo-frame>
     </aside>
