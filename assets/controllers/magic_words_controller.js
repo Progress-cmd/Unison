@@ -25,6 +25,10 @@ const WORDS = {
     vinyle: 'unison:vinyl',
     vinyles: 'unison:vinyl',
     vinyl: 'unison:vinyl',
+    groot: 'unison:groot',
+    'je s\'appelle groot': 'unison:groot',
+    'je suis groot': 'unison:groot',
+    'i am groot': 'unison:groot',
 };
 
 export default class extends Controller
@@ -33,7 +37,8 @@ export default class extends Controller
 
     check()
     {
-        const word = this.inputTarget.value.trim().toLowerCase();
+        // A phone types a curly apostrophe (« s’appelle »).
+        const word = this.inputTarget.value.trim().toLowerCase().replaceAll('’', '\'');
 
         if (WORDS[word]) {
             window.dispatchEvent(new CustomEvent(WORDS[word]));

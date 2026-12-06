@@ -72,6 +72,32 @@
                 </template>
             </div>
 
+            {# « Groot »: branches up the sides, and a little sapling in a pot that speaks (groot_controller.js). #}
+            <div id="groot" class="groot" aria-hidden="true" data-turbo-permanent data-controller="groot" data-action="unison:groot@window->groot#grow">
+                <svg class="groot-branches" data-groot-target="branches" focusable="false"></svg>
+                <div class="groot-sapling" data-groot-target="sapling">
+                    <p class="groot-bubble" data-groot-target="bubble"></p>
+                    <svg viewBox="0 0 60 90" focusable="false">
+                        <g class="groot-tree">
+                            {# Trunk, two twig arms, a few leaves on top, two dots for eyes. #}
+                            <path class="groot-trunk" d="M30 64 C27 54 33 46 30 36 C28 30 30 26 30 22"/>
+                            <path class="groot-arm groot-arm--left" d="M29.5 44 C24 42 20 38 17 33"/>
+                            <path class="groot-arm groot-arm--right" d="M30.5 41 C36 40 40 36 43 31"/>
+                            <path class="groot-leaf groot-leaf--1" d="M30 23 C26 16 27 9 31 4 C34 10 34 17 30 23 Z"/>
+                            <path class="groot-leaf groot-leaf--2" d="M30 24 C24 21 20 16 19 10 C25 12 29 17 30 24 Z"/>
+                            <path class="groot-leaf groot-leaf--3" d="M30 24 C35 20 40 16 42 11 C36 12 32 17 30 24 Z"/>
+                            <path class="groot-leaf groot-leaf--2" d="M17 33 C13 31 11 27 11 24 C15 25 17 29 17 33 Z"/>
+                            <path class="groot-leaf groot-leaf--1" d="M43 31 C47 29 49 25 49 22 C45 23 43 27 43 31 Z"/>
+                            <circle class="groot-eye" cx="27" cy="33" r="1.8"/>
+                            <circle class="groot-eye" cx="33.5" cy="33" r="1.8"/>
+                        </g>
+                        <path class="groot-soil" d="M15 63 Q30 59 45 63 Z"/>
+                        <path class="groot-pot" d="M13 63 H47 L43 86 Q30 89 17 86 Z"/>
+                        <path class="groot-pot-rim" d="M11 61 H49 V67 H11 Z"/>
+                    </svg>
+                </div>
+            </div>
+
             {# Fireflies: a secret word, or at night instead of the butterflies (fireflies_controller.js). #}
             <div id="fireflies" class="fireflies" aria-hidden="true" data-turbo-permanent data-controller="fireflies" data-action="unison:fireflies@window->fireflies#glow"></div>
 
