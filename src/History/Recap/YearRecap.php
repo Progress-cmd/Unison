@@ -161,6 +161,7 @@ final class YearRecap
             'topTracks' => $topTracks,
             'topArtists' => $this->topArtists($params),
             'topAlbums' => $this->albumsWithCounts(array_slice($perAlbum, 0, 5, true)),
+            'genres' => $this->genres($params),
             'months' => $this->monthSeries($months, $monthSeconds),
             'moments' => $this->moments($hours),
             'peakHour' => array_search(max($hours), $hours, true),
@@ -239,6 +240,31 @@ final class YearRecap
         }
 
         return $artists;
+    }
+
+    /**
+     * The year's genres, the most listened first: the top 5, and how many in all. The share is
+     * among the listens of tracks with a genre (one per track, from iTunes).
+     *
+     * @return array{top: list<array{name: string, listens: int, share: int}>, count: int}
+     */
+    private function genres(array $params): array
+    {
+        $rows = $this->db->fetchAllAssociative(
+            'SELECT g.name, COUNT(*) AS listens
+               FROM listens l JOIN track_genre tg ON tg.track_id = l.track_id JOIN genre g ON g.id = tg.genre_id
+              WHERE l.user_id = :user AND l.listened_at >= :start AND l.listened_at < :end
+              GROUP BY g.id, g.name ORDER BY listens DESC, g.name ASC',
+            $params,
+        );
+        $total = array_sum(array_column($rows, 'listens'));
+        $top = array_map(fn (array $row) => [
+            'name' => $row['name'],
+            'listens' => (int) $row['listens'],
+            'share' => (int) round($row['listens'] / max(1, $total) * 100),
+        ], array_slice($rows, 0, 5));
+
+        return ['top' => $top, 'count' => count($rows)];
     }
 
     /**
