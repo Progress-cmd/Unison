@@ -35,6 +35,7 @@ final class FavoriteController extends AbstractController
         return $this->render(ListPage::isNextRows($request) ? 'library/_track_rows.html.twig' : 'library/favorites.html.twig', [
             'page' => $page,
             'favoriteIds' => $favoriteTrackRepository->findTrackIds($user),
+            'summary' => $favoriteTrackRepository->summary($user),
         ]);
     }
 
@@ -73,6 +74,8 @@ final class FavoriteController extends AbstractController
             return $this->render('library/favorite_toggle.stream.html.twig', [
                 'track' => $track,
                 'isFavorite' => $em->contains($favoriteTrack),
+                // For the summary at the top of the favourites page, when the heart is clicked there.
+                'summary' => $favoriteTrackRepository->summary($user),
             ]);
         }
 
