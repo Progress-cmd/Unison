@@ -5,6 +5,7 @@ namespace App\Library\Twig;
 use App\Library\Repository\AlbumRepository;
 use App\Library\Repository\ArtistRepository;
 use App\Library\Repository\FavoriteTrackRepository;
+use App\Library\Repository\GenreRepository;
 use App\Library\Repository\TrackRepository;
 use App\Playlist\Repository\PlaylistRepository;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -20,6 +21,7 @@ final class LibraryStatsExtension
         private readonly ArtistRepository $artists,
         private readonly AlbumRepository $albums,
         private readonly PlaylistRepository $playlists,
+        private readonly GenreRepository $genres,
         private readonly FavoriteTrackRepository $favorites,
         private readonly Security $security,
     ) {}
@@ -33,6 +35,7 @@ final class LibraryStatsExtension
             'artists' => $this->artists->count(),
             'albums' => $this->albums->count(),
             'playlists' => $this->playlists->count(),
+            'genres' => $this->genres->countUsed(),
             // The favourites are the account's own.
             'favorites' => $this->favorites->count(['user' => $this->security->getUser()]),
         ];

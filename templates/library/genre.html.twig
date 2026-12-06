@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - {{ genre.name }}{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{% block body %}
+{% set hours = seconds // 3600 %}
+{% set minutes = (seconds % 3600) // 60 %}
+
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'genres'} %}
+<a class="back-link" href="{{ path('app_genres') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Genres
+</a>
+<div class="detail-header">
+    {% include 'playlist/_mix_cover.html.twig' with {subject: genre, badge: false} %}
+    <div class="detail-info">
+        <h2>{{ genre.name }}</h2>
+        <div class="playlist-summary">
+            {{ page.totalCount }} titre{{ page.totalCount > 1 ? 's' }} ·
+            {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min ·
+            {{ artists|length }}{{ artists|length >= 12 ? '+' }} artiste{{ artists|length > 1 ? 's' }}
+        </div>
+        <div class="playlist-actions" data-controller="discover">
+            <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_genres_play', {id: genre.id}) }}">
+                {{ ux_icon('material-symbols:shuffle') }}
+                Lecture aléatoire
+            </button>
+            {# Enough tracks for its « 100 % » playlist (Mixes::MIN_TRACKS). #}
+            {% if page.totalCount >= constant('App\\Playlist\\Mix\\Mixes::MIN_TRACKS') %}
+                <a class="btn btn-secondary" href="{{ path('app_mix', {kind: 'genre', id: genre.id}) }}">
+                    {{ ux_icon('material-symbols:queue-music') }}
+                    100 % {{ genre.name }}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if artists is not empty %}
+    <h2>Artistes</h2>
+    <ul class="artist-grid genre-artists">
+        {% for artist in artists %}
+            <li>
+                {% include 'library/_artist_card.html.twig' %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+<h2>Titres</h2>
+{% include 'library/_track_list.html.twig' %}
+{% endblock %}
