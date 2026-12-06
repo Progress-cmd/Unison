@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Genres{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{% block body %}
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'genres'} %}
+{# The genres of the tracks (iTunes), the biggest first: four covers of each. #}
+<ul class="genre-grid">
+    {% for row in genres %}
+        <li>
+            <a class="genre-card" href="{{ path('app_genres_show', {id: row.genre.id}) }}">
+                {% include 'playlist/_mix_cover.html.twig' with {subject: row.genre, covers: covers[row.genre.id] ?? [], badge: false} %}
+                <span class="genre-card-name">{{ row.genre.name }}</span>
+                <span class="genre-card-count">{{ row.tracks }} titre{{ row.tracks > 1 ? 's' }}</span>
+            </a>
+        </li>
+    {% else %}
+        <li>Aucun genre pour l'instant : ils sont cherchés après chaque import.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,9 +1,10 @@
 {# Each tab says how many it holds (LibraryStatsExtension). #}
 {% set stats = library_stats() %}
-<nav class="tabs" aria-label="Bibliothèque">
+<nav class="tabs" aria-label="Bibliothèque" data-controller="tabs">
     <a href="{{ path('app_library') }}" aria-current="{{ active == 'tracks' ? 'page' : 'false' }}">Titres <span class="tab-count">{{ stats.tracks }}</span></a>
     <a href="{{ path('app_playlists') }}" aria-current="{{ active == 'playlists' ? 'page' : 'false' }}">Playlists <span class="tab-count">{{ stats.playlists }}</span></a>
     <a href="{{ path('app_favorites') }}" aria-current="{{ active == 'favorites' ? 'page' : 'false' }}">Favoris <span class="tab-count" id="favorites-tab-count">{{ stats.favorites }}</span></a>
     <a href="{{ path('app_albums') }}" aria-current="{{ active == 'albums' ? 'page' : 'false' }}">Albums <span class="tab-count">{{ stats.albums }}</span></a>
     <a href="{{ path('app_artists') }}" aria-current="{{ active == 'artists' ? 'page' : 'false' }}">Artistes <span class="tab-count">{{ stats.artists }}</span></a>
+    <a href="{{ path('app_genres') }}" aria-current="{{ active == 'genres' ? 'page' : 'false' }}">Genres <span class="tab-count">{{ stats.genres }}</span></a>
 </nav>

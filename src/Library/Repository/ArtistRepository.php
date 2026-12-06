@@ -3,6 +3,7 @@
 namespace App\Library\Repository;
 
 use App\Library\Entity\Artist;
+use App\Library\Entity\Genre;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Doctrine\ORM\Tools\Pagination\Window;
@@ -77,6 +78,30 @@ class ArtistRepository extends ServiceEntityRepository
         ;
 
         return array_map('intval', array_column($rows, 'tracks', 'id'));
+    }
+
+    /**
+     * The artists of a genre, those with the most tracks in it first, with that number (only the
+     * tracks of the genre).
+     *
+     * @return list<array{0: Artist, id: int, tracks: int}>
+     */
+    public function findByGenre(Genre $genre, int $limit): array
+    {
+        $rows = $this->createQueryBuilder('a')
+            ->select('a', 'a.id AS id', 'COUNT(t.id) AS tracks')
+            ->innerJoin('a.tracks', 't')
+            ->innerJoin('t.genres', 'g', 'WITH', 'g = :genre')
+            ->setParameter('genre', $genre)
+            ->groupBy('a.id')
+            ->orderBy('tracks', 'DESC')
+            ->addOrderBy('a.name', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return array_map(fn (array $row) => [$row[0], 'id' => (int) $row['id'], 'tracks' => (int) $row['tracks']], $rows);
     }
 
     public function findOrCreate(string $name): Artist

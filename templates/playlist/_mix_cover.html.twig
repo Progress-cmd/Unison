@@ -1,5 +1,6 @@
 {# The cover of a « 100 % » playlist, « 100 % » across it: the artist's photo (or initial), or for a
-   genre four covers of its tracks (one when it has fewer). `subject`, `covers`. #}
+   genre four covers of its tracks (one when it has fewer). `subject`, `covers`; `badge: false`
+   without « 100 % » (Genres tab). #}
 <span class="mix-cover{{ covers|length >= 4 ? ' mix-cover--mosaic' }}">
     {% if covers|length >= 4 %}
         {% for cover in covers|slice(0, 4) %}<img src="{{ cover }}" alt="" loading="lazy">{% endfor %}
@@ -10,5 +11,5 @@
     {% else %}
         <span class="mix-cover-initial">{{ subject.name|first|upper }}</span>
     {% endif %}
-    <span class="mix-cover-badge">100 %</span>
+    {% if badge ?? true %}<span class="mix-cover-badge">100 %</span>{% endif %}
 </span>
