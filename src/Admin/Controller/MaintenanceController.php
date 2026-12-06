@@ -6,6 +6,7 @@ use App\Admin\Maintenance\CookiesFile;
 use App\Admin\Maintenance\MediaCheck;
 use App\Import\Message\RepairTrack;
 use App\Import\Service\YtDlpClient;
+use App\Library\Message\FindArtistPicture;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +30,7 @@ final class MaintenanceController extends AbstractController
 
         return $this->render('admin/maintenance.html.twig', [
             'report' => $report,
-            'nbToRepair' => count($mediaCheck->tracksToRepair($report)),
+            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']),
             'cookies' => $cookiesFile->status(),
             'ytDlpVersion' => $version,
             'ytDlpAge' => $age,
@@ -64,8 +65,17 @@ final class MaintenanceController extends AbstractController
             $bus->dispatch(new RepairTrack($track->getId(), $track->getSourceUrl()));
         }
 
-        $this->addFlash('success', $tracks
-            ? sprintf('%d titre%s en réparation : le worker retélécharge ce qui manque. Les échecs arrivent sur la page Erreurs.', count($tracks), count($tracks) > 1 ? 's' : '')
+        foreach ($report['artistsWithoutPicture'] as $artist) {
+            $bus->dispatch(new FindArtistPicture($artist->getId()));
+        }
+
+        $done = array_filter([
+            $tracks ? sprintf('%d titre%s en réparation', count($tracks), count($tracks) > 1 ? 's' : '') : null,
+            ($n = count($report['artistsWithoutPicture'])) ? sprintf('%d photo%s d\'artiste à chercher', $n, $n > 1 ? 's' : '') : null,
+        ]);
+
+        $this->addFlash('success', $done
+            ? ucfirst(implode(', ', $done)).' : le worker s\'en occupe. Les échecs arrivent sur la page Erreurs.'
             : 'Rien à réparer.');
 
         return $this->redirectToRoute('app_admin_maintenance');

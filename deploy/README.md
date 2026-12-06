@@ -18,6 +18,7 @@
 - Cookies YouTube (vidéos avec vérification d'âge) : à envoyer depuis **Administration → Maintenance** (cookies.txt au format Netscape, d'un compte secondaire). Ils sont rangés dans `/srv/data/unison/youtube/cookies.txt`, propriétaire `www-data`, droits 600.
 - Les erreurs des imports, des recherches et du serveur sont sur la page **Erreurs** de l'administration.
 - Fichiers audio ou pochettes manquants, pochettes encore chez YouTube, fichiers orphelins, version de yt-dlp : **Administration → Maintenance** (« Réparer » passe par le worker). En ligne de commande, pour les seules pochettes : `sudo docker exec -u www-data unison-app php bin/console app:covers:localize`.
+- Photos des artistes : cherchées chez Deezer à la création de l'artiste, rangées dans `/srv/data/unison/covers/artists`. Celles qui manquent : « Réparer » dans **Maintenance**, ou `sudo docker exec -u www-data unison-app php bin/console app:artists:pictures` (`--retry` pour redemander les artistes que Deezer ne connaissait pas).
 
 ## Mettre à jour
 

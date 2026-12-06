@@ -3,6 +3,8 @@
 namespace App\Admin\Maintenance;
 
 use App\Library\Entity\Album;
+use App\Library\Entity\Artist;
+use App\Library\Service\ArtistPicture;
 use App\Library\Entity\Track;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -21,6 +23,7 @@ final class MediaCheck
         private readonly string $musicDir,
         #[Autowire('%kernel.project_dir%/public/covers')]
         private readonly string $coversDir,
+        private readonly ArtistPicture $artistPicture,
     ) {}
 
     /**
@@ -31,6 +34,7 @@ final class MediaCheck
      *     orphanMusic: list<string>,
      *     orphanCovers: list<string>,
      *     orphanBytes: int,
+     *     artistsWithoutPicture: list<Artist>,
      * }
      */
     public function report(): array
@@ -61,6 +65,12 @@ final class MediaCheck
             'orphanCovers' => $orphanCovers,
             'orphanBytes' => array_sum(array_map(fn (string $name) => $music[$name]['size'], $orphanMusic))
                 + array_sum(array_map(fn (string $name) => $covers[$name]['size'], $orphanCovers)),
+            // Never looked for, or their photo lost: those Deezer doesn't know aren't counted again.
+            'artistsWithoutPicture' => array_values(array_filter(
+                $this->em->getRepository(Artist::class)->findAll(),
+                fn (Artist $artist) => null === $artist->getPictureSearchedAt()
+                    || (null !== $artist->getImage() && !$this->artistPicture->isHere($artist->getImage())),
+            )),
         ];
     }
 
