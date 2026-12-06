@@ -682,6 +682,11 @@ export default class extends Controller
         if (autoplay) {
             this.audioTarget.play().catch(() => {});
 
+            // A song a little tree dances to: the sapling comes and dances (groot_controller.js).
+            if (/^(i want you back|mr\.? blue sky)\b/i.test(track.title)) {
+                window.dispatchEvent(new CustomEvent('unison:groot', { detail: { dance: true } }));
+            }
+
             this.saveState();
         }
 
