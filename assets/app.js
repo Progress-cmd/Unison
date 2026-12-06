@@ -25,3 +25,4 @@ import './styles/history.css';
 import './styles/charts.css';
 import './styles/admin.css';
 import './styles/easter-eggs.css';
+import './styles/recap.css';

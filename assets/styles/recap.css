@@ -1,0 +1,549 @@
+/* --- Year recap (templates/history/recap.html.twig, recap_controller.js) --- */
+
+/* One tall card, the size of a phone on a computer, the whole room on a phone. */
+.recap {
+    display: flex;
+    justify-content: center;
+}
+
+.recap-stage {
+    position: relative;
+    width: min(440px, 100%);
+    height: min(800px, calc(100dvh - var(--nav-height) - 140px));
+    min-height: 520px;
+    overflow: hidden;
+    border-radius: 24px;
+    background: #17150f;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 25%);
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    touch-action: pan-y;
+}
+
+@media (min-width: 1024px) {
+    .recap-stage {
+        height: min(800px, calc(100dvh - var(--player-height) - 72px));
+    }
+}
+
+/* Bars at the top, one per slide, filled up to the one shown. */
+.recap-progress {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    right: 56px;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+}
+
+.recap-progress span {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 30%);
+    transition: background-color 0.3s ease;
+}
+
+.recap-progress span.is-done {
+    background: white;
+}
+
+.recap-close {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    z-index: 2;
+    display: flex;
+    padding: 8px;
+    color: white;
+}
+
+.recap-close svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* --- Slides --- */
+
+.recap-slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 56px 28px 32px;
+    opacity: 0;
+    transform: scale(0.97);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    pointer-events: none;
+}
+
+.recap-slide.is-active {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+/* Each slide in its own colours; all dark, so the text stays white in both themes. */
+.recap-theme-accent { background: radial-gradient(circle at 20% 15%, #e0734f, #b44c30 45%, #5e2414); }
+.recap-theme-night { background: radial-gradient(circle at 80% 10%, #4b6aa8, #24345a 50%, #10172b); }
+.recap-theme-plum { background: radial-gradient(circle at 15% 85%, #c2578f, #6e2d5a 50%, #2d1226); }
+.recap-theme-gold { background: radial-gradient(circle at 85% 85%, #f0b44a, #b8721e 50%, #4f2c0b); }
+.recap-theme-forest { background: radial-gradient(circle at 20% 20%, #5fae86, #2c5f48 50%, #0f241b); }
+.recap-theme-ink { background: radial-gradient(circle at 50% 0%, #4a3f33, #221e19 55%, #100e0b); }
+
+.recap-eyebrow {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 75%);
+}
+
+.recap-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+.recap-title--huge {
+    font-size: 56px;
+}
+
+.recap-title em {
+    font-style: italic;
+    color: #ffd2bf;
+}
+
+.recap-text {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: rgb(255 255 255 / 85%);
+}
+
+.recap-text--strong {
+    font-size: 20px;
+    font-weight: 600;
+    color: white;
+}
+
+.recap-hint {
+    margin: 24px 0 0;
+    font-size: 13px;
+    color: rgb(255 255 255 / 60%);
+}
+
+/* The big number of a slide: proportional figures, they look tighter that large. */
+.recap-figure {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(64px, 22vw, 104px);
+    font-weight: 500;
+    line-height: 1;
+}
+
+.recap-badge {
+    align-self: flex-start;
+    margin: 4px 0 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 16%);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.recap-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    margin: 8px 0;
+}
+
+.recap-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.recap-grid dt {
+    order: 2;
+    font-size: 14px;
+    color: rgb(255 255 255 / 75%);
+}
+
+.recap-grid div {
+    display: flex;
+    flex-direction: column;
+}
+
+.recap-grid dd {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 44px;
+    line-height: 1.1;
+}
+
+.recap-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    font-family: var(--serif);
+    font-size: 72px;
+}
+
+.recap-avatar--small {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+}
+
+.recap-cover {
+    display: block;
+    flex: none;
+    width: min(220px, 60%);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 15%);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
+}
+
+/* Top 5: rank, picture, name and number. */
+.recap-list {
+    display: grid;
+    gap: 12px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recap-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.recap-list .recap-cover {
+    width: 48px;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.recap-rank {
+    flex: none;
+    width: 22px;
+    font-family: var(--serif);
+    font-size: 26px;
+    color: rgb(255 255 255 / 70%);
+}
+
+.recap-list-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.recap-list-text strong,
+.recap-list-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recap-list-text strong {
+    font-size: 16px;
+}
+
+.recap-list-text small {
+    font-size: 13px;
+    color: rgb(255 255 255 / 70%);
+}
+
+/* Months: twelve columns, the best one in full white. */
+.recap-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 180px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recap-bars li {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    height: 100%;
+}
+
+.recap-bar {
+    width: 100%;
+    height: var(--h);
+    min-height: 3px;
+    border-radius: 4px 4px 0 0;
+    background: rgb(255 255 255 / 35%);
+    transform-origin: bottom;
+    transition: transform 0.8s ease 0.2s;
+}
+
+.recap-slide:not(.is-active) .recap-bar {
+    transform: scaleY(0);
+}
+
+.recap-bar.is-best {
+    background: white;
+}
+
+.recap-bar-label {
+    font-size: 11px;
+    color: rgb(255 255 255 / 70%);
+}
+
+/* Moments of the day: name, a filled meter, the share. */
+.recap-moments {
+    display: grid;
+    gap: 14px;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recap-moments li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    font-size: 15px;
+}
+
+.recap-moments small {
+    color: rgb(255 255 255 / 65%);
+}
+
+.recap-meter {
+    grid-column: 1 / -1;
+    order: 3;
+    height: 8px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 18%);
+}
+
+.recap-meter span {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: 4px;
+    background: white;
+    transition: width 0.8s ease 0.2s;
+}
+
+.recap-slide:not(.is-active) .recap-meter span {
+    width: 0;
+}
+
+.recap-records {
+    display: grid;
+    gap: 22px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recap-records li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.recap-records strong {
+    font-family: var(--serif);
+    font-size: 52px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* The caption under the number (not the number itself, also a span). */
+.recap-records li > span {
+    font-size: 15px;
+    color: rgb(255 255 255 / 85%);
+}
+
+/* First and last track, side by side. */
+.recap-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.recap-pair > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.recap-pair .recap-cover {
+    width: 100%;
+}
+
+.recap-pair small,
+.recap-pair span {
+    font-size: 13px;
+    color: rgb(255 255 255 / 75%);
+}
+
+.recap-pair strong {
+    overflow-wrap: anywhere;
+}
+
+/* The last card: everything at a glance. */
+.recap-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    margin: 4px 0;
+}
+
+.recap-summary div {
+    min-width: 0;
+    padding-top: 10px;
+    border-top: 1px solid rgb(255 255 255 / 20%);
+}
+
+.recap-summary dt {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgb(255 255 255 / 65%);
+}
+
+.recap-summary dd {
+    margin: 4px 0 0;
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recap-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.recap-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 999px;
+    background: white;
+    color: #17150f;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.recap-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+.recap-button--ghost {
+    background: rgb(255 255 255 / 14%);
+    color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recap-slide,
+    .recap-bar,
+    .recap-meter span {
+        transition: none;
+    }
+}
+
+/* --- Ways in: the home banner (December, January) and the years on « Mes écoutes » --- */
+
+.recap-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 15% 20%, #e0734f, #b44c30 55%, #6e2a17);
+    color: white;
+    text-decoration: none;
+    box-shadow: 0 10px 30px rgb(180 76 48 / 25%);
+}
+
+.recap-banner-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+    color: rgb(255 255 255 / 85%);
+}
+
+.recap-banner-text strong {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    color: white;
+}
+
+.recap-banner svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+.recap-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 20px;
+}
+
+.recap-year {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 20% 20%, #4b6aa8, #24345a 60%, #10172b);
+    color: white;
+    text-decoration: none;
+}
+
+.recap-year small {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(255 255 255 / 75%);
+}
+
+.recap-year strong {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.1;
+}
