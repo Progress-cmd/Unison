@@ -14,6 +14,15 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 // The year recap: the account's year in music, as full-screen stories. Open from 1 December.
 final class RecapController extends AbstractController
 {
+    // Every year, the open recaps and the one on its way (from « Mes écoutes »).
+    #[Route('/recap', name: 'app_recaps', methods: ['GET'])]
+    public function index(#[CurrentUser] User $user, YearRecap $yearRecap): Response
+    {
+        return $this->render('history/recaps.html.twig', [
+            'years' => $yearRecap->overview($user),
+        ]);
+    }
+
     #[Route('/recap/{year}', name: 'app_recap', requirements: ['year' => '\d{4}'], methods: ['GET'])]
     public function show(int $year, #[CurrentUser] User $user, YearRecap $yearRecap): Response
     {

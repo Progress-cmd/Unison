@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Tes récaps{% endblock %}
+
+{% block section %}account{% endblock %}
+
+{% block body %}
+<a class="back-link" href="{{ path('app_history') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Mes écoutes
+</a>
+<h1>Tes récaps</h1>
+<p class="recaps-subtitle">Chaque année en musique. Le récap de l'année s'ouvre le 1er décembre.</p>
+
+{# One card per year: the open ones lead to their recap, the year in progress waits for December. #}
+<ul class="recap-cards">
+    {% for y in years %}
+        <li>
+            {% set tag = y.open ? 'a' : 'div' %}
+            <{{ tag }} class="recap-card{{ y.open ? '' : ' is-waiting' }}" {% if y.open %}href="{{ path('app_recap', {year: y.year}) }}"{% endif %}>
+                <span class="recap-card-head">
+                    <small>{{ y.open ? 'Récap' : 'En cours' }}</small>
+                    <strong>{{ y.year }}</strong>
+                </span>
+
+                <dl class="recap-card-figures">
+                    <div><dt>Écoutes</dt><dd>{{ y.listens|number_format(0, ',', ' ') }}</dd></div>
+                    <div><dt>Minutes</dt><dd>{{ y.minutes|number_format(0, ',', ' ') }}</dd></div>
+                    {% if y.topGenre %}<div><dt>Genre</dt><dd>{{ y.topGenre }}</dd></div>{% endif %}
+                </dl>
+
+                {% if y.topArtist %}
+                    <span class="recap-card-artist">
+                        {% if y.topArtist.image %}
+                            <img src="{{ y.topArtist.image }}" alt="" loading="lazy">
+                        {% else %}
+                            <span class="recap-card-initial">{{ y.topArtist.name|first|upper }}</span>
+                        {% endif %}
+                        <span><small>{{ y.open ? 'Ton artiste' : 'Ton artiste pour l\'instant' }}</small>{{ y.topArtist.name }}</span>
+                    </span>
+                {% endif %}
+
+                <span class="recap-card-action">
+                    {% if y.open %}
+                        {{ y.enough ? 'Revoir mon année' : 'Voir' }} {{ ux_icon('material-symbols:chevron-right') }}
+                    {% else %}
+                        {{ ux_icon('material-symbols:lock-outline') }} Disponible le 1er décembre
+                    {% endif %}
+                </span>
+            </{{ tag }}>
+        </li>
+    {% else %}
+        <li class="recap-cards-empty">Pas encore d'écoute : ton premier récap arrivera avec ta musique.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

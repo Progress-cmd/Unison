@@ -11,6 +11,14 @@ framework:
                     max_retries: 3
                     delay: 60000
                     multiplier: 2
+            # Photos of artists and genres of tracks: slow (iTunes takes one search every 3.5 s) and
+            # never urgent. The worker reads « async » first, so an import never waits behind them.
+            background:
+                dsn: 'doctrine://default?queue_name=background&auto_setup=0'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 300000
+                    multiplier: 2
             failed: 'doctrine://default?queue_name=failed'
             sync: 'sync://'
 

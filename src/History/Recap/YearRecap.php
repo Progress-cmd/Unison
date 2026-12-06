@@ -79,6 +79,52 @@ final class YearRecap
     }
 
     /**
+     * Every year with listens, newest first, in a few figures (the « Tes récaps » page): listens,
+     * minutes, the artist and the genre of the year, and whether its recap is open yet.
+     *
+     * @return list<array{year: int, open: bool, enough: bool, listens: int, minutes: int, topArtist: ?\App\Library\Entity\Artist, topGenre: ?string}>
+     */
+    public function overview(User $user): array
+    {
+        $years = [];
+
+        foreach ($this->yearsWithListens($user) as $year) {
+            [$start, $end] = $this->bounds($year);
+            $params = ['user' => $user->getId(), 'start' => $start, 'end' => $end];
+            $totals = $this->db->fetchAssociative(
+                'SELECT COUNT(*) AS listens, COALESCE(SUM(t.duration), 0) AS seconds
+                   FROM listens l JOIN track t ON t.id = l.track_id
+                  WHERE l.user_id = :user AND l.listened_at >= :start AND l.listened_at < :end',
+                $params,
+            );
+
+            // The list of years is approximate around midnight on 31 December (see yearsWithListens).
+            if (0 === (int) $totals['listens']) {
+                continue;
+            }
+
+            $artistId = $this->db->fetchOne(
+                'SELECT ta.artist_id FROM listens l JOIN track_artist ta ON ta.track_id = l.track_id
+                  WHERE l.user_id = :user AND l.listened_at >= :start AND l.listened_at < :end
+                  GROUP BY ta.artist_id ORDER BY COUNT(*) DESC LIMIT 1',
+                $params,
+            );
+
+            $years[] = [
+                'year' => $year,
+                'open' => $this->isOpen($year),
+                'enough' => (int) $totals['listens'] >= self::MIN_LISTENS,
+                'listens' => (int) $totals['listens'],
+                'minutes' => intdiv((int) $totals['seconds'], 60),
+                'topArtist' => false !== $artistId ? $this->artistRepository->find($artistId) : null,
+                'topGenre' => $this->genres($params)['top'][0]['name'] ?? null,
+            ];
+        }
+
+        return $years;
+    }
+
+    /**
      * The year's most listened track ids, best first (« Écouter ton top »).
      *
      * @return list<int>

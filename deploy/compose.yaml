@@ -60,7 +60,7 @@ services:
     image: unison-app:v2
     container_name: unison-worker
     restart: unless-stopped
-    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M"]
+    command: ["php", "bin/console", "messenger:consume", "async", "background", "--time-limit=3600", "--memory-limit=256M"]
     env_file: /srv/secrets/unison.env
     environment: *environment
     volumes: *volumes

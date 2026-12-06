@@ -26,7 +26,7 @@ services:
         GID: ${GID:-1000}
     container_name: unison-worker
     user: www-data
-    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=256M -vv
+    command: php bin/console messenger:consume async background --time-limit=3600 --memory-limit=256M -vv
     volumes:
       - .:/var/www/html
     environment:

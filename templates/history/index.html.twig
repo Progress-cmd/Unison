@@ -9,9 +9,9 @@
 {% block body %}
 <h1>Mes écoutes</h1>
 
-{# The year recaps open so far (each one from 1 December). #}
+{# The year recaps open so far (each one from 1 December), and the page with all of them. #}
 {% set recapYears = recap_years() %}
-{% if recapYears is not empty %}
+{% if recapYears is not empty or nbListens > 0 %}
     <nav class="recap-years" aria-label="Tes récaps de l'année">
         {% for year in recapYears %}
             <a class="recap-year" href="{{ path('app_recap', {year: year}) }}">
@@ -19,6 +19,10 @@
                 <strong>{{ year }}</strong>
             </a>
         {% endfor %}
+        <a class="recap-year recap-year--all" href="{{ path('app_recaps') }}">
+            <small>Récaps</small>
+            <strong>Tous tes récaps</strong>
+        </a>
     </nav>
 {% endif %}
 
