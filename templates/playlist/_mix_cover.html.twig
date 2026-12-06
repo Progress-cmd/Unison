@@ -1,0 +1,9 @@
+{# The cover of a « 100 % » playlist: the artist's photo (or initial), and « 100 % » across it. #}
+<span class="mix-cover">
+    {% if artist.image %}
+        <img src="{{ artist.image }}" alt="" loading="lazy">
+    {% else %}
+        <span class="mix-cover-initial">{{ artist.name|first|upper }}</span>
+    {% endif %}
+    <span class="mix-cover-badge">100 %</span>
+</span>

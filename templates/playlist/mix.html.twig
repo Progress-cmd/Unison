@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - 100 % {{ artist.name }}{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{% block body %}
+{% set hours = seconds // 3600 %}
+{% set minutes = (seconds % 3600) // 60 %}
+
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'playlists'} %}
+<a class="back-link" href="{{ path('app_playlists') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Playlists
+</a>
+<div class="detail-header">
+    {% include 'playlist/_mix_cover.html.twig' %}
+    <div class="detail-info">
+        <h2>100 % {{ artist.name }}</h2>
+        <div class="playlist-summary">
+            {{ page.totalCount }} titres ·
+            {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min ·
+            tenue à jour par Unison
+        </div>
+        <div class="playlist-actions" data-controller="discover">
+            <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_mix_artist_play', {id: artist.id}) }}">
+                {{ ux_icon('material-symbols:shuffle') }}
+                Lecture aléatoire
+            </button>
+            <a class="btn btn-secondary" href="{{ path('app_artists_show', {id: artist.id}) }}">
+                {{ ux_icon('material-symbols:person-outline') }}
+                L'artiste
+            </a>
+        </div>
+    </div>
+</div>
+
+{% include 'library/_track_list.html.twig' %}
+{% endblock %}

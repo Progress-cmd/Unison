@@ -98,6 +98,19 @@ class TrackRepository extends ServiceEntityRepository
         return (new OffsetPaginator())->paginate($query, $window);
     }
 
+    // The length of all the tracks of an artist, in seconds (the « 100 % » playlists).
+    public function durationByArtist(Artist $artist): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->select('SUM(t.duration)')
+            ->innerJoin('t.artists', 'a')
+            ->andWhere('a = :artist')
+            ->setParameter('artist', $artist)
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+    }
+
     public function findRandom(int $count, ?Track $exclude = null): array
     {
         $qb = $this->createQueryBuilder('t')->select('t.id');
