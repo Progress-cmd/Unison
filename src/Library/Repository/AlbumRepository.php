@@ -6,6 +6,7 @@ use App\Library\Entity\Album;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -19,7 +20,16 @@ class AlbumRepository extends ServiceEntityRepository
         parent::__construct($registry, Album::class);
     }
 
-    public function findAllAlbum(?int $limit = null): array
+    // The latest albums, for the home page.
+    public function findAllAlbum(int $limit): array
+    {
+        return $this->paginate(Window::fromPageNumberAndSize(1, $limit))->getItems();
+    }
+
+    /**
+     * One page of albums, the latest first, with their artists.
+     */
+    public function paginate(Window $window): WindowPage
     {
         $query = $this->createQueryBuilder('a')
             ->leftJoin('a.artists', 'ar')
@@ -29,12 +39,7 @@ class AlbumRepository extends ServiceEntityRepository
             ->getQuery()
         ;
 
-        // Without a limit, nothing to cut: a plain result is enough.
-        if (null === $limit) {
-            return $query->getResult();
-        }
-
-        return (new OffsetPaginator())->paginate($query, Window::fromPageNumberAndSize(1, $limit))->getItems();
+        return (new OffsetPaginator())->paginate($query, $window);
     }
 
     /**

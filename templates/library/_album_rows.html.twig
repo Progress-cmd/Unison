@@ -1,0 +1,12 @@
+{# The cards of one page of albums: inside the grid on the first load, alone for the next pages. #}
+{% for album in page %}
+    <li>
+        {% include 'library/_album_card.html.twig' %}
+    </li>
+{% else %}
+    {% if not page.hasPreviousPage %}
+        <li>Aucun album pour l'instant.</li>
+    {% endif %}
+{% endfor %}
+
+{% include 'shared/_more_rows.html.twig' %}
