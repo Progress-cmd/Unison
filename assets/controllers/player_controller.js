@@ -503,7 +503,25 @@ export default class extends Controller
             return;
         }
 
-        this.next();
+        if (this.upcomingTrack()) {
+            this.next();
+        } else {
+            this.rewindQueue();
+        }
+    }
+
+    // The queue is over and doesn't repeat: back to its first track, ready but paused.
+    rewindQueue()
+    {
+        this.index = 0;
+        this.loadCurrent(false);
+
+        // showPaused() leaves the notification on "playing" when a track ends: here nothing follows.
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'paused';
+        }
+
+        this.saveState();
     }
 
     // The <audio> failed, most often because the network was cut while it was fetching
