@@ -87,7 +87,7 @@
     display: none;
 }
 
-.player-upcoming {
+.player-queue-panel {
     display: none;
 }
 
@@ -236,7 +236,7 @@
 /* --- Detailed card --- */
 
 /* From top to bottom: close, cover, "+" and heart, times, waveform,
-   title, controls, then the upcoming tracks. */
+   title, controls, then the queue. */
 .player.is-expanded {
     inset: 0;
     z-index: 10;
@@ -253,7 +253,7 @@
         "controls controls controls"
         "upcoming upcoming upcoming";
     /* Each row keeps the height of its content. Without it, Firefox squeezes the rows
-       when the screen is shorter than the card, and the controls cover "À suivre":
+       when the screen is shorter than the card, and the controls cover the queue:
        the card scrolls instead. */
     grid-auto-rows: max-content;
     align-content: safe center;
@@ -354,7 +354,7 @@
     gap: 2px;
 }
 
-/* Only the current track's title: the rows of "À suivre" keep their own size. */
+/* Only the current track's title: the rows of the queue keep their own size. */
 .player.is-expanded .player-track .track-title {
     font-size: 17px;
     font-weight: 600;
@@ -400,7 +400,7 @@
     display: none;
 }
 
-.player.is-expanded .player-upcoming {
+.player.is-expanded .player-queue-panel {
     display: block;
     grid-area: upcoming;
     max-height: 180px;
@@ -408,14 +408,50 @@
     overflow-y: auto;
 }
 
-.player.is-expanded .player-upcoming:has(.player-queue:empty) {
+.player.is-expanded .player-queue-panel:has(.player-queue:empty) {
     display: none;
 }
 
-.player-upcoming h2 {
-    margin: 0 0 8px;
+/* Stays above the rows while they scroll. */
+.player-queue-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-bottom: 4px;
+    background: black;
+}
+
+.player-queue-header h2 {
+    margin: 0;
     font-size: 14px;
     font-weight: 500;
+}
+
+.player-queue-position {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 65%);
+}
+
+/* Back to the track playing, once it's scrolled out of view. */
+.player-queue-locate {
+    margin-left: auto;
+    padding: 4px 10px;
+    background: none;
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 999px;
+    color: white;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.player-queue-locate:hover {
+    background: rgb(255 255 255 / 10%);
 }
 
 .player-queue {
@@ -424,7 +460,7 @@
     padding: 0;
 }
 
-/* Each upcoming track: the row (plays it) and its ✕ (removes it from the queue). */
+/* Each track: the row (plays it) and its ✕ (removes it from the queue). */
 .player-queue li {
     display: flex;
     align-items: center;
@@ -466,7 +502,30 @@
     background: rgb(255 255 255 / 10%);
 }
 
-/* "À suivre" stays discreet: smaller than the current track. */
+/* Before the current track: dimmed, still playable. */
+.player-queue .is-previous .player-queue-row {
+    opacity: 0.7;
+}
+
+.player-queue .is-previous .player-queue-row:is(:hover, :focus-visible) {
+    opacity: 1;
+}
+
+.player-queue .is-current .player-queue-row {
+    background: rgb(255 255 255 / 10%);
+    box-shadow: inset 3px 0 var(--color-accent);
+}
+
+.player-queue .is-current .track-title {
+    font-weight: 600;
+}
+
+/* The track playing can't be removed. Its place is kept, the rows stay aligned. */
+.player-queue .is-current .player-queue-remove {
+    visibility: hidden;
+}
+
+/* The queue stays discreet: smaller than the current track. */
 .player-queue-row .track-title {
     font-size: 14px;
 }
@@ -483,7 +542,7 @@
 /* --- Phone: full-screen player that fits the screen --- */
 
 /* Nothing to scroll: the cover takes the space left by the other rows, and the queue
-   shows in the cover's place behind the "À suivre" button. */
+   shows in the cover's place behind the « File d'attente » button. */
 @media (max-width: 1023px) {
     .player.is-expanded {
         grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto;
@@ -513,7 +572,7 @@
         margin-bottom: 0;
     }
 
-    .player.is-expanded .player-upcoming {
+    .player.is-expanded .player-queue-panel {
         display: none;
     }
 
@@ -522,7 +581,7 @@
     }
 
     /* Exactly the cover's space (stretch: .player centres its items), scrolling inside. */
-    .player.is-expanded.is-queue-open .player-upcoming {
+    .player.is-expanded.is-queue-open .player-queue-panel {
         display: block;
         grid-area: cover;
         align-self: stretch;
@@ -560,7 +619,7 @@
         background: rgb(255 255 255 / 8%);
     }
 
-    /* Nothing coming next: no button. */
+    /* No other track in the queue: no button. */
     .player.is-expanded:has(.player-queue:empty) .player-queue-toggle {
         visibility: hidden;
     }
@@ -692,7 +751,7 @@
         box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
     }
 
-    /* The whole height of the window, and only « À suivre » scrolls: one scrollbar, in the
+    /* The whole height of the window, and only the queue scrolls: one scrollbar, in the
        list, instead of the card's and the list's one inside the other. */
     .player.is-expanded {
         /* Same right and bottom gap as the floating bar: the card grows from its corner. */
@@ -701,18 +760,18 @@
         height: calc(100dvh - 32px);
         max-height: none;
         border-radius: 20px;
-        /* At least a few upcoming tracks: on a very short window, the card scrolls instead. */
+        /* At least a few tracks of the queue: on a very short window, the card scrolls instead. */
         grid-template-rows: repeat(7, auto) minmax(120px, 1fr);
         align-content: stretch;
     }
 
-    .player.is-expanded .player-upcoming {
+    .player.is-expanded .player-queue-panel {
         align-self: stretch;
         max-height: none;
         min-height: 0;
     }
 
-    /* Nothing coming next: the card shrinks to its content, centred at the bottom right. */
+    /* No other track in the queue: the card shrinks to its content, centred at the bottom right. */
     .player.is-expanded:has(.player-queue:empty) {
         height: auto;
         max-height: calc(100dvh - 32px);
