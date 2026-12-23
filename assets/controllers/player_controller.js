@@ -18,8 +18,11 @@ export default class extends Controller
         'expand',
         'repeat',
         'shuffle',
-        'upcoming',
-        'upcomingRow',
+        'queuePanel',
+        'queueList',
+        'queueRow',
+        'queuePosition',
+        'queueLocate',
         'favorite',
         'favoriteTrack',
         'add',
@@ -188,7 +191,7 @@ export default class extends Controller
 
         // The sliders follow the finger sideways; a scrolled queue scrolls back up first; a window
         // over the player (audio settings…) isn't the player.
-        const queue = event.target.closest('.player-upcoming');
+        const queue = event.target.closest('.player-queue-panel');
 
         if (event.target.closest('input[type="range"], dialog') || (queue && queue.scrollTop > 0)) {
             return;
@@ -265,7 +268,7 @@ export default class extends Controller
 
         this.arrangeQueue();
 
-        this.renderUpcoming();
+        this.renderQueue();
 
         this.prepareAhead();
 
@@ -276,7 +279,8 @@ export default class extends Controller
     {
         this.index = event.params.index;
 
-        this.loadCurrent();
+        // The row clicked is in view: the list stays where it is.
+        this.loadCurrent(true, false);
     }
 
     // A long list is only partly on the page: once fetched (track-list:queue), the whole
@@ -300,7 +304,7 @@ export default class extends Controller
         this.index = index;
         this.arrangeQueue();
 
-        this.renderUpcoming();
+        this.renderQueue();
 
         this.cache.keep(this.aheadUrls());
         this.lastPrepare = Date.now() - 10000;
@@ -357,7 +361,7 @@ export default class extends Controller
             : this.sourceQueue;
         this.index = this.queue.indexOf(current);
 
-        this.renderUpcoming();
+        this.renderQueue(false);
 
         // The next track may have changed: free the old one, download the new one in about 10 s.
         this.cache.keep(this.aheadUrls());
@@ -366,12 +370,12 @@ export default class extends Controller
         this.saveState();
     }
 
-    // The ✕ of a row of "À suivre". Only upcoming tracks have one: the index is after the current one.
+    // The ✕ of a row of the queue. The track playing has none.
     removeFromQueue(event)
     {
         const removed = this.queue[event.params.index];
 
-        if (!removed || event.params.index <= this.index) {
+        if (!removed || event.params.index === this.index) {
             return;
         }
 
@@ -382,7 +386,7 @@ export default class extends Controller
         this.queue = this.shuffle ? without(this.queue) : this.sourceQueue;
         this.index = this.queue.indexOf(current);
 
-        this.renderUpcoming();
+        this.renderQueue(false);
 
         this.cache.keep(this.aheadUrls());
         this.lastPrepare = Date.now() - 10000;
@@ -658,7 +662,7 @@ export default class extends Controller
         }
     }
 
-    async loadCurrent(autoplay = true)
+    async loadCurrent(autoplay = true, follow = true)
     {
         const track = this.queue[this.index];
 
@@ -687,7 +691,7 @@ export default class extends Controller
 
         this.renderWaveform(track.waveform);
 
-        this.renderUpcoming();
+        this.renderQueue(follow);
 
         // Frees what is no longer needed at once, but waits about 10 s of listening before
         // downloading the next track: the start of this one keeps the network and the phone for itself,
@@ -759,6 +763,10 @@ export default class extends Controller
             this.setQueueOpen(false);
             this.element.style.transform = '';
             this.element.style.transition = '';
+
+            // On a computer the queue shows at once with the card.
+            this.scrollToCurrent();
+            this.updateQueueLocate();
         };
 
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -777,6 +785,11 @@ export default class extends Controller
         this.element.classList.toggle('is-queue-open', open);
         this.queueToggleTarget.setAttribute('aria-pressed', open);
         this.queueToggleTarget.setAttribute('aria-label', open ? 'Revenir à la pochette' : 'Afficher la file d\'attente');
+
+        if (open) {
+            this.scrollToCurrent();
+            this.updateQueueLocate();
+        }
     }
 
     setRepeat(mode)
@@ -819,24 +832,87 @@ export default class extends Controller
         return result;
     }
 
-    renderUpcoming()
+    // The whole queue: the tracks before the current one, the current one, then the next ones.
+    // The rows are only built again when the queue changes, not at every track.
+    // follow: keeps the current track in view, unless the user is looking elsewhere in the list.
+    renderQueue(follow = true)
     {
-        const first = this.index + 1;
-        const rows = this.queue.slice(first).map((track, offset) => this.createUpcomingRow(track, first + offset));
+        const changed = this.renderedQueue !== this.queue;
+        const wasInView = this.isCurrentInView();
+        const scroll = this.queuePanelTarget.scrollTop;
 
-        this.upcomingTarget.replaceChildren(...rows);
+        if (changed) {
+            // A single track is no list: nothing to show (see .player-queue:empty in player.css).
+            const tracks = this.queue.length > 1 ? this.queue : [];
+
+            this.queueListTarget.replaceChildren(...tracks.map((track, index) => this.createQueueRow(track, index)));
+            this.queuePanelTarget.scrollTop = scroll;
+            this.renderedQueue = this.queue;
+        }
+
+        Array.from(this.queueListTarget.children).forEach((row, index) => {
+            row.classList.toggle('is-previous', index < this.index);
+            row.classList.toggle('is-current', index === this.index);
+            row.querySelector('.player-queue-row').setAttribute('aria-current', index === this.index);
+        });
+
+        this.queuePositionTarget.textContent = `${this.index + 1} / ${this.queue.length}`;
+
+        if (follow && (changed || wasInView)) {
+            this.scrollToCurrent();
+        }
+
+        this.updateQueueLocate();
     }
 
-    createUpcomingRow(track, index)
+    createQueueRow(track, index)
     {
-        const row = this.upcomingRowTarget.content.cloneNode(true);
+        const row = this.queueRowTarget.content.cloneNode(true);
 
         row.querySelector('.track-title').textContent = track.title;
         row.querySelector('.track-artists').textContent = track.artists;
         row.querySelectorAll('button').forEach(button => { button.dataset.playerIndexParam = index; });
         row.querySelector('.player-queue-remove').setAttribute('aria-label', `Retirer « ${track.title} » de la file d'attente`);
 
-        return row;
+        return row.firstElementChild;
+    }
+
+    // Under the sticky header, with the previous track still showing: there is more above.
+    scrollToCurrent()
+    {
+        const row = this.queueListTarget.querySelector('.is-current');
+
+        if (!row) {
+            return;
+        }
+
+        const first = row.previousElementSibling ?? row;
+
+        this.queuePanelTarget.scrollTop += first.getBoundingClientRect().top - this.queueViewTop();
+    }
+
+    // « Titre en cours », in the header of the queue: only useful once it's out of view.
+    updateQueueLocate()
+    {
+        this.queueLocateTarget.hidden = this.isCurrentInView();
+    }
+
+    isCurrentInView()
+    {
+        const row = this.queueListTarget.querySelector('.is-current')?.getBoundingClientRect();
+
+        // No row, or a closed panel (no size): nothing to look for.
+        if (!row?.height) {
+            return true;
+        }
+
+        return row.bottom > this.queueViewTop() && row.top < this.queuePanelTarget.getBoundingClientRect().bottom;
+    }
+
+    // Where the rows start to be visible: the bottom of the sticky header.
+    queueViewTop()
+    {
+        return this.queuePanelTarget.getBoundingClientRect().top + this.queuePanelTarget.firstElementChild.offsetHeight;
     }
 
     startAnimation()
