@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
 import { reportError } from '../error_reporter.js';
+import { doubleSubmitToken } from '../csrf_token.js';
 
 export default class extends Controller
 {
@@ -859,7 +860,7 @@ export default class extends Controller
             position: Math.floor(this.audioTarget.currentTime),
             shuffle: this.shuffle,
             repeatMode: this.repeat,
-            _token: this.saveTokenValue,
+            _token: doubleSubmitToken(this.saveTokenValue),
         };
 
         fetch(this.saveUrlValue, {
@@ -1112,7 +1113,7 @@ export default class extends Controller
 
         fetch(this.listenUrlValue, {
             method: 'POST',
-            body: JSON.stringify({'track': this.queue[this.index].id, '_token': this.listenTokenValue}),
+            body: JSON.stringify({'track': this.queue[this.index].id, '_token': doubleSubmitToken(this.listenTokenValue)}),
             keepalive: true,
         })
             .then(response => response.status === 200 ? response.json() : null)
