@@ -5,10 +5,12 @@ namespace App\Playlist\Entity;
 use App\Account\Entity\User;
 use App\Library\Entity\Genre;
 use App\Playlist\Smart\AddedPeriod;
+use App\Playlist\Smart\Dial;
 use App\Playlist\Smart\SmartSort;
 use App\Playlist\Smart\TrackLength;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 // A playlist that fills itself: only its rules are saved, SmartTracks finds the tracks each time.
@@ -58,6 +60,16 @@ class SmartPlaylist
     #[ORM\Column(length: 10, nullable: true)]
     private ?TrackLength $length = null;
 
+    // The sliders of the mood page (Dial), from 0 to 100.
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $energy = null;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $pace = null;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $discovery = null;
+
     #[ORM\Column(length: 20)]
     private SmartSort $sort = SmartSort::Newest;
 
@@ -77,7 +89,10 @@ class SmartPlaylist
     /** @return list<string> its rules in words, for its page */
     public function describe(): array
     {
+        $dials = $this->dials();
+
         return array_values(array_filter([
+            ...array_map(fn (string $dial, int $value) => Dial::from($dial)->word($value), array_keys($dials), $dials),
             match ($this->favorite) { true => 'mes favoris', false => 'hors favoris', null => null },
             $this->genres->isEmpty() ? null : implode(' ou ', $this->genres->map(fn (Genre $genre) => $genre->getName())->toArray()),
             $this->added ? 'ajoutés '.$this->added->label() : null,
@@ -203,6 +218,63 @@ class SmartPlaylist
         $this->length = $length;
 
         return $this;
+    }
+
+    /** @return array<string, int> the sliders that count (Dial), and where they are */
+    public function dials(): array
+    {
+        return array_filter([
+            Dial::Energy->value => $this->energy,
+            Dial::Pace->value => $this->pace,
+            Dial::Discovery->value => $this->discovery,
+        ], fn (?int $value) => null !== $value);
+    }
+
+    // Those sliders only find the tracks already measured.
+    public function needsMeasures(): bool
+    {
+        return null !== $this->energy || null !== $this->pace;
+    }
+
+    public function getEnergy(): ?int
+    {
+        return $this->energy;
+    }
+
+    public function setEnergy(?int $energy): static
+    {
+        $this->energy = self::position($energy);
+
+        return $this;
+    }
+
+    public function getPace(): ?int
+    {
+        return $this->pace;
+    }
+
+    public function setPace(?int $pace): static
+    {
+        $this->pace = self::position($pace);
+
+        return $this;
+    }
+
+    public function getDiscovery(): ?int
+    {
+        return $this->discovery;
+    }
+
+    public function setDiscovery(?int $discovery): static
+    {
+        $this->discovery = self::position($discovery);
+
+        return $this;
+    }
+
+    private static function position(?int $value): ?int
+    {
+        return null === $value ? null : max(0, min(100, $value));
     }
 
     public function getSort(): SmartSort

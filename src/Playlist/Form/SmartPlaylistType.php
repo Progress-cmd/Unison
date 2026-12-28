@@ -5,6 +5,7 @@ namespace App\Playlist\Form;
 use App\Library\Entity\Genre;
 use App\Playlist\Entity\SmartPlaylist;
 use App\Playlist\Smart\AddedPeriod;
+use App\Playlist\Smart\Dial;
 use App\Playlist\Smart\SmartSort;
 use App\Playlist\Smart\TrackLength;
 use Doctrine\ORM\EntityRepository;
@@ -12,6 +13,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -24,6 +26,11 @@ class SmartPlaylistType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $label = fn (AddedPeriod|TrackLength|SmartSort $choice) => mb_ucfirst($choice->label());
+
+        // Drawn as sliders by the page.
+        foreach (Dial::cases() as $dial) {
+            $builder->add($dial->value, IntegerType::class, ['label' => $dial->label(), 'required' => false]);
+        }
 
         $builder
             ->add('name', TextType::class, [
@@ -70,7 +77,7 @@ class SmartPlaylistType extends AbstractType
             ->add('genres', EntityType::class, [
                 'label' => 'Genres',
                 'class' => Genre::class,
-                'query_builder' => fn (EntityRepository $genres) => $genres->createQueryBuilder('g')->orderBy('g.name'),
+                'query_builder' => fn (EntityRepository $genres) => $genres->createQueryBuilder('g')->orderBy('SIZE(g.tracks)', 'DESC')->addOrderBy('g.name'),
                 'choice_label' => 'name',
                 'multiple' => true,
                 'expanded' => true,
