@@ -10,6 +10,7 @@ use App\Library\Entity\Artist;
 use App\Library\Entity\FavoriteTrack;
 use App\Library\Entity\Track;
 use App\Library\Repository\GenreRepository;
+use App\Playback\Radio\Radio;
 use App\Playlist\Entity\Playlist;
 use App\Playlist\Entity\PlaylistTrack;
 use App\Playlist\Entity\SmartPlaylist;
@@ -43,6 +44,7 @@ final class SubsonicController extends AbstractController
         private readonly Items $items,
         private readonly ListenRepository $listens,
         private readonly SmartTracks $smartTracks,
+        private readonly Radio $radio,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
         #[Autowire('%kernel.project_dir%/public')]
@@ -84,6 +86,9 @@ final class SubsonicController extends AbstractController
                 'getTopSongs' => Envelope::ok(['topSongs' => ['song' => $this->songs(
                     $this->catalog->topTracks($this->required($input, 'artist'), $input->getInt('count', 50)),
                 )]]),
+                // « Mix instantané »: the radio of the site.
+                'getSimilarSongs' => Envelope::ok(['similarSongs' => ['song' => $this->similar($input)]]),
+                'getSimilarSongs2' => Envelope::ok(['similarSongs2' => ['song' => $this->similar($input)]]),
                 'getStarred' => Envelope::ok(['starred' => $this->starred()]),
                 'getStarred2' => Envelope::ok(['starred2' => $this->starred()]),
                 'search2' => Envelope::ok(['searchResult2' => $this->search($input)]),
@@ -240,6 +245,27 @@ final class SubsonicController extends AbstractController
             'album' => $this->items->albums($this->catalog->albums($this->catalog->searchAlbums($query, $input->getInt('albumCount', 20), $input->getInt('albumOffset')))),
             'song' => $this->songs($this->catalog->searchTracks($query, $input->getInt('songCount', 20), $input->getInt('songOffset'))),
         ];
+    }
+
+    // From a track, or from a few tracks of an artist or of an album.
+    private function similar(InputBag $input): array
+    {
+        $id = $this->id($input);
+        $tracks = match (substr($id, 0, 3)) {
+            'ar-' => $this->find(Artist::class, 'ar', $id)->getTracks()->toArray(),
+            'al-' => $this->find(Album::class, 'al', $id)->getTracks()->toArray(),
+            default => [$this->find(Track::class, 'tr', $id)],
+        };
+        shuffle($tracks);
+
+        return $this->items->songs(
+            $this->radio->tracks(
+                $this->account(),
+                array_map(fn (Track $track) => $track->getId(), array_slice($tracks, 0, 5)),
+                count: min(200, max(1, $input->getInt('count', 50))),
+            ),
+            $this->favorites(),
+        );
     }
 
     private function playlists(): Response

@@ -103,6 +103,16 @@ final class SubsonicTest extends AppTestCase
         self::assertSame(['Numb'], array_column($this->call('search3', 'query=&songCount=1&songOffset=1')['searchResult3']['song'], 'title'));
     }
 
+    public function testMakesAnInstantMix(): void
+    {
+        $artist = $this->artist('Daft Punk');
+        $seed = $this->track($this->user, 'Départ', $artist);
+        $this->track($this->user, 'Suite', $artist);
+
+        self::assertSame(['Suite'], array_column($this->call('getSimilarSongs2', 'id=tr-'.$seed->getId())['similarSongs2']['song'], 'title'));
+        self::assertSame('ok', $this->call('getSimilarSongs', 'id=ar-'.$artist->getId())['status']);
+    }
+
     private function call(string $method, string $query = ''): array
     {
         $salt = 'sel-de-test';
