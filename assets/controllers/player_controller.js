@@ -35,6 +35,7 @@ export default class extends Controller
         'options',
         'volume',
         'volumeValue',
+        'leveling',
     ];
 
     static values = {
@@ -149,8 +150,15 @@ export default class extends Controller
         this.renderVolume();
     }
 
+    // « Égaliser le volume des titres », in « Paramètres audio ».
+    setLeveling(event)
+    {
+        this.volume.setLeveling(event.target.checked);
+    }
+
     renderVolume()
     {
+        this.levelingTarget.checked = this.volume.leveling;
         this.volumeTargets.forEach(slider => { slider.value = this.volume.level; });
         this.volumeValueTarget.textContent = `${Math.round(this.volume.level * 100)} %`;
     }
@@ -688,6 +696,7 @@ export default class extends Controller
         this.element.classList.remove('is-vinyl');
         // From memory when downloaded ahead, else streamed (the first track starts at once).
         this.audioTarget.src = this.sourceOf(track);
+        this.volume.setTrack(track);
         this.coverTarget.src = track.cover;
         this.titleTarget.textContent = track.title;
         this.artistsTarget.textContent = track.artists;

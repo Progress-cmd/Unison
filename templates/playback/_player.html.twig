@@ -247,6 +247,11 @@
                     data-player-target="volume"
                     data-action="input->player#setVolume"
                 >
+                <label class="audio-setting-check">
+                    <input type="checkbox" checked data-player-target="leveling" data-action="player#setLeveling">
+                    Égaliser le volume des titres
+                </label>
+                <p class="audio-setting-note">Les titres trop forts sont baissés, pour ne plus toucher au volume entre deux.</p>
             </div>
             <p class="audio-setting-note audio-setting-volume-fixed">Sur cet appareil, le volume se règle avec ses boutons.</p>
         </section>
