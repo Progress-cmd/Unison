@@ -10,7 +10,9 @@
     loudness: track.loudness,
     playlistsUrl: path('app_track_playlists', {id: track.id}),
     album: track.album ? {title: track.album.title, url: path('app_albums_show', {id: track.album.id})} : null,
-    artistLinks: track.artists|map(artist => {name: artist.name, url: path('app_artists_show', {id: artist.id})}),
+    outside: track.passing,
+    playable: track.playable,
+    artistLinks: track.passing ? [] : track.artists|map(artist => {name: artist.name, url: path('app_artists_show', {id: artist.id})}),
 } %}
 
 <li
@@ -24,6 +26,7 @@
         type="button"
         class="icon-btn"
         aria-label="Lire {{ track.title }}"
+        {% if not track.playable %}disabled title="Titre de passage : son fichier est effacé. Ajoute-le à tes favoris pour le retrouver."{% endif %}
         data-action="track-list#play"
     >
         {{ ux_icon('material-symbols:play-arrow') }}
@@ -44,6 +47,9 @@
         {# A word about the row, drawn like the name above (« 8 écoutes » in « Mes écoutes »). #}
         {% if note is defined %}
             <span class="track-user">{{ note }}</span>
+        {% endif %}
+        {% if track.passing %}
+            <span class="track-outside" title="Pas dans la bibliothèque">Découverte</span>
         {% endif %}
     </div>
 

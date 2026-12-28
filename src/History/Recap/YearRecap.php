@@ -429,7 +429,7 @@ final class YearRecap
         $count = fn (string $sql) => (int) $this->db->fetchOne($sql, $params);
 
         return [
-            'imported' => $count('SELECT COUNT(*) FROM track WHERE added_by_id = :user AND created_at >= :start AND created_at < :end'),
+            'imported' => $count('SELECT COUNT(*) FROM track WHERE passing = 0 AND added_by_id = :user AND created_at >= :start AND created_at < :end'),
             'favorites' => $count('SELECT COUNT(*) FROM favorite_track WHERE user_id = :user AND added_at >= :start AND added_at < :end'),
             'playlists' => $count('SELECT COUNT(*) FROM playlist WHERE created_by_id = :user AND created_at >= :start AND created_at < :end'),
         ];

@@ -82,6 +82,27 @@
     opacity: 0.8;
 }
 
+/* Brought by the radio, not in the library. */
+.track-outside {
+    flex: none;
+    align-self: flex-start;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.track-outside[hidden] {
+    display: none;
+}
+
+/* Its file is gone. */
+.track > .icon-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
 /* The "remove" form sits in the row like any other button. */
 .track form {
     display: flex;

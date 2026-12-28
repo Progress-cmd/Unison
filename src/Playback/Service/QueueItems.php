@@ -30,12 +30,17 @@ final class QueueItems
             'waveform' => $track->getWaveform(),
             'loudness' => $track->getLoudness(),
             'playlistsUrl' => $this->urlGenerator->generate('app_track_playlists', ['id' => $track->getId()]),
+            // Not in the library: « Découverte », in the player.
+            'outside' => $track->isPassing(),
+            // Its file is deleted (Track::$passing): the player leaves it out.
+            'playable' => $track->isPlayable(),
             // For the "Voir l'album" / "Voir <artiste>" links of the options sheet.
             'album' => $album ? [
                 'title' => $album->getTitle(),
                 'url' => $this->urlGenerator->generate('app_albums_show', ['id' => $album->getId()]),
             ] : null,
-            'artistLinks' => array_map(fn ($artist) => [
+            // An artist nobody has a track of has no page.
+            'artistLinks' => $track->isPassing() ? [] : array_map(fn ($artist) => [
                 'name' => $artist->getName(),
                 'url' => $this->urlGenerator->generate('app_artists_show', ['id' => $artist->getId()]),
             ], $track->getArtists()->toArray()),

@@ -86,6 +86,15 @@ class Track
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    // Passing through: brought by the radio to be listened to, not in the library (LibraryFilter).
+    #[ORM\Column(options: ['default' => false])]
+    private bool $passing = false;
+
+    // Passing through: its audio file is deleted that day. Null once it is; the rest stays, so that
+    // its listens still count if it comes back.
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $fileUntil = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -323,5 +332,43 @@ class Track
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function isPassing(): bool
+    {
+        return $this->passing;
+    }
+
+    public function getFileUntil(): ?\DateTimeImmutable
+    {
+        return $this->fileUntil;
+    }
+
+    // False: passing through, and its file is gone.
+    public function isPlayable(): bool
+    {
+        return !$this->passing || null !== $this->fileUntil;
+    }
+
+    // Null: its file is gone.
+    public function passThrough(?\DateTimeImmutable $fileUntil): static
+    {
+        $this->passing = true;
+        $this->fileUntil = $fileUntil;
+
+        return $this;
+    }
+
+    // From passing through to the library, as if $user had just imported it.
+    public function keep(User $user): static
+    {
+        if ($this->passing) {
+            $this->passing = false;
+            $this->fileUntil = null;
+            $this->addedBy = $user;
+            $this->createdAt = new \DateTimeImmutable();
+        }
+
+        return $this;
     }
 }

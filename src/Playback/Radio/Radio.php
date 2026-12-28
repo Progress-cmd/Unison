@@ -29,12 +29,16 @@ final class Radio
     public function tracks(User $user, array $seeds, array $excluded = [], int $count = 25): array
     {
         return $this->trackRepository->findByIdsInOrder(
-            $this->picker->pick($this->library($user), $seeds, $this->together($seeds), $excluded, $count),
+            $this->picker->pick($this->library($user, $seeds), $seeds, $this->together($seeds), $excluded, $count),
         );
     }
 
-    /** @return array<int, Candidate> */
-    private function library(User $user): array
+    /**
+     * @param list<int> $seeds
+     *
+     * @return array<int, Candidate>
+     */
+    private function library(User $user, array $seeds): array
     {
         $rows = $this->db->iterateAssociative(
             'SELECT t.id,
@@ -43,8 +47,11 @@ final class Radio
                     COALESCE(l.plays, 0) plays, l.last > :day heard, f.id IS NOT NULL favorite
                FROM track t
                LEFT JOIN favorite_track f ON f.track_id = t.id AND f.user_id = :user
-               LEFT JOIN (SELECT track_id, COUNT(*) plays, MAX(listened_at) last FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id',
-            ['user' => $user->getId(), 'day' => (new \DateTimeImmutable('-12 hours', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s')],
+               LEFT JOIN (SELECT track_id, COUNT(*) plays, MAX(listened_at) last FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id
+              -- A radio can start from a track passing through.
+              WHERE t.passing = 0 OR t.id IN (:seeds)',
+            ['user' => $user->getId(), 'day' => (new \DateTimeImmutable('-12 hours', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'), 'seeds' => $seeds],
+            ['seeds' => ArrayParameterType::INTEGER],
         );
         $library = [];
         $ids = fn (?string $list) => null === $list ? [] : array_map(intval(...), explode(',', $list));

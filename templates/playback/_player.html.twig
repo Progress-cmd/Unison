@@ -26,6 +26,7 @@
     data-player-save-url-value="{{ path('app_playback_state_save') }}"
     data-player-save-token-value="{{ csrf_token('playback_state') }}"
     data-player-listen-url-value="{{ path('app_listen_record') }}"
+    data-player-outside-url-value="{{ path('app_listen_outside') }}"
     data-player-listen-token-value="{{ csrf_token('listen_record') }}"
     data-player-playlist-url-value="{{ path('app_playlist_from_queue') }}"
     data-player-playlist-token-value="{{ csrf_token('playlist_from_queue') }}"
@@ -67,7 +68,11 @@
     >
         <span class="track-info">
             <span class="track-title" data-player-target="title"></span>
-            <span class="track-artists" data-player-target="artists"></span>
+            <span class="player-artists">
+                {# From outside the library, brought by the radio. #}
+                <span class="track-outside" title="Pas encore dans la bibliothèque" data-player-target="outside" hidden>Découverte</span>
+                <span class="track-artists" data-player-target="artists"></span>
+            </span>
         </span>
     </button>
 
@@ -253,7 +258,10 @@
                 </button>
                 <button type="button" class="player-queue-row" data-action="player#jumpTo">
                     <span class="track-title"></span>
-                    <span class="track-artists"></span>
+                    <span class="player-artists">
+                        <span class="track-outside" hidden>Découverte</span>
+                        <span class="track-artists"></span>
+                    </span>
                 </button>
                 <button type="button" class="icon-btn player-queue-remove" data-action="player#removeFromQueue">
                     {{ ux_icon('material-symbols:close') }}
@@ -343,7 +351,7 @@
                 <input type="checkbox" data-player-target="autoplay" data-action="player#setAutoplay">
                 À la fin de la file, continuer
             </label>
-            <p class="audio-setting-note">Avec des titres de la bibliothèque proches des derniers, au lieu de s'arrêter.</p>
+            <p class="audio-setting-note">Avec des titres proches des derniers, dont quelques découvertes, au lieu de s'arrêter.</p>
         </section>
 
         <section class="audio-setting">

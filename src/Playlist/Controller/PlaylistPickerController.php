@@ -10,6 +10,7 @@ use App\Playlist\Form\PlaylistType;
 use App\Playlist\Repository\PlaylistRepository;
 use App\Playlist\Repository\PlaylistTrackRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,12 +25,14 @@ final class PlaylistPickerController extends AbstractController
         private readonly PlaylistTrackRepository $playlistTrackRepository,
     ) {}
 
+    #[WithPassingTracks]
     #[Route('/tracks/{id}/playlists', name: 'app_track_playlists', requirements: ['id' => '[0-9]+'], methods: ['GET'])]
     public function index(Track $track, #[CurrentUser] User $user): Response
     {
         return $this->renderPicker($track, $this->createPlaylistForm($track, $user));
     }
 
+    #[WithPassingTracks]
     #[Route('/tracks/{id}/playlists', name: 'app_track_playlists_create', requirements: ['id' => '[0-9]+'], methods: ['POST'])]
     public function create(Track $track, Request $request, EntityManagerInterface $em, #[CurrentUser] User $user): Response
     {

@@ -8,6 +8,7 @@ use App\Playback\Entity\PlaybackState;
 use App\Playback\Repository\PlaybackStateRepository;
 use App\Playback\Service\QueueItems;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class PlaybackStateController extends AbstractController
 {
+    #[WithPassingTracks]
     #[Route('/playback/state', name: 'app_playback_state_load', methods: ['GET'])]
     public function load(#[CurrentUser] User $user, PlaybackStateRepository $playbackStateRepository, TrackRepository $trackRepository, QueueItems $queueItems): Response
     {
@@ -50,6 +52,7 @@ final class PlaybackStateController extends AbstractController
         ]);
     }
 
+    #[WithPassingTracks]
     #[Route('/playback/state', name: 'app_playback_state_save', methods: ['POST'])]
     public function save(Request $request, #[CurrentUser] User $user, PlaybackStateRepository $playbackStateRepository, EntityManagerInterface $em): Response
     {

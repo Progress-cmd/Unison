@@ -6,7 +6,9 @@ use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\History\Repository\ListenRepository;
 use App\Library\Repository\TrackRepository;
+use App\Playback\Outside\OutsideTracks;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +20,7 @@ final class ListenController extends AbstractController
     // Every hundred hours of listening, a cloud of butterflies (butterflies_controller.js).
     private const MILESTONE_HOURS = 100;
 
+    #[WithPassingTracks]
     #[Route('/listens', name: 'app_listen_record', methods: ['POST'])]
     public function record(Request $request, #[CurrentUser] User $user, TrackRepository $trackRepository, ListenRepository $listenRepository, EntityManagerInterface $em): Response
     {
@@ -54,5 +57,26 @@ final class ListenController extends AbstractController
         }
 
         return new Response(null, 204);
+    }
+
+    // A track from outside the library, listened to in full or skipped at once: whether it stays,
+    // and whether it is offered again (OutsideTracks).
+    #[WithPassingTracks]
+    #[Route('/listens/outside', name: 'app_listen_outside', methods: ['POST'])]
+    public function outside(Request $request, #[CurrentUser] User $user, TrackRepository $trackRepository, OutsideTracks $outsideTracks): Response
+    {
+        $data = $request->toArray();
+
+        if (!$this->isCsrfTokenValid('listen_record', $data['_token'] ?? '')) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $track = $trackRepository->find((int) ($data['track'] ?? 0));
+
+        if (null === $track) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->json(['kept' => $outsideTracks->heard($user, $track, (bool) ($data['inFull'] ?? false))]);
     }
 }

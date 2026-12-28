@@ -10,6 +10,7 @@ use App\Playback\Service\ListQueue;
 use App\Shared\Pagination\ListPage;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Window;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,6 +40,7 @@ final class FavoriteController extends AbstractController
         ]);
     }
 
+    #[WithPassingTracks]
     #[Route('/favorites/toggle', name: 'app_favorite_toggle', methods: ['POST'])]
     public function toggle(Request $request, #[CurrentUser] User $user, TrackRepository $trackRepository, FavoriteTrackRepository $favoriteTrackRepository, EntityManagerInterface $em): Response
     {
@@ -82,13 +84,18 @@ final class FavoriteController extends AbstractController
         return $this->redirect($request->headers->get('referer') ?? $this->generateUrl('app_home'));
     }
 
+    #[WithPassingTracks]
     #[Route('/favorites/state', name: 'app_favorite_state', methods: ['GET'])]
-    public function state(#[CurrentUser] User $user, Request $request, FavoriteTrackRepository $favoriteTrackRepository): Response
+    public function state(#[CurrentUser] User $user, Request $request, TrackRepository $trackRepository, FavoriteTrackRepository $favoriteTrackRepository): Response
     {
         $trackId = $request->query->getInt('track');
 
         $isFavorite = null !== $favoriteTrackRepository->findOneBy(['track' => $trackId, 'user' => $user]);
 
-        return $this->json(['favorite' => $isFavorite]);
+        return $this->json([
+            'favorite' => $isFavorite,
+            // False once kept, from a favourite or a playlist: the player drops its mark.
+            'outside' => $trackRepository->find($trackId)?->isPassing() ?? false,
+        ]);
     }
 }

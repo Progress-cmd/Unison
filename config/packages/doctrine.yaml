@@ -13,6 +13,11 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
+        filters:
+            # Keeps the tracks passing through (the radio's discoveries) out of the library.
+            library:
+                class: App\Library\Passing\LibraryFilter
+                enabled: true
         mappings:
             App:
                 type: attribute

@@ -6,12 +6,12 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Song and album search on YouTube Music, through the internal API of music.youtube.com (yt-dlp relies on the same one).
+ * Song and album search on YouTube Music, and the songs it finds close to another, through the internal API of music.youtube.com (yt-dlp relies on the same one).
  * It is not an official API: if YouTube changes it, the search methods throw and the page shows its error message.
  */
 class YouTubeMusicSearch
 {
-    private const ENDPOINT = 'https://music.youtube.com/youtubei/v1/search?prettyPrint=false';
+    private const ENDPOINT = 'https://music.youtube.com/youtubei/v1/%s?prettyPrint=false';
 
     // The client the music.youtube.com website introduces itself as.
     // "en" keeps "feat." in the titles, which TitleCleaner understands ("fr" would say "avec").
@@ -54,17 +54,59 @@ class YouTubeMusicSearch
     }
 
     /**
-     * Sends the search and returns the raw result rows.
+     * The radio YouTube Music makes from this video: about fifty songs (albums' versions only, not
+     * the videos), the closest first, without the video itself.
+     *
+     * @return list<array{id: string, url: string, title: string, artist: string, duration: int}>
+     *
+     * @throws \RuntimeException when YouTube Music doesn't answer, or answers in a shape we don't know
      */
-    private function request(string $query, string $filter): array
+    public function similar(string $videoId): array
+    {
+        // « RDAMVM » and the id of a video: the name of its radio.
+        $data = $this->call('next', ['videoId' => $videoId, 'playlistId' => 'RDAMVM'.$videoId, 'isAudioOnly' => true]);
+        $rows = $data['contents']['singleColumnMusicWatchNextResultsRenderer']['tabbedRenderer']['watchNextTabbedResultsRenderer']['tabs'][0]['tabRenderer']['content']['musicQueueRenderer']['content']['playlistPanelRenderer']['contents'] ?? null;
+
+        if (!is_array($rows)) {
+            throw new \RuntimeException('YouTube Music a répondu dans un format inconnu.');
+        }
+
+        $songs = [];
+
+        foreach ($rows as $row) {
+            // A song that also has a video comes wrapped with it.
+            $song = $this->parseQueued($row['playlistPanelVideoRenderer'] ?? $row['playlistPanelVideoWrapperRenderer']['primaryRenderer']['playlistPanelVideoRenderer'] ?? []);
+
+            if (null !== $song && $song['id'] !== $videoId) {
+                $songs[] = $song;
+            }
+        }
+
+        return $songs;
+    }
+
+    private function parseQueued(array $item): ?array
+    {
+        $id = $item['videoId'] ?? null;
+        $title = trim(implode('', array_column($item['title']['runs'] ?? [], 'text')));
+        // « Artist, Other & Another • Album • 2000 ».
+        $artist = explode(' • ', implode('', array_column($item['longBylineText']['runs'] ?? [], 'text')))[0];
+        $duration = $this->toSeconds($item['lengthText']['runs'][0]['text'] ?? false);
+        $type = $item['navigationEndpoint']['watchEndpoint']['watchEndpointMusicSupportedConfigs']['watchEndpointMusicConfig']['musicVideoType'] ?? null;
+
+        if (null === $id || '' === $title || '' === $artist || null === $duration || 'MUSIC_VIDEO_TYPE_ATV' !== $type) {
+            return null;
+        }
+
+        return ['id' => $id, 'url' => 'https://www.youtube.com/watch?v='.$id, 'title' => $title, 'artist' => $artist, 'duration' => $duration];
+    }
+
+    /** @throws \RuntimeException when YouTube Music doesn't answer */
+    private function call(string $action, array $body): array
     {
         try {
-            $data = $this->httpClient->request('POST', self::ENDPOINT, [
-                'json' => [
-                    'context' => ['client' => self::CLIENT],
-                    'query' => $query,
-                    'params' => $filter,
-                ],
+            return $this->httpClient->request('POST', sprintf(self::ENDPOINT, $action), [
+                'json' => ['context' => ['client' => self::CLIENT]] + $body,
                 'headers' => ['Origin' => 'https://music.youtube.com'],
                 'timeout' => 5,
                 'max_duration' => 5,
@@ -72,7 +114,14 @@ class YouTubeMusicSearch
         } catch (ExceptionInterface $e) {
             throw new \RuntimeException('YouTube Music ne répond pas.', previous: $e);
         }
+    }
 
+    /**
+     * Sends the search and returns the raw result rows.
+     */
+    private function request(string $query, string $filter): array
+    {
+        $data = $this->call('search', ['query' => $query, 'params' => $filter]);
         $sections = $data['contents']['tabbedSearchResultsRenderer']['tabs'][0]['tabRenderer']['content']['sectionListRenderer']['contents'] ?? null;
 
         if (!is_array($sections)) {

@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import Crossfade from '../player/crossfade.js';
+import playable from '../player/playable.js';
 import QueueDrag from '../player/queue_drag.js';
 import Radio from '../player/radio.js';
 import SleepTimer from '../player/sleep_timer.js';
@@ -60,6 +61,7 @@ export default class extends Controller
         'crossfadeValue',
         'crossfadeChoice',
         'mood',
+        'outside',
     ];
 
     static values = {
@@ -70,6 +72,7 @@ export default class extends Controller
         radioUrl: String,
         favoriteUrl: String,
         listenUrl: String,
+        outsideUrl: String,
         listenToken: String,
         playlistUrl: String,
         playlistToken: String,
@@ -79,6 +82,7 @@ export default class extends Controller
     listenedTime = 0;
     lastTime = 0;
     listenSent = false;
+    heardSent = false;
     lastSave = 0;
     index = 0;
     repeat = 'off';
@@ -164,9 +168,11 @@ export default class extends Controller
     play(event)
     {
         this.radio.seed = null;
-        this.sourceQueue = event.detail.tracks;
-        this.queue = event.detail.tracks;
-        this.index = event.detail.index;
+        const { tracks, index } = playable(event.detail.tracks, event.detail.index);
+
+        this.sourceQueue = tracks;
+        this.queue = tracks;
+        this.index = index;
 
         this.arrangeQueue();
 
@@ -211,6 +217,35 @@ export default class extends Controller
     {
         this.radio.setAutoplay(event.target.checked);
         this.refill();
+    }
+
+    // The discoveries of a radio come after it starts, one by one: each goes into the queue as soon as
+    // it is ready, not at its end, half an hour away.
+    async slipDiscoveries()
+    {
+        const { seed } = this.radio;
+
+        // One request at a time: two could bring the same track.
+        if (!seed || this.radio.loading || this.repeat === 'all') {
+            return;
+        }
+
+        const wanted = this.radio.gaps(this.queue, this.index).length;
+        const tracks = wanted ? await this.radio.discoveries(this.queue, wanted) : [];
+
+        // Another list was started meanwhile, or a row is being moved: next time.
+        if (!tracks.length || seed !== this.radio.seed || this.drag.active) {
+            return;
+        }
+
+        // Looked for again: the track may have changed while waiting.
+        const after = new Map(this.radio.gaps(this.queue, this.index).slice(0, tracks.length).map((track, i) => [track, tracks[i]]));
+        const slip = list => list.flatMap(track => after.has(track) ? [track, after.get(track)] : [track]);
+        const current = this.queue[this.index];
+
+        this.sourceQueue = slip(this.sourceQueue);
+        this.queue = this.shuffle ? slip(this.queue) : this.sourceQueue;
+        this.queueEdited(current);
     }
 
     // More tracks, when the radio (or a queue that goes on by itself) is about to run out.
@@ -267,6 +302,11 @@ export default class extends Controller
 
         if (this.index >= this.queue.length - 1 && this.repeat === 'off') {
             return;
+        }
+
+        // Gone after a few seconds: not to this account's taste. Not even started, it says nothing.
+        if (!this.listenSent && this.listenedTime >= 2) {
+            this.judgeOutside(false);
         }
 
         this.index = (this.index + 1) % this.queue.length;
@@ -669,7 +709,7 @@ export default class extends Controller
     // The track playing goes on, untouched.
     extendQueue(event)
     {
-        const { tracks, index } = event.detail;
+        const { tracks, index } = playable(event.detail.tracks, event.detail.index);
         const current = this.queue[this.index];
 
         // Another track was started meanwhile: this list is no longer the one playing.
@@ -1003,6 +1043,12 @@ export default class extends Controller
             this.recordListen();
         }
 
+        // In full, or nearly: a fade starts before the end.
+        if (!this.heardSent && this.listenedTime >= this.audio.duration * 0.8) {
+            this.heardSent = true;
+            this.judgeOutside(true);
+        }
+
         // Playing well again 5 s past the failure: the next failure starts a new count.
         if (this.errorPosition !== null && this.audio.currentTime > this.errorPosition + 5) {
             this.errorPosition = null;
@@ -1188,6 +1234,7 @@ export default class extends Controller
     {
         this.lastPrepare = Date.now();
         this.refill();
+        this.slipDiscoveries();
 
         this.cache.keep(this.aheadUrls());
 
@@ -1436,7 +1483,10 @@ export default class extends Controller
             row.classList.toggle('is-previous', index < this.index);
             row.classList.toggle('is-current', index === this.index);
             row.querySelector('.player-queue-row').setAttribute('aria-current', index === this.index);
+            row.querySelector('.track-outside').hidden = !this.queue[index].outside;
         });
+
+        this.outsideTarget.hidden = !this.queue[this.index]?.outside;
 
         // Nothing after the current track: nothing to clear.
         this.queueActionsTarget.classList.toggle('is-last', this.index >= this.queue.length - 1);
@@ -1565,18 +1615,25 @@ export default class extends Controller
         }
 
         const state = await response.json();
+        const { tracks, index } = playable(state.queue, state.currentIndex);
 
-        this.queue = state.queue;
+        if (!tracks.length) {
+            this.loadRandom();
+
+            return;
+        }
+
+        this.queue = tracks;
 
         // Each saved entry takes its own object from the queue: a track queued twice stays two entries.
         const unused = [...this.queue];
 
-        this.sourceQueue = state.sourceQueue.map(item => {
+        this.sourceQueue = playable(state.sourceQueue).tracks.map(item => {
             const position = unused.findIndex(track => track.id === item.id);
 
             return position === -1 ? item : unused.splice(position, 1)[0];
         });
-        this.index = state.currentIndex;
+        this.index = index;
 
         this.radio.seed = state.radio;
         this.setShuffle(state.shuffle);
@@ -1627,10 +1684,15 @@ export default class extends Controller
             return;
         }
 
-        const { favorite } = await response.json().catch(() => ({}));
+        const { favorite, outside } = await response.json().catch(() => ({}));
 
         if (favorite === undefined) {
             return;
+        }
+
+        // Kept by a favourite or a playlist.
+        if (track.outside && outside === false) {
+            this.keepOutside(track);
         }
 
         this.favoriteTarget.setAttribute('aria-pressed', favorite);
@@ -1777,6 +1839,41 @@ export default class extends Controller
         this.listenedTime = 0;
         this.lastTime = 0;
         this.listenSent = false;
+        this.heardSent = false;
+    }
+
+    // A track from outside the library: listened to in full, or skipped at once. The server decides
+    // whether it stays, and whether the radio offers it again (OutsideTracks.php).
+    async judgeOutside(inFull)
+    {
+        const track = this.queue[this.index];
+
+        if (!track.outside) {
+            return;
+        }
+
+        const response = await fetch(this.outsideUrlValue, {
+            method: 'POST',
+            body: JSON.stringify({ track: track.id, inFull, _token: doubleSubmitToken(this.listenTokenValue) }),
+            keepalive: true,
+        }).catch(() => null);
+
+        // Logged out meanwhile: the answer is the login page.
+        if (!response?.ok || response.redirected) {
+            return;
+        }
+
+        if ((await response.json()).kept) {
+            this.keepOutside(track);
+            this.notify(`« ${track.title} » rejoint la bibliothèque.`);
+        }
+    }
+
+    // In the library now: no longer a discovery.
+    keepOutside({ id })
+    {
+        this.queue.filter(track => track.id === id).forEach(track => { track.outside = false; });
+        this.renderQueue(false);
     }
 
     recordListen()

@@ -31,6 +31,14 @@
     color: rgb(255 255 255 / 65%);
 }
 
+/* The artists, after the mark of a discovery when there is one. */
+.player-artists {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
 .player-track {
     flex: 0 0 30%;
     min-width: 0;
@@ -353,6 +361,10 @@
     flex: none;
     width: 100%;
     gap: 2px;
+}
+
+.player.is-expanded .player-track .player-artists {
+    justify-content: center;
 }
 
 /* Only the current track's title: the rows of the queue keep their own size. */

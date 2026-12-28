@@ -8,6 +8,7 @@ use App\Playlist\Entity\Playlist;
 use App\Playlist\Entity\PlaylistTrack;
 use App\Playlist\Repository\PlaylistTrackRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class PlaylistTrackController extends AbstractController
 {
+    #[WithPassingTracks]
     #[Route('/playlists/{id}/tracks', name: 'app_playlist_add_track', methods: ['POST'])]
     public function index(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user, Playlist $playlist, TrackRepository $trackRepository, PlaylistTrackRepository $playlistTrackRepository): Response
     {
