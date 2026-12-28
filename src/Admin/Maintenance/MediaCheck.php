@@ -4,6 +4,7 @@ namespace App\Admin\Maintenance;
 
 use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
+use App\Library\Passing\PassingTracks;
 use App\Library\Service\ArtistPicture;
 use App\Library\Entity\Track;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ final class MediaCheck
         #[Autowire('%kernel.project_dir%/public/covers')]
         private readonly string $coversDir,
         private readonly ArtistPicture $artistPicture,
+        private readonly PassingTracks $passingTracks,
     ) {}
 
     /**
@@ -38,19 +40,24 @@ final class MediaCheck
      *     tracksWithoutGenre: list<Track>,
      *     tracksWithoutLoudness: list<Track>,
      *     tracksWithoutMood: list<Track>,
+     *     passing: int,
+     *     passingBytes: int,
      * }
      */
     public function report(): array
     {
-        $tracks = $this->em->getRepository(Track::class)->findAll();
+        // Those passing through too: their files aren't orphans. But nothing of theirs is to repair.
+        $all = $this->passingTracks->including(fn () => $this->em->getRepository(Track::class)->findAll());
+        $tracks = array_values(array_filter($all, fn (Track $track) => !$track->isPassing()));
+        $passing = array_filter($all, fn (Track $track) => null !== $track->getFileUntil());
         $albums = $this->em->getRepository(Album::class)->findAll();
         $music = $this->files($this->musicDir);
         $covers = $this->files($this->coversDir);
 
-        $usedMusic = array_flip(array_map(fn (Track $track) => $track->getFileName(), $tracks));
+        $usedMusic = array_flip(array_map(fn (Track $track) => $track->getFileName(), $all));
         $usedCovers = [];
 
-        foreach ([...$tracks, ...$albums] as $item) {
+        foreach ([...$all, ...$albums] as $item) {
             if (null !== $name = $this->coverName($item->getCover())) {
                 $usedCovers[$name] = true;
             }
@@ -79,6 +86,8 @@ final class MediaCheck
             // Without its file, nothing to measure: it's downloaded first (missingAudio).
             'tracksWithoutLoudness' => array_values(array_filter($tracks, fn (Track $track) => null === $track->getLoudness() && ($music[$track->getFileName()]['size'] ?? 0) > 0)),
             'tracksWithoutMood' => array_values(array_filter($tracks, fn (Track $track) => null === $track->getEnergy() && ($music[$track->getFileName()]['size'] ?? 0) > 0)),
+            'passing' => count($passing),
+            'passingBytes' => array_sum(array_map(fn (Track $track) => $music[$track->getFileName()]['size'] ?? 0, $passing)),
         ];
     }
 

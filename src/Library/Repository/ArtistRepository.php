@@ -4,7 +4,10 @@ namespace App\Library\Repository;
 
 use App\Library\Entity\Artist;
 use App\Library\Entity\Genre;
+use App\Library\Passing\LibraryFilter;
+use App\Library\Passing\PassingTracks;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Doctrine\ORM\Tools\Pagination\Window;
 use Doctrine\ORM\Tools\Pagination\WindowPage;
@@ -15,7 +18,7 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ArtistRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly PassingTracks $passingTracks)
     {
         parent::__construct($registry, Artist::class);
     }
@@ -106,7 +109,8 @@ class ArtistRepository extends ServiceEntityRepository
 
     public function findOrCreate(string $name): Artist
     {
-        $artist = $this->findOneBy(['name' => $name]);
+        // Perhaps known by a track passing through only.
+        $artist = $this->passingTracks->including(fn () => $this->findOneBy(['name' => $name]));
 
         if (null === $artist) {
             $artist = new Artist();
@@ -118,14 +122,31 @@ class ArtistRepository extends ServiceEntityRepository
         return $artist;
     }
 
+    /**
+     * Those that have a page: not only tracks passing through.
+     *
+     * @param list<Artist> $artists
+     *
+     * @return list<int>
+     */
+    public function idsInLibrary(array $artists): array
+    {
+        return $artists ? array_map(intval(...), $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT ar.id FROM artist ar WHERE ar.id IN (?) AND '.LibraryFilter::artist('ar'),
+            [array_map(fn (Artist $artist) => $artist->getId(), $artists)],
+            [ArrayParameterType::INTEGER],
+        )) : [];
+    }
+
     public function removeOrphans(): int
     {
-        return $this->createQueryBuilder('a')
+        // Not those of the tracks passing through.
+        return $this->passingTracks->including(fn () => $this->createQueryBuilder('a')
             ->delete()
             ->andWhere('a.tracks IS EMPTY')
             ->andWhere('a.albums IS EMPTY')
             ->getQuery()
             ->execute()
-        ;
+        );
     }
 }

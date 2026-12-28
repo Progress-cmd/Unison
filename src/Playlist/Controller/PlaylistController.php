@@ -13,6 +13,7 @@ use App\Playlist\Repository\PlaylistRepository;
 use App\Playlist\Smart\Preset;
 use App\Playlist\Smart\SmartTracks;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,6 +51,7 @@ final class PlaylistController extends AbstractController
 
     // The player's queue saved as a playlist, in its order (player_controller.js). A track queued
     // twice is there once: a playlist has no doubles.
+    #[WithPassingTracks]
     #[Route('/playlists/from-queue', name: 'app_playlist_from_queue', methods: ['POST'])]
     public function fromQueue(Request $request, EntityManagerInterface $em, TrackRepository $trackRepository, #[CurrentUser] User $user): Response
     {

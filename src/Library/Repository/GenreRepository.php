@@ -4,6 +4,7 @@ namespace App\Library\Repository;
 
 use App\Library\Entity\Genre;
 use App\Library\Entity\Track;
+use App\Library\Passing\PassingTracks;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -13,14 +14,15 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class GenreRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly PassingTracks $passingTracks)
     {
         parent::__construct($registry, Genre::class);
     }
 
     public function findOrCreate(string $name): Genre
     {
-        $genre = $this->findOneBy(['name' => $name]);
+        // Perhaps known by a track passing through only.
+        $genre = $this->passingTracks->including(fn () => $this->findOneBy(['name' => $name]));
 
         if (null === $genre) {
             $genre = (new Genre())->setName($name);
@@ -97,7 +99,7 @@ class GenreRepository extends ServiceEntityRepository
             "SELECT tg.genre_id, t.cover,
                     COALESCE(CONCAT('album', t.album_id), CONCAT('artist', (SELECT MIN(ta.artist_id) FROM track_artist ta WHERE ta.track_id = t.id))) AS source
                FROM track_genre tg JOIN track t ON t.id = tg.track_id
-              WHERE tg.genre_id IN (?) AND t.cover IS NOT NULL ORDER BY t.created_at DESC",
+              WHERE tg.genre_id IN (?) AND t.passing = 0 AND t.cover IS NOT NULL ORDER BY t.created_at DESC",
             [array_map('intval', $genreIds)],
             [ArrayParameterType::INTEGER],
         );

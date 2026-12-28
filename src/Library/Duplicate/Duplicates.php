@@ -28,6 +28,7 @@ final class Duplicates
             FROM track t
             JOIN track_artist ta ON ta.track_id = t.id
             JOIN artist ar ON ar.id = ta.artist_id
+            WHERE t.passing = 0
             GROUP BY t.id ORDER BY t.title, t.id');
 
         foreach ($rows as $row) {

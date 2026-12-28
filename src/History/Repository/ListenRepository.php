@@ -78,12 +78,12 @@ class ListenRepository extends ServiceEntityRepository
     // $since is null, every account if $user is null.
     public function listenedSeconds(?\DateTimeImmutable $since = null, ?User $user = null): int
     {
-        return (int) $this->filtered($this->createQueryBuilder('l'), $user, $since)
-            ->select('COALESCE(SUM(t.duration), 0)')
-            ->innerJoin('l.track', 't')
-            ->getQuery()
-            ->getSingleScalarResult()
-        ;
+        // In SQL: the tracks passing through count too (LibraryFilter).
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COALESCE(SUM(t.duration), 0) FROM listens l JOIN track t ON t.id = l.track_id
+              WHERE (:user IS NULL OR l.user_id = :user) AND (:since IS NULL OR l.listened_at >= :since)',
+            ['user' => $user?->getId(), 'since' => $since?->format('Y-m-d H:i:s')],
+        );
     }
 
     // How many different tracks the account has listened to.

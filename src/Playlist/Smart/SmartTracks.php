@@ -109,7 +109,7 @@ final class SmartTracks
                FROM track t
                LEFT JOIN favorite_track f ON f.track_id = t.id AND f.user_id = :user
                LEFT JOIN (SELECT track_id, COUNT(*) plays, MAX(listened_at) last FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id
-              WHERE '.implode(' AND ', $rules).'
+              WHERE '.implode(' AND ', ['t.passing = 0', ...$rules]).'
               ORDER BY '.match ($playlist->getSort()) {
                 SmartSort::Newest => 't.created_at DESC, t.id DESC',
                 SmartSort::MostPlayed => 'l.plays DESC, l.last DESC, t.id',
@@ -146,7 +146,8 @@ final class SmartTracks
                     -- Never listened to: all at the end, well away from those listened to once.
                     IF(l.plays IS NULL, 1, 0.75 * PERCENT_RANK() OVER (PARTITION BY l.plays IS NULL ORDER BY l.plays DESC)) discovery
                FROM track t
-               LEFT JOIN (SELECT track_id, COUNT(*) plays FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id',
+               LEFT JOIN (SELECT track_id, COUNT(*) plays FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id
+              WHERE t.passing = 0',
             ['user' => $user->getId()],
         );
 

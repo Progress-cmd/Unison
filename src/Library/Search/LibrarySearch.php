@@ -5,6 +5,7 @@ namespace App\Library\Search;
 use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\Track;
+use App\Library\Passing\LibraryFilter;
 use Doctrine\ORM\EntityManagerInterface;
 
 // The search of the library, for the site, the administration and the music apps. Every name is read
@@ -28,6 +29,7 @@ final class LibrarySearch
             LEFT JOIN track_artist ta ON ta.track_id = t.id
             LEFT JOIN artist ar ON ar.id = ta.artist_id
             LEFT JOIN album al ON al.id = t.album_id
+            WHERE t.passing = 0
             GROUP BY t.id ORDER BY t.title, t.id');
     }
 
@@ -42,7 +44,7 @@ final class LibrarySearch
 
     public function artistIds(string $search): Matches
     {
-        return $this->match($search, [1], 'SELECT id, name FROM artist ORDER BY name, id');
+        return $this->match($search, [1], 'SELECT ar.id, ar.name FROM artist ar WHERE '.LibraryFilter::artist('ar').' ORDER BY ar.name, ar.id');
     }
 
     /**

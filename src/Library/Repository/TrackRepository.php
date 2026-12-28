@@ -247,7 +247,7 @@ class TrackRepository extends ServiceEntityRepository
     public function countAddedPerHour(\DateTimeImmutable $since): array
     {
         return array_map('intval', $this->getEntityManager()->getConnection()->fetchAllKeyValue(
-            "SELECT DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') AS hour, COUNT(*) FROM track WHERE created_at >= :since GROUP BY hour",
+            "SELECT DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') AS hour, COUNT(*) FROM track WHERE passing = 0 AND created_at >= :since GROUP BY hour",
             ['since' => $since->format('Y-m-d H:i:s')],
         ));
     }

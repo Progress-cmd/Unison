@@ -182,7 +182,7 @@ final class Catalog
             'SELECT artist_id, COUNT(DISTINCT album_id) FROM (
                 SELECT artist_id, album_id FROM album_artist
                 UNION
-                SELECT ta.artist_id, COALESCE(t.album_id, 0) FROM track_artist ta JOIN track t ON t.id = ta.track_id
+                SELECT ta.artist_id, COALESCE(t.album_id, 0) FROM track_artist ta JOIN track t ON t.id = ta.track_id WHERE t.passing = 0
             ) links GROUP BY artist_id',
         ));
     }

@@ -6,6 +6,7 @@ use App\Account\Entity\User;
 use App\Import\Entity\ImportJob;
 use App\Library\Entity\Album;
 use App\Library\Entity\Track;
+use App\Library\Passing\PassingTracks;
 use App\Playlist\Entity\Playlist;
 use App\Playlist\Entity\PlaylistTrack;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ final class AccountRemover
 
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly PassingTracks $passingTracks,
     ) {
     }
 
@@ -32,7 +34,8 @@ final class AccountRemover
     public function remove(User $user, User $heir): void
     {
         // All or nothing: if something fails half-way, nothing has moved.
-        $this->em->wrapInTransaction(function () use ($user, $heir): void {
+        // The tracks passing through change hands too.
+        $this->passingTracks->including(fn () => $this->em->wrapInTransaction(function () use ($user, $heir): void {
             foreach (self::TRANSFERRED as $class => $field) {
                 $this->em->createQuery(sprintf('UPDATE %s e SET e.%s = :heir WHERE e.%s = :user', $class, $field, $field))
                     ->setParameter('heir', $heir)
@@ -41,6 +44,6 @@ final class AccountRemover
             }
 
             $this->em->remove($user);
-        });
+        }));
     }
 }
