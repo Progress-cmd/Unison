@@ -1,0 +1,38 @@
+{# The sliders and the genres, for mood_controller.js: in the player (playback/_mood.html.twig) and in
+   the form of a smart playlist. prefix: both may be in the page, their ids must differ. #}
+<div class="mood-dials">
+    {% for dial in dials %}
+        {% set field = form[dial.value] %}
+        {% set id = prefix ~ '-' ~ dial.value %}
+        {% set off = field.vars.value is same as('') %}
+        <div class="mood-dial{{ off ? ' mood-dial--off' }}" data-mood-target="dial" data-words="{{ dial.words|json_encode }}">
+            {{ ux_icon(dial.icon) }}
+            <label for="{{ id }}">{{ dial.label }}</label>
+            <input type="range" id="{{ id }}" min="0" max="100" value="{{ off ? 50 : field.vars.value }}">
+            <span class="mood-word">Peu importe</span>
+            <button type="button" class="icon-btn" aria-label="{{ dial.label }} : peu importe" title="Peu importe" data-action="mood#release">{{ ux_icon('material-symbols:close') }}</button>
+            {# What is sent: empty when the slider doesn't count. #}
+            {{ form_widget(field, {type: 'hidden', id: id ~ '-value'}) }}
+            {{ form_errors(field) }}
+        </div>
+    {% endfor %}
+</div>
+
+{% if form.genres|length %}
+    <fieldset class="smart-genres">
+        <legend>Genres</legend>
+        {{ form_errors(form.genres) }}
+        <div>
+            {% for genre in form.genres %}
+                {# The most common ones first; the others on demand. #}
+                <label class="smart-chip{{ loop.index > 8 and not genre.vars.checked ? ' smart-chip--extra' }}">
+                    {{ form_widget(genre, {id: prefix ~ '-genre-' ~ genre.vars.value}) }}
+                    {{ genre.vars.label }}
+                </label>
+            {% endfor %}
+            {% if form.genres|length > 8 %}
+                <button type="button" class="smart-chip smart-chip--more" data-action="mood#allGenres">Tous les genres</button>
+            {% endif %}
+        </div>
+    </fieldset>
+{% endif %}

@@ -2,7 +2,7 @@
 
 namespace App\Playlist\Smart;
 
-// A slider of the mood page, from 0 to 100. It's about this library: 0 for the energy is its calmest
+// A slider of the mood, from 0 to 100. It's about this library: 0 for the energy is its calmest
 // track, 100 its most energetic, so that every position finds something. Left alone, it doesn't count.
 enum Dial: string
 {

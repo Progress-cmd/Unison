@@ -19,7 +19,7 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 - En voiture (Android Auto) avec une application compatible Subsonic, comme [Tempus](https://github.com/eddyizm/tempus) : mot de passe à part, dans Compte, « Applications ». Les écoutes et les favoris suivent.
 - Radio d'un titre : des titres proches (genre, artiste, écoutes), sans fin. En option, la file continue ainsi au lieu de s'arrêter.
 - Playlists intelligentes : elles se remplissent selon des règles (favoris, genres, date d'ajout, écoutes, durée), propres à chaque compte.
-- Ambiance : des curseurs (énergie, rythme, découverte) et des genres, à écouter tout de suite ou à garder en playlist. L'énergie et le rythme sont mesurés sur le son.
+- Mode Ambiance du lecteur : des curseurs (énergie, rythme, découverte) et des genres, à écouter tout de suite ou à garder en playlist. L'énergie et le rythme sont mesurés sur le son.
 - « Mes écoutes » : statistiques (semaine, moments de la journée, titres et artistes préférés) et historique complet.
 
 **Ajouter de la musique**

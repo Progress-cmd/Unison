@@ -177,19 +177,39 @@
         >
     </div>
 
-    {# Volume in percent and audio output: in the bar on a computer, in the detailed player. #}
-    <button
-        type="button"
-        class="icon-btn player-settings"
-        aria-label="Paramètres audio"
-        aria-haspopup="dialog"
-        data-player-target="settings"
-        data-action="audio-settings#open"
-    >
-        {# Sleep timer: the time left. #}
-        <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
-        {{ ux_icon('material-symbols:tune') }}
-    </button>
+    <div class="player-tools">
+        {# The other look of the player: the sliders of the mood beside the track (.is-mood). #}
+        <button
+            type="button"
+            class="icon-btn player-mood-toggle"
+            aria-label="Mode Ambiance"
+            title="Mode Ambiance"
+            aria-pressed="false"
+            data-player-target="mood"
+            data-action="player#toggleMood"
+        >
+            {{ ux_icon('material-symbols:auto-awesome-outline') }}
+        </button>
+
+        {# Volume in percent and audio output: in the bar on a computer, in the detailed player. #}
+        <button
+            type="button"
+            class="icon-btn player-settings"
+            aria-label="Paramètres audio"
+            aria-haspopup="dialog"
+            data-player-target="settings"
+            data-action="audio-settings#open"
+        >
+            {# Sleep timer: the time left. #}
+            <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
+            {{ ux_icon('material-symbols:tune') }}
+        </button>
+    </div>
+
+    {# Only asked for once shown. #}
+    <turbo-frame id="player-mood" class="player-mood" src="{{ path('app_mood') }}" loading="lazy">
+        <p class="mood-count">Chargement…</p>
+    </turbo-frame>
 
     {# Phone, full screen: shows the queue in place of the cover, so nothing needs scrolling. #}
     <button

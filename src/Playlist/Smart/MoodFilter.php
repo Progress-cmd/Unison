@@ -2,7 +2,7 @@
 
 namespace App\Playlist\Smart;
 
-// Keeps the tracks around the sliders of the mood page.
+// Keeps the tracks around the sliders of the mood.
 final class MoodFilter
 {
     // Fewer than that around the sliders (a small library, a rare mix): the nearest ones complete it.

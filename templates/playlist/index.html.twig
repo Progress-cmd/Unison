@@ -7,7 +7,6 @@
 {% block body %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'playlists'} %}
-{% include 'playlist/_mood_link.html.twig' %}
 {{ form_start(form, {attr: {class: 'form playlist-create'}}) }}
     {{ form_row(form.name) }}
     <button type="submit" class="btn">Créer</button>
@@ -31,7 +30,7 @@
         {% endfor %}
     </ul>
 {% else %}
-    <p class="mixes-subtitle">Des playlists qui se remplissent toutes seules. Pour commencer :</p>
+    <p class="mixes-subtitle">Des playlists qui se remplissent selon tes règles. Pour commencer :</p>
     <nav class="smart-presets" aria-label="Modèles">
         {% for preset in smartPresets %}
             <a class="smart-chip" href="{{ path('app_smart_playlist_new', {preset: preset.value}) }}">{{ preset.label }}</a>

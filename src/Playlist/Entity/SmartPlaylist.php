@@ -60,7 +60,7 @@ class SmartPlaylist
     #[ORM\Column(length: 10, nullable: true)]
     private ?TrackLength $length = null;
 
-    // The sliders of the mood page (Dial), from 0 to 100.
+    // The sliders of the mood (Dial), from 0 to 100.
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $energy = null;
 

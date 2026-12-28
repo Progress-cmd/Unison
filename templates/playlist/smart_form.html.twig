@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Unison - Ambiance{% endblock %}
+{% block title %}Unison - Playlist intelligente{% endblock %}
 
 {% block section %}library{% endblock %}
 
@@ -14,119 +14,41 @@
     {{ ux_icon('material-symbols:arrow-back') }}
     {{ playlist.id ? 'Retour' : 'Playlists' }}
 </a>
+<h2>{{ playlist.id ? 'Régler la playlist' : 'Nouvelle playlist intelligente' }}</h2>
+<p class="mixes-subtitle">Elle se remplit toute seule avec les titres qui suivent tes réglages. Personne d'autre ne la voit.</p>
 
-{# mood_controller.js: the sliders, and a player for what they find. It drives the one at the bottom. #}
+{# To start from: a click fills the form. #}
+{% if not playlist.id %}
+    <nav class="smart-presets" aria-label="Modèles">
+        {% for choice in presets %}
+            <a class="smart-chip" href="{{ path('app_smart_playlist_new', {preset: choice.value}) }}" data-turbo-action="replace"{% if choice == preset %} aria-current="true"{% endif %}>{{ choice.label }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}
+
 {{ form_start(form, {attr: {
-    class: 'form mood',
+    class: 'form smart-form',
     'data-controller': 'mood',
     'data-mood-url-value': path('app_smart_playlist_preview'),
-    'data-mood-player-outlet': '#player',
-    'data-action': 'input->mood#changed player:state@window->mood#follow',
+    'data-action': 'input->mood#changed',
 }}) }}
-    <div class="mood-controls">
-        <h2>{{ playlist.id ? playlist.name : 'Ton ambiance' }}</h2>
+    {{ form_row(form.name) }}
+    {% include 'playlist/_mood_fields.html.twig' with {prefix: 'smart'} %}
 
-        <div class="mood-dials">
-            {% for dial in dials %}
-                {% set field = form[dial.value] %}
-                <div class="mood-dial{{ field.vars.value is same as('') ? ' mood-dial--off' }}" data-mood-target="dial" data-words="{{ dial.words|json_encode }}">
-                    {{ ux_icon(dial.icon) }}
-                    <label for="mood-{{ dial.value }}">{{ dial.label }}</label>
-                    <input type="range" id="mood-{{ dial.value }}" min="0" max="100" value="{{ field.vars.value is same as('') ? 50 : field.vars.value }}" aria-describedby="mood-{{ dial.value }}-word">
-                    <span class="mood-word" id="mood-{{ dial.value }}-word">Peu importe</span>
-                    <button type="button" class="icon-btn" aria-label="{{ dial.label }} : peu importe" title="Peu importe" data-action="mood#release">{{ ux_icon('material-symbols:close') }}</button>
-                    {# What is sent: empty when the slider doesn't count. #}
-                    {{ form_widget(field, {type: 'hidden'}) }}
-                    {{ form_errors(field) }}
-                </div>
-            {% endfor %}
+    <details class="smart-more"{{ more ? ' open' }}>
+        <summary>Plus de réglages</summary>
+        <div class="smart-rules">
+            {{ form_row(form.favorite) }}
+            {{ form_row(form.added) }}
+            {{ form_row(form.minListens) }}
+            {{ form_row(form.unheardDays) }}
+            {{ form_row(form.length) }}
+            {{ form_row(form.sort) }}
+            {{ form_row(form.size) }}
         </div>
+    </details>
 
-        {% if form.genres|length %}
-            <fieldset class="smart-genres">
-                <legend>Genres</legend>
-                {{ form_errors(form.genres) }}
-                <div>
-                    {% for genre in form.genres %}
-                        {# The most common ones first; the others on demand. #}
-                        <label class="smart-chip{{ loop.index > 8 and not genre.vars.checked ? ' smart-chip--extra' }}">
-                            {{ form_widget(genre) }}
-                            {{ genre.vars.label }}
-                        </label>
-                    {% endfor %}
-                    {% if form.genres|length > 8 %}
-                        <button type="button" class="smart-chip smart-chip--more" data-action="mood#allGenres">Tous les genres</button>
-                    {% endif %}
-                </div>
-            </fieldset>
-        {% endif %}
-
-        <button type="button" class="btn mood-listen" data-mood-target="listen" data-action="mood#listen" disabled>
-            {{ ux_icon('material-symbols:auto-awesome-outline') }}
-            Écouter
-        </button>
-
-        <details class="mood-more"{{ more ? ' open' }}>
-            <summary>Plus de réglages</summary>
-            {# To start from: a click fills the form. #}
-            {% if not playlist.id %}
-                <nav class="smart-presets" aria-label="Modèles">
-                    {% for choice in presets %}
-                        <a class="smart-chip" href="{{ path('app_smart_playlist_new', {preset: choice.value}) }}" data-turbo-action="replace"{% if choice == preset %} aria-current="true"{% endif %}>{{ choice.label }}</a>
-                    {% endfor %}
-                </nav>
-            {% endif %}
-            <div class="smart-rules">
-                {{ form_row(form.favorite) }}
-                {{ form_row(form.added) }}
-                {{ form_row(form.minListens) }}
-                {{ form_row(form.unheardDays) }}
-                {{ form_row(form.length) }}
-                {{ form_row(form.sort) }}
-                {{ form_row(form.size) }}
-            </div>
-        </details>
-    </div>
-
-    <div class="mood-result">
-        <section class="mood-player" aria-label="Lecteur de l'ambiance">
-            <img data-mood-target="cover" alt="" hidden>
-            <p class="mood-title" data-mood-target="title"></p>
-            <p class="mood-artists" data-mood-target="artists"></p>
-            <div class="mood-progress">
-                <span data-mood-target="elapsed">0:00</span>
-                <input type="range" min="0" max="1" value="0" step="any" aria-label="Position dans le titre" disabled data-mood-target="progress" data-action="input->mood#seek:stop">
-                <span data-mood-target="duration">-:--</span>
-            </div>
-            <div class="mood-buttons">
-                <button type="button" class="icon-btn" aria-label="Titre précédent" data-action="mood#previous">{{ ux_icon('material-symbols:skip-previous') }}</button>
-                <button type="button" class="icon-btn mood-play" aria-label="Lecture" data-mood-target="play" data-action="mood#toggle">
-                    {{ ux_icon('material-symbols:play-arrow', {class: 'icon-play'}) }}
-                    {{ ux_icon('material-symbols:pause', {class: 'icon-pause'}) }}
-                </button>
-                <button type="button" class="icon-btn" aria-label="Titre suivant" data-action="mood#next">{{ ux_icon('material-symbols:skip-next') }}</button>
-            </div>
-            <p class="mood-count" data-mood-target="count" aria-live="polite">Recherche…</p>
-            <ol data-mood-target="next"></ol>
-            <button type="button" class="btn btn-secondary" data-mood-target="draw" data-action="mood#draw">
-                {{ ux_icon('material-symbols:shuffle') }}
-                D'autres titres
-            </button>
-        </section>
-
-        {# Only for who wants to: a playlist that fills itself, with these settings, not these very tracks. #}
-        <details class="mood-more"{{ playlist.id or preset or form.name.vars.errors|length ? ' open' }}>
-            <summary>{{ playlist.id ? 'Enregistrer les réglages' : 'Garder en playlist (facultatif)' }}</summary>
-            <div class="mood-save">
-                {{ form_label(form.name) }}
-                <div>
-                    {{ form_widget(form.name) }}
-                    <button type="submit" class="btn btn-secondary">{{ playlist.id ? 'Enregistrer' : 'Garder' }}</button>
-                </div>
-                {{ form_errors(form.name) }}
-                <p class="help-text">Elle se remplit toute seule, avec les titres à venir aussi. Personne d'autre ne la voit.</p>
-            </div>
-        </details>
-    </div>
+    <p class="mood-count" data-mood-target="count" aria-live="polite"></p>
+    <button type="submit" class="btn">{{ playlist.id ? 'Enregistrer' : 'Créer' }}</button>
 {{ form_end(form) }}
 {% endblock %}

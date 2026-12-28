@@ -9,6 +9,9 @@ import Volume from '../player/volume.js';
 import { reportError } from '../error_reporter.js';
 import { doubleSubmitToken } from '../csrf_token.js';
 
+// The look of the player, kept on this device like the light or dark theme.
+const MOOD_KEY = 'unison.player-mood';
+
 export default class extends Controller
 {
     static targets = [
@@ -56,6 +59,7 @@ export default class extends Controller
         'autoplay',
         'crossfadeValue',
         'crossfadeChoice',
+        'mood',
     ];
 
     static values = {
@@ -106,6 +110,12 @@ export default class extends Controller
         this.volume.restore();
         this.renderVolume();
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
+
+        try {
+            this.setMood(localStorage.getItem(MOOD_KEY) === 'on');
+        } catch {
+            // Storage blocked: the ordinary player.
+        }
 
         this.radio = new Radio(this.radioUrlValue);
         this.autoplayTarget.checked = this.radio.autoplay;
@@ -274,21 +284,10 @@ export default class extends Controller
         this.loadCurrent();
     }
 
-    // For the player of the mood page (mood_controller.js), told by « player:state » to look again.
-    get playing()
+    // For the mood, which changes what comes after it.
+    get currentTrack()
     {
-        return {
-            track: this.queue[this.index] ?? null,
-            next: this.queue.slice(this.index + 1),
-            paused: this.audio.paused,
-            time: this.audio.currentTime,
-            duration: this.audio.duration || 0,
-        };
-    }
-
-    seekTo(time)
-    {
-        this.audio.currentTime = time;
+        return this.queue[this.index] ?? null;
     }
 
     seek()
@@ -516,6 +515,31 @@ export default class extends Controller
         this.setExpanded(!this.element.classList.contains('is-expanded'));
     }
 
+    // The other look of the player, with the sliders of the mood (mood_controller.js). Only the look:
+    // the music and the queue don't change. From the bar, it opens to show them.
+    toggleMood()
+    {
+        const mood = !this.element.classList.contains('is-mood');
+
+        if (mood && !this.element.classList.contains('is-expanded')) {
+            this.setMood(true);
+            this.setExpanded(true);
+        } else {
+            this.animate(() => {
+                this.setMood(mood);
+                this.setQueueOpen(false);
+                this.scrollToCurrent();
+                this.updateQueueLocate();
+            });
+        }
+
+        try {
+            localStorage.setItem(MOOD_KEY, mood ? 'on' : 'off');
+        } catch {
+            // Storage blocked: for this visit only.
+        }
+    }
+
     // Escape with a window open over the player (options, audio settings): that window closes,
     // the player stays open.
     collapse(event)
@@ -550,7 +574,7 @@ export default class extends Controller
 
         // The sliders and the handles of the queue follow the finger; a scrolled queue scrolls back up first; a window
         // over the player (audio settings…) isn't the player.
-        const queue = event.target.closest('.player-queue-panel');
+        const queue = event.target.closest('.player-queue-panel, .player-mood');
 
         if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (queue && queue.scrollTop > 0)) {
             return;
@@ -913,7 +937,6 @@ export default class extends Controller
         if ('mediaSession' in navigator) {
             navigator.mediaSession.playbackState = 'playing';
         }
-        this.dispatch('state');
     }
 
     showPaused()
@@ -932,7 +955,6 @@ export default class extends Controller
         if ('mediaSession' in navigator && !this.audio.ended) {
             navigator.mediaSession.playbackState = 'paused';
         }
-        this.dispatch('state');
     }
 
     updateDuration()
@@ -941,7 +963,6 @@ export default class extends Controller
         this.durationTarget.textContent = this.formatTime(this.audio.duration);
 
         this.updatePositionState();
-        this.dispatch('state');
     }
 
     updateProgress()
@@ -955,7 +976,6 @@ export default class extends Controller
             const played = bars.length * this.audio.currentTime / this.audio.duration;
 
             bars.forEach((bar, index) => bar.classList.toggle('is-played', index < played));
-            this.dispatch('state');
         }
 
         if (!this.audio.paused && Date.now() - this.lastSave > 15000) {
@@ -1248,7 +1268,6 @@ export default class extends Controller
         this.updateMediaSession(track);
 
         this.resetListen();
-        this.dispatch('state');
     }
 
     renderWaveform(waveform)
@@ -1301,15 +1320,30 @@ export default class extends Controller
             this.updateQueueLocate();
         };
 
+        if (animate) {
+            this.animate(apply);
+        } else {
+            apply();
+        }
+    }
+
+    // The browser pictures the player before and after apply(), then animates
+    // between the two (see "view-transition-name: player" in player.css).
+    animate(apply)
+    {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        // The browser pictures the player before and after apply(), then animates
-        // between the two (see "view-transition-name: player" in player.css).
-        if (animate && document.startViewTransition && !reduceMotion) {
+        if (document.startViewTransition && !reduceMotion) {
             document.startViewTransition(apply);
         } else {
             apply();
         }
+    }
+
+    setMood(mood)
+    {
+        this.element.classList.toggle('is-mood', mood);
+        this.moodTarget.setAttribute('aria-pressed', mood);
     }
 
     setQueueOpen(open)

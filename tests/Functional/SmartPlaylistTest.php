@@ -103,7 +103,7 @@ final class SmartPlaylistTest extends AppTestCase
         self::assertContains('Z pas mesuré', $this->titles($by()->setDiscovery(0)));
     }
 
-    public function testMoodPageShowsPlaysAndKeeps(): void
+    public function testFindsAndKeepsAMood(): void
     {
         $rock = $this->genre('Rock');
         $this->track($this->user, 'Calme', genre: $rock)->setMood(new Mood(10, 80));
@@ -120,7 +120,8 @@ final class SmartPlaylistTest extends AppTestCase
         self::assertCount(2, $this->preview(['sort' => 'nimporte', 'pace' => 'abc'] + $rules)['tracks']);
         self::assertSame(0, $this->howMany(SmartPlaylist::class));
 
-        $form = $this->browser->request('GET', '/playlists/smart/new')->selectButton('Garder')->form();
+        // The sliders of the player.
+        $form = $this->browser->request('GET', '/playlists/smart/mood')->selectButton('Garder')->form();
         $form['smart_playlist[name]'] = 'Tranquille';
         $form['smart_playlist[energy]'] = '30';
         $this->browser->submit($form);
@@ -160,7 +161,7 @@ final class SmartPlaylistTest extends AppTestCase
         $this->track($this->user, 'Faint', genre: $genre);
         $this->browser->loginUser($this->user);
 
-        $form = $this->browser->request('GET', '/playlists/smart/new?preset=forgotten')->selectButton('Garder')->form();
+        $form = $this->browser->request('GET', '/playlists/smart/new?preset=forgotten')->selectButton('Créer')->form();
         self::assertSame(['Favoris oubliés', '1', '90'], [$form['smart_playlist[name]']->getValue(), $form['smart_playlist[favorite]']->getValue(), $form['smart_playlist[unheardDays]']->getValue()]);
 
         $form['smart_playlist[favorite]'] = '';

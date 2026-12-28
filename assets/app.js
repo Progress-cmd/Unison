@@ -19,6 +19,7 @@ import './styles/player.css';
 import './styles/tracks.css';
 import './styles/library.css';
 import './styles/playlists.css';
+import './styles/player-mood.css';
 import './styles/albums.css';
 import './styles/artists.css';
 import './styles/home.css';

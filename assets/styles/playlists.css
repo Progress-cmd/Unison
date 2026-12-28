@@ -679,81 +679,23 @@
     color: var(--color-text-muted);
 }
 
-/* --- Mood page (smart_form.html.twig) --- */
-
-/* The way in, on the home page and above the playlists. */
-.mood-link {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    max-width: 560px;
-    margin-bottom: 24px;
-    padding: 14px 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    color: var(--color-text-muted);
-    font-size: 14px;
-    text-decoration: none;
-}
-
-.mood-link:hover {
-    background: var(--color-accent-soft);
-    border-color: var(--color-accent);
-}
-
-.mood-link span {
-    flex: 1;
-}
-
-.mood-link strong {
-    display: block;
-    color: var(--color-text);
-    font-size: 16px;
-}
-
-.mood-link svg {
-    flex: none;
-    width: 24px;
-    height: 24px;
-}
-
-.mood-link svg:first-child {
-    color: var(--color-accent);
-}
-
-/* Settings, then what they find; side by side when there is room. */
-.form.mood {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    max-width: 1000px;
-}
-
-.mood-controls,
-.mood-result {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-}
-
-.mood-controls h2 {
-    margin: 0;
-}
+/* --- Sliders of the mood (_mood_fields.html.twig): here and in the player (player-mood.css) --- */
 
 .mood-dials {
     display: grid;
-    gap: 20px;
+    gap: 16px;
 }
 
-/* icon, name, words, cross; the slider below on a phone. */
+/* icon, name, slider, cross; its position in words below. */
 .mood-dial {
     display: grid;
-    grid-template-columns: 24px auto minmax(0, 1fr) 24px;
-    grid-template-areas: "icon name word cross" "slider slider slider slider";
+    grid-template-columns: 24px 88px minmax(0, 1fr) 24px;
+    grid-template-areas: "icon name slider cross" ". . word .";
     align-items: center;
-    gap: 8px 10px;
+    column-gap: 10px;
+    --muted: var(--color-text-muted);
+    --filled: var(--color-accent);
+    --empty: var(--color-border);
 }
 
 .mood-dial > svg {
@@ -764,13 +706,13 @@
 
 .mood-dial label {
     grid-area: name;
-    color: var(--color-text);
-    font-size: 16px;
+    color: inherit;
+    font-size: 15px;
 }
 
 .mood-dial .icon-btn {
     grid-area: cross;
-    color: var(--color-text-muted);
+    color: var(--muted);
 }
 
 .mood-dial .icon-btn svg {
@@ -784,12 +726,12 @@
 
 .mood-word {
     grid-area: word;
-    color: var(--color-text-muted);
-    font-size: 14px;
-    text-align: right;
+    color: var(--muted);
+    font-size: 13px;
 }
 
-.form .mood-dial input[type="range"] {
+/* Two classes and more: .form styles its fields. */
+.mood-dials .mood-dial input[type="range"] {
     grid-area: slider;
     width: 100%;
     height: 28px;
@@ -799,11 +741,12 @@
     border: 0;
     appearance: none;
     cursor: pointer;
-    --track: linear-gradient(to right, var(--color-accent) var(--fill, 50%), var(--color-border) var(--fill, 50%));
+    --track: linear-gradient(to right, var(--filled) var(--fill, 50%), var(--empty) var(--fill, 50%));
 }
 
-.form .mood-dial--off input[type="range"] {
-    --track: var(--color-border);
+.mood-dials .mood-dial--off input[type="range"] {
+    --track: var(--empty);
+    --filled: var(--muted);
 }
 
 .mood-dial input::-webkit-slider-runnable-track {
@@ -825,7 +768,7 @@
     margin-top: -7px;
     border: 0;
     border-radius: 50%;
-    background: var(--color-accent);
+    background: var(--filled);
 }
 
 .mood-dial input::-moz-range-thumb {
@@ -833,15 +776,7 @@
     height: 22px;
     border: 0;
     border-radius: 50%;
-    background: var(--color-accent);
-}
-
-.mood-dial--off input::-webkit-slider-thumb {
-    background: var(--color-text-muted);
-}
-
-.mood-dial--off input::-moz-range-thumb {
-    background: var(--color-text-muted);
+    background: var(--filled);
 }
 
 .mood-dial input[type="range"]:focus-visible {
@@ -850,7 +785,7 @@
     border-radius: 8px;
 }
 
-.form .smart-chip--extra {
+.smart-genres .smart-chip--extra {
     display: none;
 }
 
@@ -859,174 +794,19 @@
     font-family: inherit;
 }
 
-.mood-listen {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-    padding: 14px;
-    font-size: 17px;
-}
-
-.mood-listen svg {
-    width: 24px;
-    height: 24px;
-}
-
-.mood-listen:disabled {
-    opacity: 0.6;
-}
-
-.mood-more summary {
+.smart-more summary {
     color: var(--color-text-muted);
     font-size: 14px;
     cursor: pointer;
 }
 
-.mood-more[open] summary {
+.smart-more[open] summary {
     margin-bottom: 16px;
 }
 
-.mood-player {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    text-align: center;
-}
-
-.mood-player img {
-    width: min(200px, 60%);
-    aspect-ratio: 1;
-    margin-bottom: 14px;
-    border-radius: 10px;
-    object-fit: cover;
-}
-
-.mood-player p {
-    margin: 0;
-}
-
-.mood-title {
-    font-size: 18px;
-    font-weight: 500;
-}
-
-.mood-artists,
 .mood-count {
+    min-height: 1.4em;
+    margin: 0;
     color: var(--color-text-muted);
     font-size: 14px;
-}
-
-.mood-progress {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    margin-top: 12px;
-    color: var(--color-text-muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-
-.form .mood-progress input {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    accent-color: var(--color-accent);
-}
-
-.mood-buttons {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    margin: 10px 0 14px;
-}
-
-.mood-buttons svg {
-    width: 32px;
-    height: 32px;
-}
-
-.mood-play {
-    padding: 14px;
-    border-radius: 50%;
-    background: var(--color-accent);
-    color: white;
-}
-
-.mood-play:hover {
-    background: var(--color-accent-hover);
-}
-
-.mood-play:disabled {
-    opacity: 0.6;
-}
-
-.mood-play .icon-pause,
-.mood-play.is-playing .icon-play {
-    display: none;
-}
-
-.mood-play.is-playing .icon-pause {
-    display: block;
-}
-
-.mood-player ol {
-    width: 100%;
-    margin: 6px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 14px;
-}
-
-.mood-player li {
-    padding: 4px 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mood-player .btn {
-    margin-top: 14px;
-}
-
-.mood-player .btn[hidden] {
-    display: none;
-}
-
-.mood-save > div {
-    display: flex;
-    gap: 8px;
-    margin: 6px 0;
-}
-
-/* .form puts a space above its fields. */
-.form .mood-save input {
-    margin: 0;
-    flex: 1;
-    min-width: 0;
-}
-
-@media (min-width: 900px) {
-    .form.mood {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-        gap: 48px;
-        align-items: start;
-    }
-
-    .mood-dial {
-        grid-template-columns: 24px 96px minmax(0, 1fr) 24px;
-        grid-template-areas: "icon name slider cross" ". . word .";
-        row-gap: 0;
-    }
-
-    .mood-word {
-        text-align: left;
-    }
 }

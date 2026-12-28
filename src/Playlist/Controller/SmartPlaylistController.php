@@ -37,7 +37,17 @@ final class SmartPlaylistController extends AbstractController
         return $this->form($request, $preset?->playlist($user) ?? (new SmartPlaylist($user))->setSort(SmartSort::Random), $preset);
     }
 
-    // What the form gives as it stands, saved or not: the page shows it and plays it.
+    // The sliders of the player, in its mode « Ambiance ».
+    #[Route('/mood', name: 'app_mood', methods: ['GET'])]
+    public function mood(#[CurrentUser] User $user): Response
+    {
+        return $this->render('playback/_mood.html.twig', [
+            'form' => $this->createForm(SmartPlaylistType::class, new SmartPlaylist($user)),
+            'dials' => Dial::cases(),
+        ]);
+    }
+
+    // What the form gives as it stands, saved or not: the player plays it, the form counts it.
     #[Route('/preview', name: 'app_smart_playlist_preview', methods: ['GET'])]
     public function preview(Request $request, #[CurrentUser] User $user, QueueItems $queueItems): Response
     {
