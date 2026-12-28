@@ -28,6 +28,7 @@ final class QueueItems
             'artists' => implode(', ', array_map(fn ($artist) => $artist->getName(), $track->getArtists()->toArray())),
             'cover' => $track->getCover(),
             'waveform' => $track->getWaveform(),
+            'loudness' => $track->getLoudness(),
             'playlistsUrl' => $this->urlGenerator->generate('app_track_playlists', ['id' => $track->getId()]),
             // For the "Voir l'album" / "Voir <artiste>" links of the options sheet.
             'album' => $album ? [

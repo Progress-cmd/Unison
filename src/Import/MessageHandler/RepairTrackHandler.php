@@ -6,6 +6,7 @@ use App\Import\Message\RepairTrack;
 use App\Import\Service\CoverDownloader;
 use App\Import\Service\YtDlpClient;
 use App\Library\Repository\TrackRepository;
+use App\Library\Service\LoudnessMeter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -19,6 +20,7 @@ final class RepairTrackHandler
         private readonly TrackRepository $trackRepository,
         private readonly YtDlpClient $ytDlpClient,
         private readonly CoverDownloader $coverDownloader,
+        private readonly LoudnessMeter $loudnessMeter,
         private readonly EntityManagerInterface $em,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
@@ -41,6 +43,7 @@ final class RepairTrackHandler
             // yt-dlp doesn't write over an existing file (--no-overwrites), even an empty one.
             @unlink($audio);
             $track->setFileName($this->ytDlpClient->downloadAudio($track->getSourceUrl()));
+            $track->setLoudness($this->loudnessMeter->measure($track));
         }
 
         $cover = $track->getCover();

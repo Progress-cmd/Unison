@@ -66,6 +66,10 @@ class Track
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $genreSearchedAt = null;
 
+    // How loud the track sounds, in LUFS (LoudnessMeter); null until it's measured.
+    #[ORM\Column(nullable: true)]
+    private ?float $loudness = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $addedBy = null;
@@ -117,6 +121,18 @@ class Track
     public function setDuration(int $duration): static
     {
         $this->duration = $duration;
+
+        return $this;
+    }
+
+    public function getLoudness(): ?float
+    {
+        return $this->loudness;
+    }
+
+    public function setLoudness(?float $loudness): static
+    {
+        $this->loudness = $loudness;
 
         return $this;
     }

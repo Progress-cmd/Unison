@@ -8,6 +8,7 @@ use App\Import\Message\RepairTrack;
 use App\Import\Service\YtDlpClient;
 use App\Library\Message\FindArtistPicture;
 use App\Library\Message\FindTrackGenre;
+use App\Library\Message\MeasureLoudness;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,7 +39,7 @@ final class MaintenanceController extends AbstractController
 
         return $this->render('admin/_maintenance_files.html.twig', [
             'report' => $report,
-            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']) + count($report['tracksWithoutGenre']),
+            'nbToRepair' => count($mediaCheck->tracksToRepair($report)) + count($report['artistsWithoutPicture']) + count($report['tracksWithoutGenre']) + count($report['tracksWithoutLoudness']),
         ]);
     }
 
@@ -87,6 +88,10 @@ final class MaintenanceController extends AbstractController
             $bus->dispatch(new FindArtistPicture($artist->getId()));
         }
 
+        foreach ($report['tracksWithoutLoudness'] as $track) {
+            $bus->dispatch(new MeasureLoudness($track->getId()));
+        }
+
         foreach ($report['tracksWithoutGenre'] as $track) {
             $bus->dispatch(new FindTrackGenre($track->getId()));
         }
@@ -94,6 +99,7 @@ final class MaintenanceController extends AbstractController
         $done = array_filter([
             $tracks ? sprintf('%d titre%s en réparation', count($tracks), count($tracks) > 1 ? 's' : '') : null,
             ($n = count($report['artistsWithoutPicture'])) ? sprintf('%d photo%s d\'artiste à chercher', $n, $n > 1 ? 's' : '') : null,
+            ($n = count($report['tracksWithoutLoudness'])) ? sprintf('%d volume%s à mesurer', $n, $n > 1 ? 's' : '') : null,
             // iTunes takes one search every 3.5 s: about 17 titles a minute.
             ($n = count($report['tracksWithoutGenre'])) ? sprintf('%d genre%s à chercher (environ %d min)', $n, $n > 1 ? 's' : '', max(1, (int) ceil($n / 17))) : null,
         ]);
