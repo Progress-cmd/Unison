@@ -7,6 +7,7 @@ use App\Account\Form\AccountType;
 use App\Account\Form\ChangePasswordType;
 use App\Account\Form\ThemeType;
 use App\History\Repository\ListenRepository;
+use App\Subsonic\Controller\AppPasswordController;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,6 +67,8 @@ final class AccountController extends AbstractController
             'themeForm' => $themeForm,
             // The link to « Mes écoutes ».
             'nbListens' => $listenRepository->count(['user' => $user]),
+            // Just made (AppPasswordController): shown this once, never again.
+            'appPassword' => $request->getSession()->remove(AppPasswordController::SHOWN_ONCE),
             'listenedSeconds' => $listenRepository->listenedSeconds(null, $user),
         ]);
     }

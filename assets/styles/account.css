@@ -59,6 +59,42 @@
     text-decoration: underline;
 }
 
+/* --- « Applications »: what to type in the music app --- */
+
+.app-access {
+    margin: 16px 0;
+}
+
+.app-access div {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.app-access dt {
+    flex: 0 0 110px;
+    color: var(--color-text-muted);
+}
+
+.app-access dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Typed by hand on a phone: big, each letter apart. */
+.app-access code {
+    font-size: 17px;
+    letter-spacing: 0.08em;
+}
+
+.app-access-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
 /* --- Link to « Mes écoutes »: one card with what it holds --- */
 
 .account-link {

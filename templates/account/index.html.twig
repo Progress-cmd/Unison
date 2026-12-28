@@ -53,6 +53,42 @@
     {{ form_end(themeForm) }}
 </section>
 
+{# For the music apps, Tempus above all: Unison on Android Auto (src/Subsonic). #}
+<section class="account-section" id="applications">
+    <h2>Applications</h2>
+    <p class="help-text">
+        Écoute Unison en voiture (Android Auto) avec une application compatible Subsonic, comme
+        <a href="https://github.com/eddyizm/tempus/releases" target="_blank" rel="noopener">Tempus</a>, gratuite.
+        Elle se connecte avec un mot de passe à part, qui n'ouvre pas ton compte sur le site.
+    </p>
+    {% if app.user.appPassword %}
+        <dl class="app-access">
+            <div><dt>Serveur</dt><dd>{{ app.request.schemeAndHttpHost }}</dd></div>
+            <div><dt>Identifiant</dt><dd>{{ app.user.username }}</dd></div>
+            <div>
+                <dt>Mot de passe</dt>
+                {# Not in the copy of the page Turbo keeps for the « back » button. #}
+                <dd>{% if appPassword %}<code data-turbo-temporary>{{ appPassword }}</code>{% else %}••••••••••••••••{% endif %}</dd>
+            </div>
+        </dl>
+        {% if appPassword %}
+            <p class="help-text">Note-le maintenant : il ne sera plus affiché.</p>
+        {% endif %}
+    {% endif %}
+    <div class="app-access-actions">
+        <form action="{{ path('app_app_password') }}" method="post"{% if app.user.appPassword %} data-turbo-confirm="Créer un nouveau mot de passe ? L'ancien ne marchera plus : il faudra changer celui de l'application."{% endif %}>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('app_password') }}">
+            <button class="btn" type="submit">{{ app.user.appPassword ? 'Nouveau mot de passe' : 'Créer un mot de passe' }}</button>
+        </form>
+        {% if app.user.appPassword %}
+            <form action="{{ path('app_app_password_remove') }}" method="post" data-turbo-confirm="Supprimer le mot de passe ? Les applications n'auront plus accès à ton compte.">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('app_password') }}">
+                <button class="btn btn-danger" type="submit">Supprimer</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+
 <section class="account-section">
     <form action="{{ path('app_logout') }}" method="post">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
