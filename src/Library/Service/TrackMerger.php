@@ -84,6 +84,7 @@ final readonly class TrackMerger
             FROM (SELECT IF(first_id = :from, second_id, first_id) other FROM distinct_tracks WHERE :from IN (first_id, second_id)) pairs
             WHERE other <> :to', $ids);
 
+        $connection->executeStatement('UPDATE playback_state SET radio = :to WHERE radio = :from', $ids);
         $this->moveQueues($connection, $from, $to);
     }
 

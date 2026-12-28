@@ -36,6 +36,8 @@ final class PlaybackStateController extends AbstractController
             $currentIndex = 0;
         }
 
+        $radio = $state->getRadio() ? $trackRepository->find($state->getRadio()) : null;
+
         return $this->json([
             'queue' => $queueItems->fromTracks($queue),
             'sourceQueue' => $queueItems->fromTracks($trackRepository->findByIdsInOrder($state->getSourceQueue())),
@@ -43,6 +45,8 @@ final class PlaybackStateController extends AbstractController
             'position' => $state->getPosition(),
             'shuffle' => $state->isShuffle(),
             'repeatMode' => $state->getRepeatMode(),
+            // Its title too, shown above the queue. Deleted since: an ordinary queue again.
+            'radio' => $radio ? ['id' => $radio->getId(), 'title' => $radio->getTitle()] : null,
         ]);
     }
 
@@ -78,7 +82,7 @@ final class PlaybackStateController extends AbstractController
             $em->persist($state);
         }
 
-        $state->update($queue, $sourceQueue, $currentIndex, $position, $shuffle, $repeatMode);
+        $state->update($queue, $sourceQueue, $currentIndex, $position, $shuffle, $repeatMode, ((int) ($data['radio'] ?? 0)) ?: null);
         $em->flush();
 
         return new Response(null, 204);
