@@ -63,6 +63,30 @@ final class OutsideTracksTest extends AppTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testComeAloneForTheQueueAlreadyThere(): void
+    {
+        $user = $this->user();
+        $seed = $this->track($user);
+        $this->browser->loginUser($user);
+        $ask = function (int $count, string $queued = '') use ($seed): array {
+            $this->browser->request('GET', "/radio/outside?seeds={$seed->getId()}&queued=$queued&count=$count");
+
+            return array_column($this->json(), 'title');
+        };
+
+        // None yet, already asked for.
+        $this->forgetSent();
+        self::assertSame([], $ask(3));
+        self::assertSame([], $this->sent('background'));
+
+        $first = $this->outside($user, $seed, 'Première');
+        $this->outside($user, $seed, 'Deuxième');
+        self::assertSame([], $ask(0));
+        self::assertSame(['Première'], $ask(1));
+        self::assertContains(FindOutsideTracks::class, $this->sent('background'));
+        self::assertSame(['Deuxième'], $ask(3, (string) $first->getId()));
+    }
+
     public function testKeepTheirPlaceInTheQueueAndTheListens(): void
     {
         $user = $this->user();

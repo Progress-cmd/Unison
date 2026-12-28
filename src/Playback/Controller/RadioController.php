@@ -19,10 +19,15 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class RadioController extends AbstractController
 {
+    public function __construct(
+        private readonly OutsideTracks $outsideTracks,
+        private readonly TrackRepository $trackRepository,
+        private readonly QueueItems $queueItems,
+        private readonly MessageBusInterface $bus,
+    ) {}
+
     // The player keeps 500 tracks at most (PlaybackStateController): enough not to repeat itself.
     private const MAX = 500;
-    // Few at a time: the tracks from outside the library take a minute or two to come the first
-    // time, and only the next batch can have them.
     private const BATCH = 9;
     // Two of ours, then one from outside.
     private const OUTSIDE = 3;
@@ -31,12 +36,12 @@ final class RadioController extends AbstractController
     // ?seeds=12,45, the tracks to look like; &queued=…, those already in the queue.
     #[WithPassingTracks]
     #[Route('/radio', name: 'app_radio', methods: ['GET'])]
-    public function __invoke(Request $request, Radio $radio, OutsideTracks $outsideTracks, TrackRepository $trackRepository, QueueItems $queueItems, MessageBusInterface $bus, #[CurrentUser] User $user): Response
+    public function __invoke(Request $request, Radio $radio, #[CurrentUser] User $user): Response
     {
         $seeds = array_slice($this->ids($request, 'seeds'), 0, 5);
 
         $queued = $this->ids($request, 'queued');
-        $outside = $trackRepository->findByIdsInOrder($outsideTracks->pick($user, $seeds, $queued, intdiv(self::BATCH, self::OUTSIDE)));
+        $outside = $this->pickOutside($user, $seeds, $queued, intdiv(self::BATCH, self::OUTSIDE));
         // More of ours when there aren't enough of the others.
         $ours = $seeds ? $radio->tracks($user, $seeds, $queued, self::BATCH - count($outside)) : [];
 
@@ -44,14 +49,55 @@ final class RadioController extends AbstractController
             return $this->json([]);
         }
 
-        // For the next batch.
-        $taken = [...$queued, ...array_map(fn (Track $track) => $track->getId(), $outside)];
+        $this->restock($user, $seeds, $queued, $outside);
 
-        if (count($outsideTracks->ready($user, $seeds, $taken)['new']) < OutsideTracks::STOCK) {
-            $bus->dispatch(new FindOutsideTracks($user->getId(), $seeds, $taken));
+        return $this->json($this->queueItems->fromTracks($this->mix($ours, $outside)));
+    }
+
+    // Those from outside the library alone, &count= of them at most: the first ones take a minute
+    // each to come, and the player slips them into the queue it already has as soon as they are here.
+    #[WithPassingTracks]
+    #[Route('/radio/outside', name: 'app_radio_outside', methods: ['GET'])]
+    public function outside(Request $request, #[CurrentUser] User $user): Response
+    {
+        $seeds = array_slice($this->ids($request, 'seeds'), 0, 5);
+        $queued = $this->ids($request, 'queued');
+        $count = max(0, min($request->query->getInt('count'), intdiv(self::BATCH, self::OUTSIDE)));
+        $outside = $this->pickOutside($user, $seeds, $queued, $count);
+
+        // None ready: they were already asked for, and this comes back every twenty seconds.
+        if ($outside) {
+            $this->restock($user, $seeds, $queued, $outside);
         }
 
-        return $this->json($queueItems->fromTracks($this->mix($ours, $outside)));
+        return $this->json($this->queueItems->fromTracks($outside));
+    }
+
+    /**
+     * @param list<int> $seeds
+     * @param list<int> $queued
+     *
+     * @return list<Track>
+     */
+    private function pickOutside(User $user, array $seeds, array $queued, int $count): array
+    {
+        return $this->trackRepository->findByIdsInOrder($this->outsideTracks->pick($user, $seeds, $queued, $count));
+    }
+
+    /**
+     * Asks the worker for more, when what is left won't last.
+     *
+     * @param list<int>   $seeds
+     * @param list<int>   $queued
+     * @param list<Track> $outside just taken
+     */
+    private function restock(User $user, array $seeds, array $queued, array $outside): void
+    {
+        $taken = [...$queued, ...array_map(fn (Track $track) => $track->getId(), $outside)];
+
+        if (count($this->outsideTracks->ready($user, $seeds, $taken)['new']) < OutsideTracks::STOCK) {
+            $this->bus->dispatch(new FindOutsideTracks($user->getId(), $seeds, $taken));
+        }
     }
 
     /**

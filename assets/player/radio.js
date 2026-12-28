@@ -4,6 +4,8 @@ const KEY = 'unison.autoplay';
 // the network, and the next tries come with the next tracks.
 const LEFT = { radio: 6, autoplay: 3 };
 const SEEDS = 5;
+// Tracks of the library between two discoveries (RadioController::OUTSIDE).
+const OURS = 2;
 
 // The music that goes on by itself: the radio of a track, or, when « À la fin de la file, continuer »
 // is on, a queue that ends. It says when more tracks are needed and fetches them (RadioController.php);
@@ -51,12 +53,47 @@ export default class Radio
         // next, the music would drift far from what was chosen.
         const chosen = queue.filter(track => !track.suggested);
         const seeds = this.seed ? [this.seed] : (chosen.length ? chosen : queue).slice(-SEEDS);
+
+        return this.ask(this.url, seeds, queue);
+    }
+
+    // Where discoveries (tracks from outside the library) are missing in what is left of a radio: the
+    // tracks to put them after, one in three. Never before the next track, already downloaded.
+    gaps(queue, index)
+    {
+        const gaps = [];
+        let ours = 0;
+
+        for (let i = index; i >= 0 && !queue[i].outside; i--) {
+            ours++;
+        }
+
+        for (let i = index + 1; i < queue.length - 1; i++) {
+            ours = queue[i].outside ? 0 : ours + 1;
+
+            if (ours >= OURS && !queue[i + 1].outside) {
+                gaps.push(queue[i]);
+                ours = 0;
+            }
+        }
+
+        return gaps;
+    }
+
+    // The discoveries ready for this radio, $count at most.
+    discoveries(queue, count)
+    {
+        return this.ask(`${this.url}/outside`, [this.seed], queue, `&count=${count}`);
+    }
+
+    async ask(url, seeds, queue, more = '')
+    {
         const ids = tracks => tracks.map(track => track.id).join(',');
 
         this.loading = true;
 
         try {
-            const response = await fetch(`${this.url}?seeds=${ids(seeds)}&queued=${ids(queue)}`);
+            const response = await fetch(`${url}?seeds=${ids(seeds)}&queued=${ids(queue)}${more}`);
             const tracks = response.ok && !response.redirected ? await response.json() : [];
 
             return tracks.map(track => ({ ...track, suggested: true }));

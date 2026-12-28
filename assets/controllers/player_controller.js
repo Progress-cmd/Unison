@@ -219,6 +219,35 @@ export default class extends Controller
         this.refill();
     }
 
+    // The discoveries of a radio come after it starts, one by one: each goes into the queue as soon as
+    // it is ready, not at its end, half an hour away.
+    async slipDiscoveries()
+    {
+        const { seed } = this.radio;
+
+        // One request at a time: two could bring the same track.
+        if (!seed || this.radio.loading || this.repeat === 'all') {
+            return;
+        }
+
+        const wanted = this.radio.gaps(this.queue, this.index).length;
+        const tracks = wanted ? await this.radio.discoveries(this.queue, wanted) : [];
+
+        // Another list was started meanwhile, or a row is being moved: next time.
+        if (!tracks.length || seed !== this.radio.seed || this.drag.active) {
+            return;
+        }
+
+        // Looked for again: the track may have changed while waiting.
+        const after = new Map(this.radio.gaps(this.queue, this.index).slice(0, tracks.length).map((track, i) => [track, tracks[i]]));
+        const slip = list => list.flatMap(track => after.has(track) ? [track, after.get(track)] : [track]);
+        const current = this.queue[this.index];
+
+        this.sourceQueue = slip(this.sourceQueue);
+        this.queue = this.shuffle ? slip(this.queue) : this.sourceQueue;
+        this.queueEdited(current);
+    }
+
     // More tracks, when the radio (or a queue that goes on by itself) is about to run out.
     async refill()
     {
@@ -1205,6 +1234,7 @@ export default class extends Controller
     {
         this.lastPrepare = Date.now();
         this.refill();
+        this.slipDiscoveries();
 
         this.cache.keep(this.aheadUrls());
 
