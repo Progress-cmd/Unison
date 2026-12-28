@@ -16,6 +16,7 @@ use App\Import\Service\YouTubeOEmbed;
 use App\Library\Entity\Track;
 use App\Library\Repository\AlbumRepository;
 use App\Library\Repository\FavoriteTrackRepository;
+use App\Library\Repository\MergedSourceRepository;
 use App\Library\Repository\TrackRepository;
 use App\Library\Search\LibrarySearch;
 use Doctrine\ORM\EntityManagerInterface;
@@ -96,7 +97,7 @@ final class ImportController extends AbstractController
     }
 
     #[Route('/import/youtube', name: 'app_import_youtube')]
-    public function youtube(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user, ImportJobRepository $importJobRepository, TitleCleaner $titleCleaner, YouTubeMusicSearch $youTubeMusicSearch, TrackRepository $trackRepository, AlbumRepository $albumRepository): Response
+    public function youtube(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user, ImportJobRepository $importJobRepository, TitleCleaner $titleCleaner, YouTubeMusicSearch $youTubeMusicSearch, TrackRepository $trackRepository, MergedSourceRepository $mergedSourceRepository, AlbumRepository $albumRepository): Response
     {
         $query = trim($request->query->getString('q'));
 
@@ -121,7 +122,8 @@ final class ImportController extends AbstractController
         $em->persist(new SearchTiming((int) round((microtime(true) - $startTime) * 1000), false));
         $em->flush();
 
-        $existingUrlsTrack = $trackRepository->findExistingSourceUrls(array_column($results, 'url'));
+        $urls = array_column($results, 'url');
+        $existingUrlsTrack = [...$trackRepository->findExistingSourceUrls($urls), ...$mergedSourceRepository->findExistingSourceUrls($urls)];
         $existingUrlsAlbum = $albumRepository->findExistingSourceUrls(array_column($albums, 'url'));
 
         $results = array_filter($results, fn (array $result) => !in_array($result['url'], $existingUrlsTrack, true));
