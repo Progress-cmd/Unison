@@ -888,7 +888,7 @@
     margin-bottom: 16px;
 }
 
-.mood-preview {
+.mood-player {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -899,7 +899,7 @@
     text-align: center;
 }
 
-.mood-preview img {
+.mood-player img {
     width: min(200px, 60%);
     aspect-ratio: 1;
     margin-bottom: 14px;
@@ -907,7 +907,7 @@
     object-fit: cover;
 }
 
-.mood-preview p {
+.mood-player p {
     margin: 0;
 }
 
@@ -922,26 +922,81 @@
     font-size: 14px;
 }
 
-.mood-preview ol {
+.mood-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    margin: 14px 0;
+    margin-top: 12px;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.form .mood-progress input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--color-accent);
+}
+
+.mood-buttons {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 10px 0 14px;
+}
+
+.mood-buttons svg {
+    width: 32px;
+    height: 32px;
+}
+
+.mood-play {
+    padding: 14px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: white;
+}
+
+.mood-play:hover {
+    background: var(--color-accent-hover);
+}
+
+.mood-play:disabled {
+    opacity: 0.6;
+}
+
+.mood-play .icon-pause,
+.mood-play.is-playing .icon-play {
+    display: none;
+}
+
+.mood-play.is-playing .icon-pause {
+    display: block;
+}
+
+.mood-player ol {
+    width: 100%;
+    margin: 6px 0 0;
     padding: 0;
     list-style: none;
     font-size: 14px;
 }
 
-.mood-preview li {
+.mood-player li {
     padding: 4px 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.mood-preview .btn {
+.mood-player .btn {
     margin-top: 14px;
 }
 
-.mood-preview .btn[hidden] {
+.mood-player .btn[hidden] {
     display: none;
 }
 

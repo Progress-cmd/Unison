@@ -274,6 +274,23 @@ export default class extends Controller
         this.loadCurrent();
     }
 
+    // For the player of the mood page (mood_controller.js), told by « player:state » to look again.
+    get playing()
+    {
+        return {
+            track: this.queue[this.index] ?? null,
+            next: this.queue.slice(this.index + 1),
+            paused: this.audio.paused,
+            time: this.audio.currentTime,
+            duration: this.audio.duration || 0,
+        };
+    }
+
+    seekTo(time)
+    {
+        this.audio.currentTime = time;
+    }
+
     seek()
     {
         this.audio.currentTime = this.progressTarget.value;
@@ -896,6 +913,7 @@ export default class extends Controller
         if ('mediaSession' in navigator) {
             navigator.mediaSession.playbackState = 'playing';
         }
+        this.dispatch('state');
     }
 
     showPaused()
@@ -914,6 +932,7 @@ export default class extends Controller
         if ('mediaSession' in navigator && !this.audio.ended) {
             navigator.mediaSession.playbackState = 'paused';
         }
+        this.dispatch('state');
     }
 
     updateDuration()
@@ -922,6 +941,7 @@ export default class extends Controller
         this.durationTarget.textContent = this.formatTime(this.audio.duration);
 
         this.updatePositionState();
+        this.dispatch('state');
     }
 
     updateProgress()
@@ -935,6 +955,7 @@ export default class extends Controller
             const played = bars.length * this.audio.currentTime / this.audio.duration;
 
             bars.forEach((bar, index) => bar.classList.toggle('is-played', index < played));
+            this.dispatch('state');
         }
 
         if (!this.audio.paused && Date.now() - this.lastSave > 15000) {
@@ -1227,6 +1248,7 @@ export default class extends Controller
         this.updateMediaSession(track);
 
         this.resetListen();
+        this.dispatch('state');
     }
 
     renderWaveform(waveform)

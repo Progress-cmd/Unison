@@ -15,12 +15,13 @@
     {{ playlist.id ? 'Retour' : 'Playlists' }}
 </a>
 
-{# mood_controller.js: the sliders, what they find (preview), and « Écouter ». #}
+{# mood_controller.js: the sliders, and a player for what they find. It drives the one at the bottom. #}
 {{ form_start(form, {attr: {
     class: 'form mood',
     'data-controller': 'mood',
     'data-mood-url-value': path('app_smart_playlist_preview'),
-    'data-action': 'input->mood#changed',
+    'data-mood-player-outlet': '#player',
+    'data-action': 'input->mood#changed player:state@window->mood#follow',
 }}) }}
     <div class="mood-controls">
         <h2>{{ playlist.id ? playlist.name : 'Ton ambiance' }}</h2>
@@ -88,28 +89,44 @@
     </div>
 
     <div class="mood-result">
-        <section class="mood-preview" data-mood-target="preview" aria-label="Ce qui va passer" aria-live="polite">
+        <section class="mood-player" aria-label="Lecteur de l'ambiance">
             <img data-mood-target="cover" alt="" hidden>
             <p class="mood-title" data-mood-target="title"></p>
             <p class="mood-artists" data-mood-target="artists"></p>
+            <div class="mood-progress">
+                <span data-mood-target="elapsed">0:00</span>
+                <input type="range" min="0" max="1" value="0" step="any" aria-label="Position dans le titre" disabled data-mood-target="progress" data-action="input->mood#seek:stop">
+                <span data-mood-target="duration">-:--</span>
+            </div>
+            <div class="mood-buttons">
+                <button type="button" class="icon-btn" aria-label="Titre précédent" data-action="mood#previous">{{ ux_icon('material-symbols:skip-previous') }}</button>
+                <button type="button" class="icon-btn mood-play" aria-label="Lecture" data-mood-target="play" data-action="mood#toggle">
+                    {{ ux_icon('material-symbols:play-arrow', {class: 'icon-play'}) }}
+                    {{ ux_icon('material-symbols:pause', {class: 'icon-pause'}) }}
+                </button>
+                <button type="button" class="icon-btn" aria-label="Titre suivant" data-action="mood#next">{{ ux_icon('material-symbols:skip-next') }}</button>
+            </div>
+            <p class="mood-count" data-mood-target="count" aria-live="polite">Recherche…</p>
             <ol data-mood-target="next"></ol>
-            <p class="mood-count" data-mood-target="count">Recherche…</p>
             <button type="button" class="btn btn-secondary" data-mood-target="draw" data-action="mood#draw">
                 {{ ux_icon('material-symbols:shuffle') }}
                 D'autres titres
             </button>
         </section>
 
-        {# A playlist that fills itself: it keeps the settings, not these very tracks. #}
-        <div class="mood-save">
-            {{ form_label(form.name, playlist.id ? 'Nom' : 'Garder cette ambiance en playlist') }}
-            <div>
-                {{ form_widget(form.name, {attr: {placeholder: 'Son nom'}}) }}
-                <button type="submit" class="btn btn-secondary">{{ playlist.id ? 'Enregistrer' : 'Garder' }}</button>
+        {# Only for who wants to: a playlist that fills itself, with these settings, not these very tracks. #}
+        <details class="mood-more"{{ playlist.id or preset or form.name.vars.errors|length ? ' open' }}>
+            <summary>{{ playlist.id ? 'Enregistrer les réglages' : 'Garder en playlist (facultatif)' }}</summary>
+            <div class="mood-save">
+                {{ form_label(form.name) }}
+                <div>
+                    {{ form_widget(form.name) }}
+                    <button type="submit" class="btn btn-secondary">{{ playlist.id ? 'Enregistrer' : 'Garder' }}</button>
+                </div>
+                {{ form_errors(form.name) }}
+                <p class="help-text">Elle se remplit toute seule, avec les titres à venir aussi. Personne d'autre ne la voit.</p>
             </div>
-            {{ form_errors(form.name) }}
-            <p class="help-text">Elle se remplit toute seule, avec les titres à venir aussi. Personne d'autre ne la voit.</p>
-        </div>
+        </details>
     </div>
 {{ form_end(form) }}
 {% endblock %}
