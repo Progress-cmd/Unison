@@ -3,6 +3,7 @@
 namespace App\Library\Entity;
 
 use App\Account\Entity\User;
+use App\Library\Mood\Mood;
 use App\Library\Repository\TrackRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -70,6 +71,14 @@ class Track
     #[ORM\Column(nullable: true)]
     private ?float $loudness = null;
 
+    // From 0 (calm) to 100 (MoodMeter); null until it's measured.
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $energy = null;
+
+    // Beats per minute; null until it's measured, or when no beat stands out.
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $tempo = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $addedBy = null;
@@ -133,6 +142,24 @@ class Track
     public function setLoudness(?float $loudness): static
     {
         $this->loudness = $loudness;
+
+        return $this;
+    }
+
+    public function getEnergy(): ?int
+    {
+        return $this->energy;
+    }
+
+    public function getTempo(): ?int
+    {
+        return $this->tempo;
+    }
+
+    public function setMood(?Mood $mood): static
+    {
+        $this->energy = $mood?->energy;
+        $this->tempo = $mood?->tempo;
 
         return $this;
     }

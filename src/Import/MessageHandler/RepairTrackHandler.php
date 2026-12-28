@@ -6,6 +6,7 @@ use App\Import\Message\RepairTrack;
 use App\Import\Service\CoverDownloader;
 use App\Import\Service\YtDlpClient;
 use App\Library\Repository\TrackRepository;
+use App\Library\Mood\MoodMeter;
 use App\Library\Service\LoudnessMeter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -21,6 +22,7 @@ final class RepairTrackHandler
         private readonly YtDlpClient $ytDlpClient,
         private readonly CoverDownloader $coverDownloader,
         private readonly LoudnessMeter $loudnessMeter,
+        private readonly MoodMeter $moodMeter,
         private readonly EntityManagerInterface $em,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
@@ -44,6 +46,7 @@ final class RepairTrackHandler
             @unlink($audio);
             $track->setFileName($this->ytDlpClient->downloadAudio($track->getSourceUrl()));
             $track->setLoudness($this->loudnessMeter->measure($track));
+            $track->setMood($this->moodMeter->measure($track));
         }
 
         $cover = $track->getCover();

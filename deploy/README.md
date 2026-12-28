@@ -21,6 +21,7 @@
 - Photos des artistes : cherchées chez Deezer à la création de l'artiste, rangées dans `/srv/data/unison/covers/artists`. Celles qui manquent : « Réparer » dans **Maintenance**, ou `sudo docker exec -u www-data unison-app php bin/console app:artists:pictures` (`--retry` pour redemander les artistes que Deezer ne connaissait pas).
 - Genres des titres : cherchés chez iTunes à l'import (environ 17 titres par minute, la limite d'iTunes). Les titres déjà là : « Réparer » dans **Maintenance**, ou `sudo docker exec -u www-data unison-app php bin/console app:tracks:genres` (`--retry` pour les titres restés sans genre, `--all` pour tout redemander).
 - Volume des titres : mesuré à l'import, le lecteur baisse ceux qui sont trop forts (les fichiers ne changent pas). Les titres déjà là : « Réparer » dans **Maintenance**, ou `sudo docker exec -u www-data unison-app php bin/console app:tracks:loudness` (`--all` pour tout remesurer).
+- Énergie et rythme des titres (playlists par ambiance) : mesurés à l'import. Les titres déjà là : « Réparer » dans **Maintenance**, ou `sudo docker exec -u www-data unison-app php bin/console app:tracks:mood` (`--all` pour tout remesurer).
 - Applications de musique (Tempus, Android Auto) : elles passent par `/rest/…`, avec le mot de passe d'application de chaque compte (Compte, « Applications »), chiffré dans la base avec `APP_SECRET`. Si `APP_SECRET` change, chacun doit recréer le sien.
 
 ## Mettre à jour
