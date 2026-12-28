@@ -27,7 +27,7 @@ services:
       - /srv/data/unison/youtube:/data/youtube
     # Résolveurs explicites (repris de la v1) : sans eux, un résolveur de l'hôte qui ne répond
     # pas ajoute son délai à chaque requête sortante (yt-dlp, YouTube Music).
-    dns: [1.1.1.1, 9.9.9.9]
+    dns: [1.1.1.1, 1.0.0.1]
     networks: [edge, internal]
     security_opt: [no-new-privileges:true]
     mem_limit: 512m
@@ -64,7 +64,7 @@ services:
     env_file: /srv/secrets/unison.env
     environment: *environment
     volumes: *volumes
-    dns: [1.1.1.1, 9.9.9.9]
+    dns: [1.1.1.1, 1.0.0.1]
     # « outbound » pour joindre YouTube : « internal » n'a pas accès à Internet, et le worker
     # n'a rien à faire sur « edge » (Traefik ne le sert pas).
     networks: [internal, outbound]
