@@ -4,6 +4,12 @@
         <meta charset="UTF-8">
         <title>{% block title %}Unison{% endblock %}</title>
         <link rel="icon" href="{{ asset('images/icons/favicon.svg') }}">
+        {# Installed as an app (Shared/ManifestController); the bar of the system takes the page's color (--color-bg). #}
+        <link rel="manifest" href="{{ path('app_manifest') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192.png') }}">
+        {% set theme = app.user ? app.user.theme.value : 'system' %}
+        {% if theme != 'dark' %}<meta name="theme-color" content="#f8f7f5"{% if theme == 'system' %} media="(prefers-color-scheme: light)"{% endif %}>{% endif %}
+        {% if theme != 'light' %}<meta name="theme-color" content="#17150f"{% if theme == 'system' %} media="(prefers-color-scheme: dark)"{% endif %}>{% endif %}
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=DM+Sans:wght@400;500&display=swap">
         {% block stylesheets %}{% endblock %}
