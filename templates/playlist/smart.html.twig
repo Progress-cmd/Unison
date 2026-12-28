@@ -26,6 +26,9 @@
             {% if count %}· {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min{% endif %}
         </div>
         <p class="smart-description">{% set rules = playlist.describe|join(' · ') %}{{ rules|first|upper ~ rules|slice(1) }}. Ordre : {{ playlist.sort.label }}.</p>
+        {% if unmeasured %}
+            <p class="smart-description">{{ unmeasured }} titre{{ unmeasured > 1 ? 's' }} pas encore mesuré{{ unmeasured > 1 ? 's' }} : l'énergie et le rythme ne {{ unmeasured > 1 ? 'les' : 'le' }} trouvent pas.</p>
+        {% endif %}
 
         <div class="playlist-actions" data-controller="discover">
             {% if count %}
@@ -36,7 +39,7 @@
             {% endif %}
             <a class="btn btn-secondary" href="{{ path('app_smart_playlist_edit', {id: playlist.id}) }}">
                 {{ ux_icon('material-symbols:tune') }}
-                Règles
+                Régler
             </a>
             <form method="post" action="{{ path('app_smart_playlist_delete', {id: playlist.id}) }}" data-turbo-confirm="Supprimer cette playlist ? Les titres restent dans la bibliothèque.">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('playlist_delete') }}">

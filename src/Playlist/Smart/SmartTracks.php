@@ -4,6 +4,7 @@ namespace App\Playlist\Smart;
 
 use App\Account\Entity\User;
 use App\Library\Entity\Genre;
+use App\Library\Entity\Track;
 use App\Playlist\Entity\SmartPlaylist;
 use App\Shared\Stats\LocalCalendar;
 use Doctrine\DBAL\ArrayParameterType;
@@ -16,6 +17,7 @@ final class SmartTracks
 
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly MoodFilter $moodFilter,
     ) {}
 
     /** @return list<SmartPlaylist> those of the account, by name */
@@ -54,7 +56,14 @@ final class SmartTracks
         return array_values(array_unique(array_filter(array_map(fn (int $id) => $covers[$id] ?? null, $first))));
     }
 
-    public function list(SmartPlaylist $playlist): SmartList
+    // The tracks the sliders can't find yet.
+    public function unmeasured(): int
+    {
+        return $this->em->getRepository(Track::class)->count(['energy' => null]);
+    }
+
+    // The draw: what a random order depends on, instead of the playlist and the day.
+    public function list(SmartPlaylist $playlist, ?string $draw = null): SmartList
     {
         $rules = ['1 = 1'];
         $values = ['user' => $playlist->getOwner()->getId()];
@@ -92,7 +101,7 @@ final class SmartTracks
 
         if (SmartSort::Random === $playlist->getSort()) {
             // The same order all day: the page, the player and the app show one list.
-            $values['seed'] = $playlist->getId().(new \DateTimeImmutable('now', new \DateTimeZone(LocalCalendar::TIMEZONE)))->format('Y-m-d');
+            $values['seed'] = $draw ?? $playlist->getId().(new \DateTimeImmutable('now', new \DateTimeZone(LocalCalendar::TIMEZONE)))->format('Y-m-d');
         }
 
         $rows = $this->em->getConnection()->fetchAllKeyValue(
@@ -111,8 +120,36 @@ final class SmartTracks
             $values,
             ['genres' => ArrayParameterType::INTEGER],
         );
+
+        if ($playlist->dials()) {
+            $places = $this->places($playlist->getOwner());
+            $around = $this->moodFilter->keep(array_intersect_key(array_replace($rows, $places), $rows), $playlist->dials());
+            $rows = array_intersect_key($rows, array_flip($around));
+        }
+
         $kept = array_slice($rows, 0, $playlist->getSize(), true);
 
         return new SmartList(array_keys($kept), array_sum($kept), count($rows));
+    }
+
+    /**
+     * Where every track of the library is on each slider (Dial), from 0 to 1: how many are below it.
+     *
+     * @return array<int, array<string, float|null>>
+     */
+    private function places(User $user): array
+    {
+        $rows = $this->em->getConnection()->fetchAllAssociativeIndexed(
+            'SELECT t.id,
+                    IF(t.energy IS NULL, NULL, PERCENT_RANK() OVER (PARTITION BY t.energy IS NULL ORDER BY t.energy)) energy,
+                    IF(t.tempo IS NULL, NULL, PERCENT_RANK() OVER (PARTITION BY t.tempo IS NULL ORDER BY t.tempo)) pace,
+                    -- Never listened to: all at the end, well away from those listened to once.
+                    IF(l.plays IS NULL, 1, 0.75 * PERCENT_RANK() OVER (PARTITION BY l.plays IS NULL ORDER BY l.plays DESC)) discovery
+               FROM track t
+               LEFT JOIN (SELECT track_id, COUNT(*) plays FROM listens WHERE user_id = :user GROUP BY track_id) l ON l.track_id = t.id',
+            ['user' => $user->getId()],
+        );
+
+        return array_map(fn (array $row) => array_map(fn (mixed $place) => null === $place ? null : (float) $place, $row), $rows);
     }
 }

@@ -8,7 +8,9 @@ use App\Library\Repository\TrackRepository;
 use App\Playback\Service\QueueItems;
 use App\Playlist\Entity\SmartPlaylist;
 use App\Playlist\Form\SmartPlaylistType;
+use App\Playlist\Smart\Dial;
 use App\Playlist\Smart\Preset;
+use App\Playlist\Smart\SmartSort;
 use App\Playlist\Smart\SmartTracks;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,7 +34,33 @@ final class SmartPlaylistController extends AbstractController
     {
         $preset = Preset::tryFrom($request->query->getString('preset'));
 
-        return $this->form($request, $preset?->playlist($user) ?? new SmartPlaylist($user), $preset);
+        return $this->form($request, $preset?->playlist($user) ?? (new SmartPlaylist($user))->setSort(SmartSort::Random), $preset);
+    }
+
+    // The sliders of the player, in its mode « Ambiance ».
+    #[Route('/mood', name: 'app_mood', methods: ['GET'])]
+    public function mood(#[CurrentUser] User $user): Response
+    {
+        return $this->render('playback/_mood.html.twig', [
+            'form' => $this->createForm(SmartPlaylistType::class, new SmartPlaylist($user)),
+            'dials' => Dial::cases(),
+        ]);
+    }
+
+    // What the form gives as it stands, saved or not: the player plays it, the form counts it.
+    #[Route('/preview', name: 'app_smart_playlist_preview', methods: ['GET'])]
+    public function preview(Request $request, #[CurrentUser] User $user, QueueItems $queueItems): Response
+    {
+        $playlist = (new SmartPlaylist($user))->setSort(SmartSort::Random);
+        // Nothing is saved: a missing name doesn't matter, a rule that makes no sense is left out.
+        $this->createForm(SmartPlaylistType::class, $playlist, ['method' => 'GET', 'csrf_protection' => false])->handleRequest($request);
+        $list = $this->smartTracks->list($playlist, $request->query->getString('draw'));
+
+        return $this->json([
+            'tracks' => $queueItems->fromTracks($this->trackRepository->findByIdsInOrder($list->ids)),
+            'matching' => $list->matching,
+            'unmeasured' => $playlist->needsMeasures() ? $this->smartTracks->unmeasured() : 0,
+        ]);
     }
 
     #[Route('/{id}', name: 'app_smart_playlist', requirements: ['id' => '[0-9]+'], methods: ['GET'])]
@@ -44,6 +72,7 @@ final class SmartPlaylistController extends AbstractController
         return $this->render('playlist/smart.html.twig', [
             'playlist' => $playlist,
             'list' => $list,
+            'unmeasured' => $playlist->needsMeasures() ? $this->smartTracks->unmeasured() : 0,
             // All at once: a track listened to may leave the list, and pages would shift.
             'tracks' => $this->trackRepository->findByIdsInOrder($list->ids),
             'favoriteIds' => $favoriteTrackRepository->findTrackIds($user),
@@ -99,6 +128,7 @@ final class SmartPlaylistController extends AbstractController
             'playlist' => $playlist,
             'preset' => $preset,
             'presets' => Preset::cases(),
+            'dials' => Dial::cases(),
         ]);
     }
 

@@ -6,8 +6,10 @@ use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\Library\Entity\FavoriteTrack;
 use App\Library\Entity\Track;
+use App\Library\Mood\Mood;
 use App\Playlist\Entity\SmartPlaylist;
 use App\Playlist\Smart\AddedPeriod;
+use App\Playlist\Smart\MoodFilter;
 use App\Playlist\Smart\Preset;
 use App\Playlist\Smart\SmartSort;
 use App\Playlist\Smart\SmartTracks;
@@ -77,6 +79,66 @@ final class SmartPlaylistTest extends AppTestCase
         self::assertSame(['B rock pop'], $this->titles($by()->addGenre($rock)->setLength(TrackLength::Medium)));
     }
 
+    public function testFollowsTheSliders(): void
+    {
+        // From the calmest and slowest to the most energetic and fastest; the last one isn't measured.
+        for ($i = 0; $i <= 100; ++$i) {
+            $this->track($this->user, sprintf('T%03d', $i))->setMood(new Mood(intdiv($i, 2) + 20, 60 + $i));
+        }
+
+        $loved = $this->track($this->user, 'Z pas mesuré');
+        $this->em()->flush();
+        $this->listen($this->user, $loved, '-3 days', '-2 days');
+        $this->listen($this->user('Camille'), $loved, '-1 day');
+        $by = fn () => (new SmartPlaylist($this->user))->setSort(SmartSort::Title)->setSize(200);
+
+        $calm = $this->titles($by()->setEnergy(0));
+        self::assertSame(['T000', 'T021'], [$calm[0], end($calm)]);
+        self::assertSame(['T080', 'T100'], [($fast = $this->titles($by()->setPace(100)))[0], end($fast)]);
+        self::assertSame(['T030', 'T070'], [($middle = $this->titles($by()->setPace(50)))[0], end($middle)]);
+        // Nothing is both: the nearest ones.
+        self::assertCount(MoodFilter::FEWEST, $this->titles($by()->setEnergy(0)->setPace(100)));
+
+        self::assertNotContains('Z pas mesuré', $this->titles($by()->setDiscovery(100)));
+        self::assertContains('Z pas mesuré', $this->titles($by()->setDiscovery(0)));
+    }
+
+    public function testFindsAndKeepsAMood(): void
+    {
+        $rock = $this->genre('Rock');
+        $this->track($this->user, 'Calme', genre: $rock)->setMood(new Mood(10, 80));
+        $this->track($this->user, 'Fort', genre: $rock)->setMood(new Mood(90, 80));
+        $this->track($this->user, 'Ailleurs')->setMood(new Mood(10, 80));
+        $this->track($this->user, 'Pas mesuré', genre: $rock);
+        $this->em()->flush();
+        $this->browser->loginUser($this->user);
+
+        $rules = ['name' => '', 'energy' => '0', 'pace' => '', 'discovery' => '', 'genres' => [$rock->getId()], 'sort' => 'title', 'size' => '50'];
+        $preview = $this->preview($rules);
+        self::assertSame([['Calme', 'Fort'], 2, 1], [array_column($preview['tracks'], 'title'), $preview['matching'], $preview['unmeasured']]);
+        self::assertSame(0, $this->preview(['energy' => ''] + $rules)['unmeasured']);
+        self::assertCount(2, $this->preview(['sort' => 'nimporte', 'pace' => 'abc'] + $rules)['tracks']);
+        self::assertSame(0, $this->howMany(SmartPlaylist::class));
+
+        // The sliders of the player.
+        $form = $this->browser->request('GET', '/playlists/smart/mood')->selectButton('Garder')->form();
+        $form['smart_playlist[name]'] = 'Tranquille';
+        $form['smart_playlist[energy]'] = '30';
+        $this->browser->submit($form);
+        $page = $this->browser->followRedirect();
+        self::assertStringContainsString('Plutôt calmes. Ordre : au hasard', $page->text());
+        self::assertStringContainsString('1 titre pas encore mesuré', $page->text());
+        $form = $this->browser->click($page->selectLink('Régler')->link())->selectButton('Enregistrer')->form();
+        self::assertSame(['30', ''], [$form['smart_playlist[energy]']->getValue(), $form['smart_playlist[pace]']->getValue()]);
+    }
+
+    private function preview(array $rules): array
+    {
+        $this->browser->request('GET', '/playlists/smart/preview?'.http_build_query(['smart_playlist' => $rules, 'draw' => 'a']));
+
+        return json_decode($this->browser->getResponse()->getContent(), true);
+    }
+
     public function testStopsAtItsSizeAndKeepsTheOrderOfTheDay(): void
     {
         for ($i = 0; $i < 30; ++$i) {
@@ -110,7 +172,7 @@ final class SmartPlaylistTest extends AppTestCase
         self::assertStringContainsString('Faint', $page->filter('.track-list')->text());
         self::assertStringContainsString('Favoris oubliés', $this->browser->request('GET', '/playlists')->filter('.mix-row')->text());
 
-        $edit = $this->browser->click($page->selectLink('Règles')->link())->selectButton('Enregistrer')->form(['smart_playlist[name]' => '', 'smart_playlist[favorite]' => '0']);
+        $edit = $this->browser->click($page->selectLink('Régler')->link())->selectButton('Enregistrer')->form(['smart_playlist[name]' => '', 'smart_playlist[favorite]' => '0']);
         $this->browser->submit($edit);
         self::assertResponseStatusCodeSame(422);
         $edit['smart_playlist[name]'] = 'Autre nom';

@@ -236,7 +236,7 @@
 /* --- Detailed card --- */
 
 /* From top to bottom: close, cover, "+" and heart, times, waveform,
-   title, controls, volume, then the queue. */
+   title, controls, volume, then the queue. Its other look: player-mood.css. */
 .player.is-expanded {
     inset: 0;
     z-index: 10;
@@ -244,7 +244,7 @@
     display: grid;
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
-        "close . options"
+        "close tools options"
         "cover cover cover"
         "add . favorite"
         "elapsed . duration"
@@ -639,7 +639,7 @@
     .player.is-expanded {
         grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto auto;
         grid-template-areas:
-            "close . options"
+            "close tools options"
             "cover cover cover"
             "add . favorite"
             "elapsed . duration"
@@ -964,36 +964,50 @@
 
 /* --- « Paramètres audio » --- */
 
-/* The button: in the bar on a computer (after the volume), in the top row of the detailed
-   player, next to ⋮. Never in the phone's mini-player. */
-.player-settings {
+/* The buttons (mode « Ambiance », audio settings): in the bar on a computer (after the volume), in
+   the top row of the detailed player, next to ⋮. Never in the phone's mini-player. */
+.player-tools {
     display: none;
+    align-items: center;
+    gap: 6px;
 }
 
 @media (min-width: 1024px) {
-    .player-settings {
+    .player-tools {
         display: flex;
         flex: none;
-        padding: 6px;
     }
 }
 
-.player.is-expanded .player-settings {
+.player.is-expanded .player-tools {
     display: flex;
-    /* The empty middle of the top row, pushed against ⋮. */
-    grid-area: 1 / 2 / 2 / 3;
+    grid-area: tools;
     justify-self: end;
-    padding: 4px;
+    gap: 12px;
 }
 
-.player-settings svg {
+.player-tools .icon-btn {
+    padding: 6px;
+}
+
+.player-tools svg {
     width: 22px;
     height: 22px;
 }
 
-.player.is-expanded .player-settings svg {
+.player.is-expanded .player-tools svg {
     width: 24px;
     height: 24px;
+}
+
+/* On: lit, like the heart. */
+.player-mood-toggle {
+    border-radius: 50%;
+}
+
+.player-mood-toggle[aria-pressed="true"] {
+    background: white;
+    color: black;
 }
 
 /* The time left, beside the icon. */

@@ -1,0 +1,35 @@
+{# The mode « Ambiance » of the player (_player.html.twig). « Garder » sends it to the form of the smart
+   playlists, for the whole page: the new playlist opens. #}
+<turbo-frame id="player-mood">
+    {{ form_start(form, {action: path('app_smart_playlist_new'), attr: {
+        'data-turbo-frame': '_top',
+        'data-controller': 'mood',
+        'data-mood-url-value': path('app_smart_playlist_preview'),
+        'data-mood-remember-value': 'true',
+        'data-mood-player-outlet': '#player',
+        'data-action': 'input->mood#changed discover:play@window->mood#leave track-list:play@window->mood#leave track-options:radio@window->mood#leave',
+    }}) }}
+        <h2>Ton ambiance</h2>
+        {% include 'playlist/_mood_fields.html.twig' with {prefix: 'mood'} %}
+
+        <button type="button" class="mood-listen" data-mood-target="listen" data-action="mood#listen" disabled>
+            {{ ux_icon('material-symbols:auto-awesome-outline') }}
+            Écouter
+        </button>
+        <p class="mood-count" data-mood-target="count" aria-live="polite"></p>
+
+        <details class="mood-keep">
+            <summary>Garder en playlist</summary>
+            <div>
+                {{ form_widget(form.name, {id: 'mood-name', attr: {placeholder: 'Son nom', 'aria-label': 'Nom de la playlist', autocomplete: 'off'}}) }}
+                <button type="submit">Garder</button>
+            </div>
+            <p>Elle se remplit toute seule avec cette ambiance. Personne d'autre ne la voit.</p>
+        </details>
+
+        {# In a random order, fifty at a time: the rest of the form isn't shown here. #}
+        <input type="hidden" name="{{ form.sort.vars.full_name }}" value="random">
+        <input type="hidden" name="{{ form.size.vars.full_name }}" value="50">
+        {{ form_widget(form._token, {id: 'mood-token'}) }}
+    {{ form_end(form, {render_rest: false}) }}
+</turbo-frame>

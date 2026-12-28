@@ -7,13 +7,14 @@ use App\Library\Entity\Track;
 use App\Library\Message\FindArtistPicture;
 use App\Library\Message\FindTrackGenre;
 use App\Library\Message\MeasureLoudness;
+use App\Library\Message\MeasureMood;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\Events;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 // A new artist or track (import): the worker looks for the artist's photo, the track's genre,
-// and measures how loud the track is.
+// and measures how loud, how energetic and how fast the track is.
 // Sent once they are saved, so the worker finds them in the database.
 #[AsEntityListener(event: Events::postPersist, method: 'artistSaved', entity: Artist::class)]
 #[AsEntityListener(event: Events::postPersist, method: 'trackSaved', entity: Track::class)]
@@ -34,8 +35,9 @@ final class NewLibraryItemListener
 
     public function trackSaved(Track $track): void
     {
-        // First: it's quick and needs no one else.
+        // First: they are quick and need no one else.
         $this->messages[] = new MeasureLoudness($track->getId());
+        $this->messages[] = new MeasureMood($track->getId());
         $this->messages[] = new FindTrackGenre($track->getId());
     }
 

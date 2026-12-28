@@ -6,14 +6,16 @@
 
 {% block body %}
 {% set back = playlist.id ? path('app_smart_playlist', {id: playlist.id}) : path('app_playlists') %}
+{# Every other rule, folded unless one of them is used. #}
+{% set more = preset or playlist.favorite is not null or playlist.added or playlist.minListens is not null or playlist.unheardDays or playlist.length %}
 {% include 'library/_heading.html.twig' %}
 {% include 'library/_tabs.html.twig' with {active: 'playlists'} %}
 <a class="back-link" href="{{ back }}">
     {{ ux_icon('material-symbols:arrow-back') }}
     {{ playlist.id ? 'Retour' : 'Playlists' }}
 </a>
-<h2>{{ playlist.id ? 'Modifier les règles' : 'Nouvelle playlist intelligente' }}</h2>
-<p class="mixes-subtitle">Elle se remplit toute seule avec les titres qui suivent toutes tes règles. Personne d'autre ne la voit.</p>
+<h2>{{ playlist.id ? 'Régler la playlist' : 'Nouvelle playlist intelligente' }}</h2>
+<p class="mixes-subtitle">Elle se remplit toute seule avec les titres qui suivent tes réglages. Personne d'autre ne la voit.</p>
 
 {# To start from: a click fills the form. #}
 {% if not playlist.id %}
@@ -24,35 +26,29 @@
     </nav>
 {% endif %}
 
-{{ form_start(form, {attr: {class: 'form smart-form'}}) }}
+{{ form_start(form, {attr: {
+    class: 'form smart-form',
+    'data-controller': 'mood',
+    'data-mood-url-value': path('app_smart_playlist_preview'),
+    'data-action': 'input->mood#changed',
+}}) }}
     {{ form_row(form.name) }}
-    <div class="smart-rules">
-        {{ form_row(form.favorite) }}
-        {{ form_row(form.added) }}
-        {{ form_row(form.minListens) }}
-        {{ form_row(form.unheardDays) }}
-        {{ form_row(form.length) }}
-    </div>
+    {% include 'playlist/_mood_fields.html.twig' with {prefix: 'smart'} %}
 
-    {% if form.genres|length %}
-        <fieldset class="smart-genres">
-            <legend>Genres <span>(aucun coché : tous)</span></legend>
-            {{ form_errors(form.genres) }}
-            <div>
-                {% for genre in form.genres %}
-                    <label class="smart-chip">
-                        {{ form_widget(genre) }}
-                        {{ genre.vars.label }}
-                    </label>
-                {% endfor %}
-            </div>
-        </fieldset>
-    {% endif %}
+    <details class="smart-more"{{ more ? ' open' }}>
+        <summary>Plus de réglages</summary>
+        <div class="smart-rules">
+            {{ form_row(form.favorite) }}
+            {{ form_row(form.added) }}
+            {{ form_row(form.minListens) }}
+            {{ form_row(form.unheardDays) }}
+            {{ form_row(form.length) }}
+            {{ form_row(form.sort) }}
+            {{ form_row(form.size) }}
+        </div>
+    </details>
 
-    <div class="smart-rules">
-        {{ form_row(form.sort) }}
-        {{ form_row(form.size) }}
-    </div>
+    <p class="mood-count" data-mood-target="count" aria-live="polite"></p>
     <button type="submit" class="btn">{{ playlist.id ? 'Enregistrer' : 'Créer' }}</button>
 {{ form_end(form) }}
 {% endblock %}

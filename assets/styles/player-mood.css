@@ -1,0 +1,221 @@
+/* The other look of the player: the mode « Ambiance » (.is-mood, toggleMood() in player_controller.js).
+   The same player, dark red, with the sliders of the mood (playback/_mood.html.twig) once open.
+   After playlists.css, which draws the sliders and the genres. */
+
+.player-mood {
+    display: none;
+}
+
+.player.is-mood {
+    background: linear-gradient(100deg, #4d0f08, #1a0503);
+}
+
+.player.is-mood.is-expanded {
+    background: radial-gradient(120% 90% at 70% 0, #5a1109, #250603 55%, #0d0201);
+}
+
+.player.is-mood.is-expanded .player-mood {
+    display: block;
+    grid-area: mood;
+    align-self: stretch;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Over the rows that scroll, on a background that isn't plain. */
+.player.is-mood .player-queue-header {
+    background: #120201;
+}
+
+/* --- The sliders and the rest, on dark red --- */
+
+.player-mood form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+}
+
+.player-mood h2 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.player-mood .mood-dial {
+    --muted: rgb(255 255 255 / 65%);
+    --filled: white;
+    --empty: rgb(255 255 255 / 20%);
+}
+
+.player-mood .smart-genres legend,
+.player-mood .mood-count {
+    color: rgb(255 255 255 / 65%);
+}
+
+.player-mood .smart-chip {
+    padding: 7px 13px;
+    background: none;
+    border-color: rgb(255 255 255 / 25%);
+    color: white;
+}
+
+.player-mood .smart-chip:hover {
+    background: rgb(255 255 255 / 10%);
+    border-color: rgb(255 255 255 / 45%);
+}
+
+.player-mood .smart-chip:has(input:checked) {
+    background: white;
+    border-color: white;
+    color: black;
+}
+
+/* Not drawn, still there for the keyboard and the screen readers. */
+.player-mood .smart-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.mood-listen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px;
+    background: #fbeae6;
+    border: 0;
+    border-radius: 10px;
+    color: #1a0503;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mood-listen:hover {
+    background: white;
+}
+
+.mood-listen:disabled {
+    opacity: 0.6;
+}
+
+.mood-listen svg {
+    width: 22px;
+    height: 22px;
+}
+
+.player-mood .mood-count {
+    margin-top: -10px;
+    text-align: center;
+}
+
+.mood-keep {
+    color: rgb(255 255 255 / 65%);
+    font-size: 13px;
+}
+
+.mood-keep summary {
+    cursor: pointer;
+}
+
+.mood-keep div {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.mood-keep input,
+.mood-keep button {
+    padding: 9px 12px;
+    background: rgb(255 255 255 / 10%);
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: 8px;
+    color: white;
+    font: inherit;
+    font-size: 15px;
+}
+
+.mood-keep input {
+    flex: 1;
+    min-width: 0;
+}
+
+.mood-keep input::placeholder {
+    color: rgb(255 255 255 / 50%);
+}
+
+.mood-keep button {
+    cursor: pointer;
+}
+
+.mood-keep p {
+    margin: 8px 0 0;
+}
+
+/* --- Phone: a small cover beside the title, the sliders in the space left --- */
+
+@media (max-width: 1023px) {
+    .player.is-mood.is-expanded {
+        grid-template-columns: 84px minmax(0, 1fr) auto;
+        grid-template-rows: repeat(5, auto) minmax(0, 1fr);
+        grid-template-areas:
+            "close tools options"
+            "cover track favorite"
+            "elapsed . duration"
+            "wave wave wave"
+            "controls controls controls"
+            "mood mood mood";
+    }
+
+    .player.is-mood.is-expanded .track-cover {
+        width: 84px;
+        border-radius: 8px;
+    }
+
+    .player.is-mood.is-expanded .player-track {
+        margin: 0;
+        text-align: left;
+    }
+
+    .player.is-mood.is-expanded :is(.player-add, .player-volume, .player-queue-toggle) {
+        display: none;
+    }
+
+    .player.is-mood.is-expanded .player-mood {
+        margin-top: 6px;
+    }
+
+    /* The title is said by the button already. */
+    .player-mood h2 {
+        display: none;
+    }
+}
+
+/* --- Computer: wider, the sliders on the left of the same card --- */
+
+@media (min-width: 1024px) {
+    .player.is-mood.is-expanded {
+        width: min(800px, calc(100vw - var(--sidebar-width) - 32px));
+        grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "close tools tools options"
+            "mood cover cover cover"
+            "mood add . favorite"
+            "mood elapsed . duration"
+            "mood wave wave wave"
+            "mood track track track"
+            "mood controls controls controls"
+            "mood volume volume volume"
+            "mood upcoming upcoming upcoming";
+    }
+
+    .player.is-mood.is-expanded .player-mood {
+        padding: 4px 20px 4px 4px;
+    }
+}

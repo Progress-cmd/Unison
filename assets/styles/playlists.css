@@ -678,3 +678,135 @@
     font-size: 14px;
     color: var(--color-text-muted);
 }
+
+/* --- Sliders of the mood (_mood_fields.html.twig): here and in the player (player-mood.css) --- */
+
+.mood-dials {
+    display: grid;
+    gap: 16px;
+}
+
+/* icon, name, slider, cross; its position in words below. */
+.mood-dial {
+    display: grid;
+    grid-template-columns: 24px 88px minmax(0, 1fr) 24px;
+    grid-template-areas: "icon name slider cross" ". . word .";
+    align-items: center;
+    column-gap: 10px;
+    --muted: var(--color-text-muted);
+    --filled: var(--color-accent);
+    --empty: var(--color-border);
+}
+
+.mood-dial > svg {
+    grid-area: icon;
+    width: 24px;
+    height: 24px;
+}
+
+.mood-dial label {
+    grid-area: name;
+    color: inherit;
+    font-size: 15px;
+}
+
+.mood-dial .icon-btn {
+    grid-area: cross;
+    color: var(--muted);
+}
+
+.mood-dial .icon-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.mood-dial--off .icon-btn {
+    visibility: hidden;
+}
+
+.mood-word {
+    grid-area: word;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Two classes and more: .form styles its fields. */
+.mood-dials .mood-dial input[type="range"] {
+    grid-area: slider;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    appearance: none;
+    cursor: pointer;
+    --track: linear-gradient(to right, var(--filled) var(--fill, 50%), var(--empty) var(--fill, 50%));
+}
+
+.mood-dials .mood-dial--off input[type="range"] {
+    --track: var(--empty);
+    --filled: var(--muted);
+}
+
+.mood-dial input::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+}
+
+.mood-dial input::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+}
+
+.mood-dial input::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -7px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--filled);
+}
+
+.mood-dial input::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--filled);
+}
+
+.mood-dial input[type="range"]:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+.smart-genres .smart-chip--extra {
+    display: none;
+}
+
+.smart-chip--more {
+    color: var(--color-text-muted);
+    font-family: inherit;
+}
+
+.smart-more summary {
+    color: var(--color-text-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.smart-more[open] summary {
+    margin-bottom: 16px;
+}
+
+.mood-count {
+    min-height: 1.4em;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
