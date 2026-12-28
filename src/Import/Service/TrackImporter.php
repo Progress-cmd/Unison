@@ -6,6 +6,7 @@ use App\Account\Entity\User;
 use App\Import\Exception\TrackAlreadyImportedException;
 use App\Library\Entity\Album;
 use App\Library\Entity\Track;
+use App\Library\Repository\MergedSourceRepository;
 use App\Library\Repository\TrackRepository;
 use App\Library\Repository\ArtistRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,6 +18,7 @@ class TrackImporter
         private readonly YtDlpClient $ytDlpClient,
         private readonly WaveformGenerator $waveformGenerator,
         private readonly TrackRepository $trackRepository,
+        private readonly MergedSourceRepository $mergedSourceRepository,
         private readonly ArtistRepository $artistRepository,
         private readonly EntityManagerInterface $em,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
@@ -32,6 +34,7 @@ class TrackImporter
         if (null !== $existing && (null === $album || $existing->getAlbum() === $album)) {
             throw new TrackAlreadyImportedException($existing->getTitle());
         }
+
         $metadata = $this->ytDlpClient->fetchMetadata($url);
 
         $title = $metadata['track'] ?? $metadata['title'];
@@ -50,6 +53,15 @@ class TrackImporter
         $cleaned = $this->titleCleaner->clean($title);
 
         $existing = $this->trackRepository->findOneBy(['sourceUrl' => $metadata['webpage_url']]);
+        $merged = null === $existing ? $this->mergedSourceRepository->findTrack($metadata['webpage_url']) : null;
+
+        // The video of a duplicate that was merged: the track kept stands for it, in its own album
+        // when it has one.
+        if (null !== $merged?->getAlbum()) {
+            throw new TrackAlreadyImportedException($merged->getTitle());
+        }
+
+        $existing ??= $merged;
 
         if (null !== $existing) {
             if (null === $album) {
@@ -141,8 +153,9 @@ class TrackImporter
         if (1 !== preg_match('#(?:[?&]v=|youtu\.be/)([\w-]{11})#', $url, $matches)) {
             return null;
         }
-        return $this->trackRepository->findOneBy([
-            'sourceUrl' => 'https://www.youtube.com/watch?v='.$matches[1]
-        ]);
+
+        $url = 'https://www.youtube.com/watch?v='.$matches[1];
+
+        return $this->trackRepository->findOneBy(['sourceUrl' => $url]) ?? $this->mergedSourceRepository->findTrack($url);
     }
 }

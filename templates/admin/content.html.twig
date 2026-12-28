@@ -20,6 +20,22 @@
     </button>
 </form>
 
+{% if not q %}
+    <a class="admin-alert" href="{{ path('app_admin_duplicates') }}">
+        {{ ux_icon(nbDuplicates ? 'material-symbols:library-music-outline' : 'material-symbols:check-circle-outline', {class: 'admin-alert-icon'}) }}
+        <span class="admin-alert-text">
+            {% if nbDuplicates %}
+                <strong>{{ nbDuplicates }} doublon{{ nbDuplicates > 1 ? 's' }} possible{{ nbDuplicates > 1 ? 's' }}</strong>
+                Le même titre importé depuis deux vidéos, à fusionner.
+            {% else %}
+                <strong>Aucun doublon</strong>
+                Chaque titre n'est là qu'une fois.
+            {% endif %}
+        </span>
+        {{ ux_icon('material-symbols:chevron-right', {class: 'admin-alert-arrow'}) }}
+    </a>
+{% endif %}
+
 {# Albums first: deleting one takes all its tracks, so they get their own page. #}
 {% if albums or q %}
     <section class="content-group" aria-labelledby="content-albums">

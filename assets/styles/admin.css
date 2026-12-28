@@ -709,6 +709,98 @@ a.error-context:hover {
     align-self: flex-start;
 }
 
+/* --- Duplicates: one card per song, a row per track --- */
+
+.duplicates-help {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.duplicates-help + .content-group {
+    margin-top: 24px;
+}
+
+.duplicate + .duplicate {
+    margin-top: 12px;
+}
+
+.duplicate-doubts {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-warning);
+}
+
+.duplicate-tracks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.duplicate-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 0;
+}
+
+.duplicate-track + .duplicate-track {
+    border-top: 1px solid var(--color-border);
+}
+
+/* The whole row chooses the track to keep, not only the small circle. */
+.duplicate-choice {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.duplicate-keep {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.duplicate-keep input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-accent);
+}
+
+/* Phone: « Inclure » under the row, the names keep the width. */
+@media (max-width: 639px) {
+    .duplicate-track > .duplicate-keep {
+        flex-basis: 100%;
+        justify-content: flex-end;
+    }
+}
+
+.duplicate-choice:has(input:checked) .duplicate-keep {
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.duplicate-track[aria-current="true"] .content-title {
+    color: var(--color-accent);
+}
+
+.duplicate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
 /* --- Accounts page --- */
 
 /* The heading on the left, the "Nouveau compte" button on the right. */
