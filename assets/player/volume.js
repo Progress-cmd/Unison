@@ -24,6 +24,9 @@ export default class Volume
     loudness = null;
     // The end of the sleep timer (sleep_timer.js): 1, untouched; 0, silent.
     fade = 1;
+    // During a crossfade (crossfade.js): the track going out, { audio, loudness }, and how far it has got.
+    outgoing = null;
+    progress = 1;
 
     constructor(audio)
     {
@@ -53,17 +56,47 @@ export default class Volume
 
     apply()
     {
-        this.audio.volume = this.level ** 3 * this.gain() * this.fade;
+        const volume = this.level ** 3 * this.fade;
+        const angle = this.progress * Math.PI / 2;
+
+        // Sine and cosine: together they sound as loud all along (two straight lines would dip
+        // in the middle).
+        this.audio.volume = volume * this.gain(this.loudness) * (this.outgoing ? Math.sin(angle) : 1);
+
+        if (this.outgoing) {
+            this.outgoing.audio.volume = volume * this.gain(this.outgoing.loudness) * Math.max(0, Math.cos(angle));
+        }
     }
 
-    // What the current track is turned down by: 1, nothing; 0.5, 6 dB.
-    gain()
+    // What a track is turned down by: 1, nothing; 0.5, 6 dB.
+    gain(loudness)
     {
-        if (!this.leveling || this.loudness === null) {
+        if (!this.leveling || loudness === null) {
             return 1;
         }
 
-        return Math.min(1, 10 ** ((TARGET - this.loudness) / 20));
+        return Math.min(1, 10 ** ((TARGET - loudness) / 20));
+    }
+
+    // The next track comes in on another <audio>, the current one goes out.
+    startCrossfade(audio, track)
+    {
+        this.outgoing = { audio: this.audio, loudness: this.loudness };
+        this.audio = audio;
+        this.progress = 0;
+        this.setTrack(track);
+    }
+
+    setProgress(progress)
+    {
+        this.progress = progress;
+        this.apply();
+    }
+
+    endCrossfade()
+    {
+        this.outgoing = null;
+        this.apply();
     }
 
     setFade(fade)

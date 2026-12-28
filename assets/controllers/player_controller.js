@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import Crossfade from '../player/crossfade.js';
 import QueueDrag from '../player/queue_drag.js';
 import Radio from '../player/radio.js';
 import SleepTimer from '../player/sleep_timer.js';
@@ -53,6 +54,8 @@ export default class extends Controller
         'volumeValue',
         'leveling',
         'autoplay',
+        'crossfadeValue',
+        'crossfadeChoice',
     ];
 
     static values = {
@@ -86,7 +89,20 @@ export default class extends Controller
 
     initialize()
     {
-        this.volume = new Volume(this.audioTarget);
+        // Two of them, for the crossfade: this.audio is the one playing, all the rest is about it.
+        [this.audio] = this.audioTargets;
+        this.listenToAudio();
+        this.crossfade = new Crossfade(!Volume.isFixed());
+        this.renderCrossfade();
+
+        // Screen off in the middle of a fade: the page may be put to sleep before its end.
+        document.addEventListener('visibilitychange', () => {
+            if (!Crossfade.canRun()) {
+                this.endCrossfade();
+            }
+        });
+
+        this.volume = new Volume(this.audio);
         this.volume.restore();
         this.renderVolume();
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
@@ -94,7 +110,7 @@ export default class extends Controller
         this.radio = new Radio(this.radioUrlValue);
         this.autoplayTarget.checked = this.radio.autoplay;
 
-        this.sound = new SoundAnalyser(this.audioTarget, 120);
+        this.sound = new SoundAnalyser(this.audioTargets, 120);
         this.drag = new QueueDrag(
             this.queuePanelTarget,
             this.queueListTarget,
@@ -105,14 +121,32 @@ export default class extends Controller
 
         if ('mediaSession' in navigator) {
             navigator.mediaSession.setActionHandler('play', () => this.resume());
-            navigator.mediaSession.setActionHandler('pause', () => this.audioTarget.pause());
+            navigator.mediaSession.setActionHandler('pause', () => this.audio.pause());
             navigator.mediaSession.setActionHandler('previoustrack', () => this.previous());
             navigator.mediaSession.setActionHandler('nexttrack', () => this.next());
 
             navigator.mediaSession.setActionHandler('seekto', (details) => {
-                this.audioTarget.currentTime = details.seekTime;
+                this.audio.currentTime = details.seekTime;
             });
         }
+    }
+
+    // The other <audio>, loading the next track or going out, says nothing.
+    listenToAudio()
+    {
+        const reactions = {
+            play: () => this.showPlaying(),
+            pause: () => this.showPaused(),
+            loadedmetadata: () => this.updateDuration(),
+            timeupdate: () => this.updateProgress(),
+            ended: () => this.trackEnded(),
+            seeked: () => this.updatePositionState(),
+            error: () => this.recover(),
+        };
+
+        this.audioTargets.forEach(audio => Object.entries(reactions).forEach(([type, react]) => {
+            audio.addEventListener(type, () => audio === this.audio && react());
+        }));
     }
 
     // --- Actions, called from the HTML ---
@@ -138,7 +172,7 @@ export default class extends Controller
         const playing = this.queue[this.index];
 
         // Already playing: it goes on, only what follows changes.
-        const goesOn = playing?.id === track.id && !this.audioTarget.paused;
+        const goesOn = playing?.id === track.id && !this.audio.paused;
         const first = goesOn ? playing : { ...track };
 
         this.radio.seed = { id: track.id, title: track.title };
@@ -204,14 +238,14 @@ export default class extends Controller
 
     toggle()
     {
-        if (!this.audioTarget.src) {
+        if (!this.audio.src) {
             return;
         }
 
-        if (this.audioTarget.paused) {
+        if (this.audio.paused) {
             this.resume();
         } else {
-            this.audioTarget.pause();
+            this.audio.pause();
         }
     }
 
@@ -231,8 +265,8 @@ export default class extends Controller
 
     previous()
     {
-        if (this.audioTarget.currentTime > 3 || this.index === 0) {
-            this.audioTarget.currentTime = 0;
+        if (this.audio.currentTime > 3 || this.index === 0) {
+            this.audio.currentTime = 0;
             return;
         }
 
@@ -242,7 +276,7 @@ export default class extends Controller
 
     seek()
     {
-        this.audioTarget.currentTime = this.progressTarget.value;
+        this.audio.currentTime = this.progressTarget.value;
     }
 
     // From the slider of the bar, of the detailed player or of « Paramètres audio ».
@@ -256,6 +290,120 @@ export default class extends Controller
     setLeveling(event)
     {
         this.volume.setLeveling(event.target.checked);
+    }
+
+    // --- Crossfade, in « Paramètres audio » ---
+
+    setCrossfade(event)
+    {
+        this.crossfade.setSeconds(event.params.seconds);
+        this.renderCrossfade();
+    }
+
+    renderCrossfade()
+    {
+        const { seconds } = this.crossfade;
+
+        this.crossfadeValueTarget.textContent = seconds ? `${seconds} s` : 'Désactivé';
+        this.crossfadeChoiceTargets.forEach(button => {
+            button.setAttribute('aria-pressed', Number(button.dataset.playerSecondsParam) === seconds);
+        });
+    }
+
+    // Near the end of the track, with one that follows: asked several times a second.
+    checkCrossfade()
+    {
+        if (this.crossfade.outgoing) {
+            this.advanceCrossfade();
+
+            return;
+        }
+
+        const current = this.queue[this.index];
+        const next = this.upcomingTrack();
+
+        if (current === this.crossfadeTried || !this.crossfade.isTime(this.audio) || !this.canCrossfade(current, next)) {
+            return;
+        }
+
+        // Once: refused by the browser, the track ends in the usual way.
+        this.crossfadeTried = current;
+        this.startCrossfade(current, next);
+    }
+
+    // An album goes from one track to the next as it was made to.
+    canCrossfade(current, next)
+    {
+        const sameAlbum = current?.album && current.album.url === next?.album?.url && !this.shuffle;
+
+        return next && !sameAlbum && this.repeat !== 'one' && !this.sleep.atTrackEnd;
+    }
+
+    async startCrossfade(current, next)
+    {
+        const outgoing = this.audio;
+        const incoming = this.audioTargets.find(audio => audio !== outgoing);
+
+        incoming.volume = 0;
+        incoming.src = this.sourceOf(next);
+
+        const started = await incoming.play().then(() => true, () => false);
+
+        // Paused, over, or another track chosen while it was loading.
+        if (!started || outgoing !== this.audio || outgoing.paused || current !== this.queue[this.index]
+            || next !== this.upcomingTrack() || !this.canCrossfade(current, next)) {
+            this.release(incoming);
+
+            return;
+        }
+
+        this.crossfade.start(outgoing);
+        this.outgoingUrl = current.url;
+        this.audio = incoming;
+        this.volume.startCrossfade(incoming, next);
+        this.sound.use(incoming);
+        this.index = (this.index + 1) % this.queue.length;
+        this.showTrack();
+        this.updateDuration();
+        this.showPlaying();
+        this.welcome(next);
+        this.saveState();
+
+        this.crossfadeInterval = setInterval(() => this.advanceCrossfade(), 50);
+    }
+
+    advanceCrossfade()
+    {
+        const { progress } = this.crossfade;
+
+        this.volume.setProgress(progress);
+
+        if (progress === 1) {
+            this.endCrossfade();
+        }
+    }
+
+    // Over, or cut short (pause, another track…): the new track alone, at its full volume.
+    endCrossfade()
+    {
+        const outgoing = this.crossfade.stop();
+
+        if (!outgoing) {
+            return;
+        }
+
+        clearInterval(this.crossfadeInterval);
+        this.volume.endCrossfade();
+        this.release(outgoing);
+        this.outgoingUrl = null;
+        this.cache.keep(this.aheadUrls());
+    }
+
+    release(audio)
+    {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
     }
 
     // --- Sleep timer, in « Paramètres audio » ---
@@ -296,7 +444,7 @@ export default class extends Controller
     checkSleep()
     {
         // Paused, or between two tracks (a moment, that's why it waits): nothing to stop.
-        if (this.audioTarget.paused) {
+        if (this.audio.paused) {
             if (this.sleep.isLate) {
                 this.cancelSleep();
             } else {
@@ -313,7 +461,7 @@ export default class extends Controller
             return;
         }
 
-        this.audioTarget.pause();
+        this.audio.pause();
         this.sleep.cancel();
         // The volume comes back once the last of the sound is out.
         setTimeout(() => this.sleepChanged(), 500);
@@ -752,6 +900,7 @@ export default class extends Controller
 
     showPaused()
     {
+        this.endCrossfade();
         this.element.classList.remove('is-playing');
         this.toggleTarget.setAttribute('aria-label', 'Lecture');
 
@@ -762,15 +911,15 @@ export default class extends Controller
         this.updatePositionState();
 
         // Between two tracks the <audio> pauses for a moment: the notification must stay.
-        if ('mediaSession' in navigator && !this.audioTarget.ended) {
+        if ('mediaSession' in navigator && !this.audio.ended) {
             navigator.mediaSession.playbackState = 'paused';
         }
     }
 
     updateDuration()
     {
-        this.progressTarget.max = this.audioTarget.duration;
-        this.durationTarget.textContent = this.formatTime(this.audioTarget.duration);
+        this.progressTarget.max = this.audio.duration;
+        this.durationTarget.textContent = this.formatTime(this.audio.duration);
 
         this.updatePositionState();
     }
@@ -779,16 +928,16 @@ export default class extends Controller
     {
         // Screen off or app in background: nobody sees the player, the phone keeps its strength for the sound.
         if (!document.hidden) {
-            this.progressTarget.value = this.audioTarget.currentTime;
-            this.elapsedTarget.textContent = this.formatTime(this.audioTarget.currentTime);
+            this.progressTarget.value = this.audio.currentTime;
+            this.elapsedTarget.textContent = this.formatTime(this.audio.currentTime);
 
             const bars = Array.from(this.barsTarget.children);
-            const played = bars.length * this.audioTarget.currentTime / this.audioTarget.duration;
+            const played = bars.length * this.audio.currentTime / this.audio.duration;
 
             bars.forEach((bar, index) => bar.classList.toggle('is-played', index < played));
         }
 
-        if (!this.audioTarget.paused && Date.now() - this.lastSave > 15000) {
+        if (!this.audio.paused && Date.now() - this.lastSave > 15000) {
             this.saveState();
         }
 
@@ -796,15 +945,17 @@ export default class extends Controller
             this.checkSleep();
         }
 
-        const gap = this.audioTarget.currentTime - this.lastTime;
+        this.checkCrossfade();
+
+        const gap = this.audio.currentTime - this.lastTime;
 
         if (gap > 0 && gap < 2) {
             this.listenedTime += gap;
         }
 
-        this.lastTime = this.audioTarget.currentTime;
+        this.lastTime = this.audio.currentTime;
 
-        const threshold = this.audioTarget.duration < 30 ? this.audioTarget.duration * 0.8 : 30;
+        const threshold = this.audio.duration < 30 ? this.audio.duration * 0.8 : 30;
 
         if (!this.listenSent && this.listenedTime >= threshold) {
             this.listenSent = true;
@@ -812,7 +963,7 @@ export default class extends Controller
         }
 
         // Playing well again 5 s past the failure: the next failure starts a new count.
-        if (this.errorPosition !== null && this.audioTarget.currentTime > this.errorPosition + 5) {
+        if (this.errorPosition !== null && this.audio.currentTime > this.errorPosition + 5) {
             this.errorPosition = null;
             this.failures = 0;
         }
@@ -838,8 +989,8 @@ export default class extends Controller
         if (this.repeat === 'one') {
             this.setRepeat('off');
 
-            this.audioTarget.currentTime = 0;
-            this.audioTarget.play();
+            this.audio.currentTime = 0;
+            this.audio.play();
 
             this.resetListen();
 
@@ -874,7 +1025,7 @@ export default class extends Controller
     recover()
     {
         if (this.errorPosition === null) {
-            this.errorPosition = this.audioTarget.currentTime;
+            this.errorPosition = this.audio.currentTime;
         }
 
         this.failures++;
@@ -886,7 +1037,7 @@ export default class extends Controller
 
             // Given up: worth knowing on the Erreurs page (which track, which browser error).
             const failed = this.queue[this.index];
-            const mediaError = this.audioTarget.error;
+            const mediaError = this.audio.error;
 
             reportError(`Lecture abandonnée après 5 essais : « ${failed?.title} » (titre ${failed?.id})`, {
                 stack: mediaError ? `MediaError ${mediaError.code} ${mediaError.message}` : null,
@@ -942,27 +1093,27 @@ export default class extends Controller
     // Play, or after a failure, reload the track where it stopped.
     resume()
     {
-        if (this.audioTarget.error) {
+        if (this.audio.error) {
             this.failures = 0;
             this.reload();
             return;
         }
 
-        this.audioTarget.play().catch(() => {});
+        this.audio.play().catch(() => {});
     }
 
     reload()
     {
         const track = this.queue[this.index];
-        const position = this.errorPosition ?? this.audioTarget.currentTime;
+        const position = this.errorPosition ?? this.audio.currentTime;
 
-        this.audioTarget.src = this.sourceOf(track);
+        this.audio.src = this.sourceOf(track);
 
-        this.audioTarget.addEventListener('loadedmetadata', () => {
-            this.audioTarget.currentTime = position;
+        this.audio.addEventListener('loadedmetadata', () => {
+            this.audio.currentTime = position;
         }, { once: true });
 
-        this.audioTarget.play().catch(() => {});
+        this.audio.play().catch(() => {});
     }
 
     // The track after the current one, as next() would pick it; null at the end of the queue.
@@ -984,7 +1135,10 @@ export default class extends Controller
     // The tracks worth keeping in memory: the current one (if it came from there) and the next one.
     aheadUrls()
     {
-        return [this.queue[this.index], this.upcomingTrack()].filter(Boolean).map(track => track.url);
+        const urls = [this.queue[this.index], this.upcomingTrack()].filter(Boolean).map(track => track.url);
+
+        // Still heard, during a crossfade.
+        return this.outgoingUrl ? [...urls, this.outgoingUrl] : urls;
     }
 
     // Downloads the next track in full, and frees the others. The current one isn't downloaded
@@ -1007,8 +1161,10 @@ export default class extends Controller
     {
         const track = this.queue[this.index];
 
-        if (!this.audioTarget.paused) {
-            this.audioTarget.pause();
+        this.endCrossfade();
+
+        if (!this.audio.paused) {
+            this.audio.pause();
 
             await new Promise(resolve => setTimeout(resolve, 250));
 
@@ -1017,16 +1173,39 @@ export default class extends Controller
             }
         }
 
+        // From memory when downloaded ahead, else streamed (the first track starts at once).
+        this.audio.src = this.sourceOf(track);
+        this.volume.setTrack(track);
+        this.showTrack(follow);
+
+        if (autoplay) {
+            this.audio.play().catch(() => {});
+            this.welcome(track);
+            this.saveState();
+        }
+    }
+
+    // A song a little tree dances to: the sapling comes and dances (groot_controller.js).
+    welcome(track)
+    {
+        if (/^(i want you back|mr\.? blue sky)\b/i.test(track.title)) {
+            window.dispatchEvent(new CustomEvent('unison:groot', { detail: { dance: true } }));
+        }
+    }
+
+    // The track at the current index, everywhere but in the <audio>.
+    showTrack(follow = true)
+    {
+        const track = this.queue[this.index];
+
         clearTimeout(this.retryTimer);
         this.errorPosition = null;
         this.failures = 0;
+        this.crossfadeTried = null;
 
         document.documentElement.dataset.currentUrl = track.url;
         // A new track: the cover stops spinning (see vinyl()).
         this.element.classList.remove('is-vinyl');
-        // From memory when downloaded ahead, else streamed (the first track starts at once).
-        this.audioTarget.src = this.sourceOf(track);
-        this.volume.setTrack(track);
         this.coverTarget.src = track.cover;
         this.titleTarget.textContent = track.title;
         this.artistsTarget.textContent = track.artists;
@@ -1042,17 +1221,6 @@ export default class extends Controller
         this.lastPrepare = Date.now() - 10000;
 
         this.dispatch('change', { detail: { url: track.url } });
-
-        if (autoplay) {
-            this.audioTarget.play().catch(() => {});
-
-            // A song a little tree dances to: the sapling comes and dances (groot_controller.js).
-            if (/^(i want you back|mr\.? blue sky)\b/i.test(track.title)) {
-                window.dispatchEvent(new CustomEvent('unison:groot', { detail: { dance: true } }));
-            }
-
-            this.saveState();
-        }
 
         this.refreshFavorite();
 
@@ -1313,7 +1481,7 @@ export default class extends Controller
             queue: this.queue.map(track => track.id),
             sourceQueue: this.sourceQueue.map(track => track.id),
             currentIndex: this.index,
-            position: Math.floor(this.audioTarget.currentTime),
+            position: Math.floor(this.audio.currentTime),
             shuffle: this.shuffle,
             repeatMode: this.repeat,
             radio: this.radio.seed?.id ?? null,
@@ -1358,8 +1526,8 @@ export default class extends Controller
         this.setShuffle(state.shuffle);
         this.setRepeat(state.repeatMode);
 
-        this.audioTarget.addEventListener('loadedmetadata', () => {
-            this.audioTarget.currentTime = state.position;
+        this.audio.addEventListener('loadedmetadata', () => {
+            this.audio.currentTime = state.position;
         }, { once: true });
 
         this.loadCurrent(false);
@@ -1472,11 +1640,11 @@ export default class extends Controller
 
     seekBy(seconds)
     {
-        if (!this.audioTarget.duration) {
+        if (!this.audio.duration) {
             return;
         }
 
-        this.audioTarget.currentTime = Math.min(Math.max(this.audioTarget.currentTime + seconds, 0), this.audioTarget.duration);
+        this.audio.currentTime = Math.min(Math.max(this.audio.currentTime + seconds, 0), this.audio.duration);
     }
 
     async updateMediaSession(track)
@@ -1537,14 +1705,14 @@ export default class extends Controller
 
     updatePositionState()
     {
-        if (!('mediaSession' in navigator) || !Number.isFinite(this.audioTarget.duration)) {
+        if (!('mediaSession' in navigator) || !Number.isFinite(this.audio.duration)) {
             return;
         }
 
         navigator.mediaSession.setPositionState({
-            duration: this.audioTarget.duration,
-            position: this.audioTarget.currentTime,
-            playbackRate: this.audioTarget.playbackRate,
+            duration: this.audio.duration,
+            position: this.audio.currentTime,
+            playbackRate: this.audio.playbackRate,
         });
     }
 
