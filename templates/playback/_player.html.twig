@@ -304,6 +304,20 @@
             <button type="button" class="audio-output-reset audio-sleep-cancel" data-player-target="sleepCancel" data-action="player#cancelSleep" hidden>Arrêter le minuteur</button>
         </section>
 
+        {# Nothing to fade where a page can't change the volume (iPhone). #}
+        <section class="audio-setting audio-setting-volume">
+            <p class="audio-setting-label" id="crossfade-title">
+                Fondu entre les titres
+                <output data-player-target="crossfadeValue">Désactivé</output>
+            </p>
+            <div class="audio-sleep audio-crossfade" role="group" aria-labelledby="crossfade-title">
+                {% for seconds, label in {0: 'Aucun', 3: '3 s', 6: '6 s', 10: '10 s'} %}
+                    <button type="button" class="btn btn-secondary" aria-pressed="false" data-player-target="crossfadeChoice" data-action="player#setCrossfade" data-player-seconds-param="{{ seconds }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <p class="audio-setting-note">La fin d'un titre se mêle au début du suivant, sauf entre deux titres d'un même album. Sur téléphone, seulement écran allumé.</p>
+        </section>
+
         <section class="audio-setting">
             <label class="audio-setting-check">
                 <input type="checkbox" data-player-target="autoplay" data-action="player#setAutoplay">
@@ -332,19 +346,9 @@
         </form>
     </dialog>
 
-    <audio
-        data-player-target="audio"
-        data-audio-settings-target="audio"
-        data-action="
-            play->player#showPlaying
-            pause->player#showPaused
-            loadedmetadata->player#updateDuration
-            timeupdate->player#updateProgress
-            ended->player#trackEnded
-            seeked->player#updatePositionState
-            error->player#recover
-        "
-    ></audio>
+    {# Two, to fade one track into the next; player_controller.js listens to the one playing. #}
+    <audio data-player-target="audio" data-audio-settings-target="audio"></audio>
+    <audio data-player-target="audio" data-audio-settings-target="audio"></audio>
 
     {# Shown once, on Android browsers other than Firefox (see showBackgroundTip()):
        with the default battery setting, Android puts them to sleep with the screen off. #}

@@ -1,9 +1,21 @@
 export default class SoundAnalyser
 {
-    constructor(audio, barCount)
+    // audios: the two of the player (crossfade); the first one plays first.
+    constructor(audios, barCount)
+    {
+        this.audios = audios;
+        this.audio = audios[0];
+        this.barCount = barCount;
+    }
+
+    // The one playing changed: listen to that one.
+    use(audio)
     {
         this.audio = audio;
-        this.barCount = barCount;
+
+        if (this.copies) {
+            this.listen();
+        }
     }
 
     wake()
@@ -42,14 +54,13 @@ export default class SoundAnalyser
         if (canCopy) {
             // The <audio> keeps playing on its own; the analyser only listens to a copy of the sound.
             // A new track gets a new copy: listen again each time one starts.
-            this.audio.addEventListener('playing', () => this.listen());
+            this.copies = true;
+            this.audios.forEach(audio => audio.addEventListener('playing', () => audio === this.audio && this.listen()));
             this.listen();
         } else {
             // No copy possible (Firefox before 149, Safari): the old way, the sound goes through the
             // analyser to the speakers. The audio output can't be chosen then (audio_settings_controller.js).
-            const source = this.context.createMediaElementSource(this.audio);
-
-            source.connect(this.analyser);
+            this.audios.forEach(audio => this.context.createMediaElementSource(audio).connect(this.analyser));
             this.analyser.connect(this.context.destination);
         }
     }

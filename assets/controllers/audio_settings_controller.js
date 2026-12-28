@@ -143,10 +143,16 @@ export default class extends Controller
         await this.useOutput('', null);
     }
 
+    // The player has two <audio> (crossfade): both on the same output.
+    async setSink(id)
+    {
+        await Promise.all(this.audioTargets.map(audio => audio.setSinkId(id)));
+    }
+
     async useOutput(id, label)
     {
         try {
-            await this.audioTarget.setSinkId(id);
+            await this.setSink(id);
         } catch {
             this.outputNoteTarget.textContent = "Cette sortie n'est plus disponible.";
 
@@ -171,7 +177,7 @@ export default class extends Controller
         }
 
         try {
-            await this.audioTarget.setSinkId(saved.id);
+            await this.setSink(saved.id);
             this.current = saved;
         } catch {
             await this.restoreByName(saved);
@@ -190,7 +196,7 @@ export default class extends Controller
         }
 
         try {
-            await this.audioTarget.setSinkId(same.deviceId);
+            await this.setSink(same.deviceId);
             this.current = { id: same.deviceId, label: same.label };
             this.save(this.current);
         } catch {

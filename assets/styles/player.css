@@ -1074,6 +1074,10 @@
     gap: 8px;
 }
 
+.audio-crossfade {
+    grid-template-columns: repeat(4, 1fr);
+}
+
 .audio-sleep .btn-secondary {
     justify-content: center;
     padding: 8px 4px;
