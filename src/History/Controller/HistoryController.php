@@ -5,12 +5,14 @@ namespace App\History\Controller;
 use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\History\Repository\ListenRepository;
+use App\Library\Repository\ArtistRepository;
 use App\Library\Repository\FavoriteTrackRepository;
 use App\Playback\Service\ListQueue;
 use App\Shared\Pagination\ListPage;
 use App\Shared\Stats\LocalCalendar;
 use App\Shared\Stats\RadarChart;
 use Doctrine\ORM\Tools\Pagination\Window;
+use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +22,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 // « Mes écoutes »: the account's listening figures, then its whole history.
 final class HistoryController extends AbstractController
 {
+    #[WithPassingTracks]
     #[Route('/history', name: 'app_history', methods: ['GET'])]
-    public function index(Request $request, #[CurrentUser] User $user, ListenRepository $listenRepository, FavoriteTrackRepository $favoriteTrackRepository, ListQueue $listQueue): Response
+    public function index(Request $request, #[CurrentUser] User $user, ListenRepository $listenRepository, FavoriteTrackRepository $favoriteTrackRepository, ArtistRepository $artistRepository, ListQueue $listQueue): Response
     {
         // Playing a track: the whole history as a queue (JSON for the player), one track per listen.
         $queue = $listQueue->response($request, fn (Window $window) => array_map(
@@ -62,7 +65,9 @@ final class HistoryController extends AbstractController
             'week' => $week,
             'moments' => $calendar->moments($listenRepository->countPerHour(null, $user)),
             'topTracks' => $listenRepository->topTracks(5, $user),
-            'topArtists' => $listenRepository->topArtists(5, $user),
+            'topArtists' => $topArtists = $listenRepository->topArtists(5, $user),
+            // Those of a discovery have no page.
+            'artistsWithPage' => $artistRepository->idsInLibrary(array_column($topArtists, 0)),
             // Up to 8 genres: past that, the web is a hedgehog.
             'genres' => $genres = $listenRepository->topGenres(8, $user),
             'genreRadar' => RadarChart::build($genres),

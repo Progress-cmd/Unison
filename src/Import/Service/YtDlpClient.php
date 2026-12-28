@@ -86,14 +86,15 @@ class YtDlpClient
         return $process->isSuccessful() ? trim($process->getOutput()) : null;
     }
 
-    public function fetchMetadata(string $url): array
+    // $patient: waits when YouTube limits the downloads; otherwise fails at once.
+    public function fetchMetadata(string $url, bool $patient = true): array
     {
         $output = $this->run([
             '--dump-json',
             '--skip-download',
             '--no-playlist',
             $url
-        ]);
+        ], $patient);
 
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
@@ -110,7 +111,7 @@ class YtDlpClient
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public function downloadAudio(string $url): string
+    public function downloadAudio(string $url, bool $patient = true): string
     {
         $fileName = $this->run([
             '-f', 'ba[ext=m4a][audio_channels<=2]/ba[ext=m4a]/ba/b',
@@ -123,12 +124,12 @@ class YtDlpClient
             '-o', '%(id)s.%(ext)s',
             '--print', 'after_move:filepath',
             $url
-        ]);
+        ], $patient);
 
         return basename($fileName);
     }
 
-    private function run(array $arguments, int $timeout = 600): string
+    private function run(array $arguments, bool $patient = true, int $timeout = 600): string
     {
         // --sleep-requests: a second between the requests of one extraction (yt-dlp's advice).
         $commonArguments = ['yt-dlp', '--js-runtimes', 'quickjs', '--sleep-requests', '1'];
@@ -147,7 +148,7 @@ class YtDlpClient
             } catch (\RuntimeException $e) {
                 $failure = $this->failure($process->getErrorOutput(), $e);
 
-                if (!$failure instanceof YouTubeRateLimitedException || $pause > self::RATE_LIMIT_PAUSES) {
+                if (!$patient || !$failure instanceof YouTubeRateLimitedException || $pause > self::RATE_LIMIT_PAUSES) {
                     throw $failure;
                 }
 

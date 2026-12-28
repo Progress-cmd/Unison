@@ -75,7 +75,7 @@
                 <h2 class="chart-title" id="top-artists">Tes artistes les plus écoutés</h2>
                 {{ charts.ranking(topArtists|map(row => {
                     name: row[0].name,
-                    url: path('app_artists_show', {id: row[0].id}),
+                    url: row[0].id in artistsWithPage ? path('app_artists_show', {id: row[0].id}) : null,
                     value: row.listens,
                 }), 'Aucune écoute pour l\'instant.') }}
             </section>
