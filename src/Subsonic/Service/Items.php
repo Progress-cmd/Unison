@@ -6,6 +6,7 @@ use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\Track;
 use App\Playlist\Entity\Playlist;
+use App\Playlist\Entity\SmartPlaylist;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 // Tracks, albums, artists and playlists as the API describes them. Their ids say what they are
@@ -153,6 +154,23 @@ final class Items
             'created' => $this->date($playlist->getCreatedAt()),
             'changed' => $this->date($playlist->getUpdatedAt() ?? $playlist->getCreatedAt()),
             'coverArt' => 'pl-'.$playlist->getId(),
+        ]);
+    }
+
+    /** @param array{tracks: int, seconds: int} $figures */
+    public function smartPlaylist(SmartPlaylist $playlist, array $figures): array
+    {
+        return $this->known([
+            'id' => 'sp-'.$playlist->getId(),
+            'name' => $playlist->getName(),
+            'owner' => $playlist->getOwner()->getUsername(),
+            'public' => false,
+            'songCount' => $figures['tracks'],
+            'duration' => $figures['seconds'],
+            'created' => $this->date($playlist->getCreatedAt()),
+            // Its tracks may have changed since the last time: the app asks for them again.
+            'changed' => $this->date(new \DateTimeImmutable()),
+            'coverArt' => 'sp-'.$playlist->getId(),
         ]);
     }
 
