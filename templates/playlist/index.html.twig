@@ -11,6 +11,33 @@
     {{ form_row(form.name) }}
     <button type="submit" class="btn">Créer</button>
 {{ form_end(form) }}
+{# Filled by their rules, for this account only (SmartTracks). #}
+<div class="smart-heading">
+    <h2>Intelligentes</h2>
+    <a class="btn btn-secondary btn-small" href="{{ path('app_smart_playlist_new') }}">Nouvelle</a>
+</div>
+{% if smartPlaylists is not empty %}
+    <p class="mixes-subtitle">Elles se remplissent selon tes règles. Personne d'autre ne les voit.</p>
+    <ul class="mix-row">
+        {% for smart in smartPlaylists %}
+            <li>
+                <a class="mix-card" href="{{ path('app_smart_playlist', {id: smart.playlist.id}) }}">
+                    {% include 'playlist/_mix_cover.html.twig' with {subject: smart.playlist, covers: smart.covers, badge: false} %}
+                    <span class="mix-name">{{ smart.playlist.name }}</span>
+                    <span class="mix-count">{{ smart.tracks ?: 'Aucun' }} titre{{ smart.tracks > 1 ? 's' }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="mixes-subtitle">Des playlists qui se remplissent selon tes règles. Pour commencer :</p>
+    <nav class="smart-presets" aria-label="Modèles">
+        {% for preset in smartPresets %}
+            <a class="smart-chip" href="{{ path('app_smart_playlist_new', {preset: preset.value}) }}">{{ preset.label }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}
+
 {# Made by Unison from the library: every track of an artist or of a genre, kept apart from the
    playlists below. #}
 {% if artistMixes is not empty or genreMixes is not empty %}

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Playlist intelligente{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{% block body %}
+{% set back = playlist.id ? path('app_smart_playlist', {id: playlist.id}) : path('app_playlists') %}
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'playlists'} %}
+<a class="back-link" href="{{ back }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    {{ playlist.id ? 'Retour' : 'Playlists' }}
+</a>
+<h2>{{ playlist.id ? 'Modifier les règles' : 'Nouvelle playlist intelligente' }}</h2>
+<p class="mixes-subtitle">Elle se remplit toute seule avec les titres qui suivent toutes tes règles. Personne d'autre ne la voit.</p>
+
+{# To start from: a click fills the form. #}
+{% if not playlist.id %}
+    <nav class="smart-presets" aria-label="Modèles">
+        {% for choice in presets %}
+            <a class="smart-chip" href="{{ path('app_smart_playlist_new', {preset: choice.value}) }}" data-turbo-action="replace"{% if choice == preset %} aria-current="true"{% endif %}>{{ choice.label }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}
+
+{{ form_start(form, {attr: {class: 'form smart-form'}}) }}
+    {{ form_row(form.name) }}
+    <div class="smart-rules">
+        {{ form_row(form.favorite) }}
+        {{ form_row(form.added) }}
+        {{ form_row(form.minListens) }}
+        {{ form_row(form.unheardDays) }}
+        {{ form_row(form.length) }}
+    </div>
+
+    {% if form.genres|length %}
+        <fieldset class="smart-genres">
+            <legend>Genres <span>(aucun coché : tous)</span></legend>
+            {{ form_errors(form.genres) }}
+            <div>
+                {% for genre in form.genres %}
+                    <label class="smart-chip">
+                        {{ form_widget(genre) }}
+                        {{ genre.vars.label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endif %}
+
+    <div class="smart-rules">
+        {{ form_row(form.sort) }}
+        {{ form_row(form.size) }}
+    </div>
+    <button type="submit" class="btn">{{ playlist.id ? 'Enregistrer' : 'Créer' }}</button>
+{{ form_end(form) }}
+{% endblock %}

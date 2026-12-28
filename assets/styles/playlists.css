@@ -87,6 +87,18 @@
     gap: 8px;
 }
 
+/* « Lecture aléatoire »: its icon level with its text. */
+.playlist-actions > button.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.playlist-actions > button.btn svg {
+    width: 20px;
+    height: 20px;
+}
+
 .playlist-actions form {
     margin: 0;
 }
@@ -567,4 +579,102 @@
 .btn-small {
     padding: 4px 12px;
     font-size: 13px;
+}
+
+/* --- Smart playlists: filled by their rules (templates/playlist/smart*.html.twig) --- */
+
+.smart-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.smart-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+/* A rounded choice: a link (ready-made rules) or a checkbox (genres). */
+.smart-chip,
+.form .smart-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text);
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.smart-chip:hover {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+}
+
+.smart-chip[aria-current="true"],
+.form .smart-chip:has(input:checked) {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: white;
+}
+
+/* Not drawn, still there for the keyboard and the screen readers. */
+.form .smart-chip input[type="checkbox"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+}
+
+.smart-chip:has(input:focus-visible),
+.smart-chip:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.smart-form {
+    max-width: 640px;
+}
+
+.smart-form > .btn {
+    align-self: flex-start;
+}
+
+.smart-rules {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+}
+
+.smart-genres {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.smart-genres legend {
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.smart-genres > div {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.smart-description {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
 }

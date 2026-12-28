@@ -10,6 +10,8 @@ use App\Playlist\Entity\PlaylistTrack;
 use App\Playlist\Mix\Mixes;
 use App\Playlist\Form\PlaylistType;
 use App\Playlist\Repository\PlaylistRepository;
+use App\Playlist\Smart\Preset;
+use App\Playlist\Smart\SmartTracks;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class PlaylistController extends AbstractController
 {
     #[Route('/playlists', name: 'app_playlists')]
-    public function index(Request $request, EntityManagerInterface $em, PlaylistRepository $playlistRepository, Mixes $mixes, #[CurrentUser] User $user): Response
+    public function index(Request $request, EntityManagerInterface $em, PlaylistRepository $playlistRepository, Mixes $mixes, SmartTracks $smartTracks, #[CurrentUser] User $user): Response
     {
         $playlist = new Playlist($user);
         $form = $this->createForm(PlaylistType::class, $playlist);
@@ -37,6 +39,8 @@ final class PlaylistController extends AbstractController
         return $this->render('playlist/index.html.twig', [
             'form' => $form,
             'playlists' => $playlistRepository->findBy([], ['updatedAt' => 'DESC']),
+            'smartPlaylists' => $smartTracks->cards($user),
+            'smartPresets' => Preset::cases(),
             // The « 100 % » of the artists and genres the account listens to most (not saved, not shared).
             'artistMixes' => $mixes->forUser($user, Mixes::ARTIST, 12),
             'genreMixes' => $mixes->forUser($user, Mixes::GENRE, 12),

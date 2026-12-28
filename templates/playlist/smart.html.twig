@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - {{ playlist.name }}{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{% block body %}
+{% set hours = list.seconds // 3600 %}
+{% set minutes = (list.seconds % 3600) // 60 %}
+{% set count = list.ids|length %}
+
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'playlists'} %}
+<a class="back-link" href="{{ path('app_playlists') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Playlists
+</a>
+<div class="detail-header">
+    <div class="playlist-cover">
+        {{ ux_icon('material-symbols:auto-awesome-outline') }}
+    </div>
+    <div class="detail-info">
+        <h2>{{ playlist.name }}</h2>
+        <div class="playlist-summary">
+            {{ count ?: 'Aucun' }} titre{{ count > 1 ? 's' }}{% if list.matching > count %} sur {{ list.matching }}{% endif %}
+            {% if count %}· {% if hours > 0 %}{{ hours }} h {% endif %}{{ minutes }} min{% endif %}
+        </div>
+        <p class="smart-description">{% set rules = playlist.describe|join(' · ') %}{{ rules|first|upper ~ rules|slice(1) }}. Ordre : {{ playlist.sort.label }}.</p>
+
+        <div class="playlist-actions" data-controller="discover">
+            {% if count %}
+                <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_smart_playlist_play', {id: playlist.id}) }}">
+                    {{ ux_icon('material-symbols:shuffle') }}
+                    Lecture aléatoire
+                </button>
+            {% endif %}
+            <a class="btn btn-secondary" href="{{ path('app_smart_playlist_edit', {id: playlist.id}) }}">
+                {{ ux_icon('material-symbols:tune') }}
+                Règles
+            </a>
+            <form method="post" action="{{ path('app_smart_playlist_delete', {id: playlist.id}) }}" data-turbo-confirm="Supprimer cette playlist ? Les titres restent dans la bibliothèque.">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('playlist_delete') }}">
+                <button class="btn btn-danger" type="submit">
+                    {{ ux_icon('material-symbols:delete') }}
+                    Supprimer
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if count %}
+    {% include 'library/_track_list.html.twig' %}
+{% else %}
+    <p class="mixes-subtitle">Aucun titre ne suit ces règles pour l'instant. Ils arriveront ici tout seuls, ou tu peux élargir les règles.</p>
+{% endif %}
+{% endblock %}
