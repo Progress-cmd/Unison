@@ -181,8 +181,11 @@
         class="icon-btn player-settings"
         aria-label="Paramètres audio"
         aria-haspopup="dialog"
+        data-player-target="settings"
         data-action="audio-settings#open"
     >
+        {# Sleep timer: the time left. #}
+        <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
         {{ ux_icon('material-symbols:tune') }}
     </button>
 
@@ -284,6 +287,19 @@
                 <p class="audio-setting-note">Les titres trop forts sont baissés, pour ne plus toucher au volume entre deux.</p>
             </div>
             <p class="audio-setting-note audio-setting-volume-fixed">Sur cet appareil, le volume se règle avec ses boutons.</p>
+        </section>
+
+        <section class="audio-setting">
+            <p class="audio-setting-label" id="sleep-title">
+                Minuteur de veille
+                <output data-player-target="sleepValue">Désactivé</output>
+            </p>
+            <div class="audio-sleep" role="group" aria-labelledby="sleep-title">
+                {% for minutes, label in {15: '15 min', 30: '30 min', 45: '45 min', 60: '1 h', 90: '1 h 30', track: 'Fin du titre'} %}
+                    <button type="button" class="btn btn-secondary" aria-pressed="false" data-player-target="sleepChoice" data-action="player#setSleep" data-player-sleep-param="{{ minutes }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <button type="button" class="audio-output-reset audio-sleep-cancel" data-player-target="sleepCancel" data-action="player#cancelSleep" hidden>Arrêter le minuteur</button>
         </section>
 
         <section class="audio-setting">

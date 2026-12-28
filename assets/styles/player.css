@@ -991,6 +991,18 @@
     height: 24px;
 }
 
+/* The time left, beside the icon. */
+.player-settings {
+    align-items: center;
+    gap: 6px;
+}
+
+.player-sleep {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 /* The window: a light dialog over the black player. */
 .audio-settings {
     text-align: left;
@@ -1044,6 +1056,27 @@
     height: 18px;
     margin: 0;
     accent-color: var(--color-accent);
+}
+
+/* Sleep timer: the choices, three by row. */
+.audio-sleep {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.audio-sleep .btn-secondary {
+    justify-content: center;
+    padding: 8px 4px;
+}
+
+.audio-sleep .btn-secondary[aria-pressed="true"] {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+}
+
+.audio-sleep-cancel {
+    margin-top: 12px;
 }
 
 .audio-output-name {

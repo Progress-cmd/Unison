@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import QueueDrag from '../player/queue_drag.js';
+import SleepTimer from '../player/sleep_timer.js';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
 import Volume from '../player/volume.js';
@@ -37,6 +38,11 @@ export default class extends Controller
         'saveForm',
         'saveNote',
         'saveError',
+        'settings',
+        'sleepBadge',
+        'sleepValue',
+        'sleepChoice',
+        'sleepCancel',
         'toast',
         'toastText',
         'toastAction',
@@ -69,6 +75,7 @@ export default class extends Controller
     sourceQueue = [];
     cache = new TrackCache();
     lastPrepare = 0;
+    sleep = new SleepTimer();
     // When the <audio> fails (network lost): where it was, and how many reloads in a row.
     errorPosition = null;
     failures = 0;
@@ -170,6 +177,87 @@ export default class extends Controller
     setLeveling(event)
     {
         this.volume.setLeveling(event.target.checked);
+    }
+
+    // --- Sleep timer, in « Paramètres audio » ---
+
+    // A number of minutes, or « track »: at the end of the one playing.
+    setSleep(event)
+    {
+        const { sleep } = event.params;
+
+        if (sleep === 'track') {
+            this.sleep.startTrackEnd();
+        } else {
+            this.sleep.start(sleep);
+        }
+
+        this.sleepChanged();
+    }
+
+    cancelSleep()
+    {
+        this.sleep.cancel();
+        this.sleepChanged();
+    }
+
+    sleepChanged()
+    {
+        this.volume.setFade(1);
+        this.renderSleep();
+
+        // Keeps the time left up to date, and ends a timer that ran out with the music paused.
+        clearInterval(this.sleepInterval);
+
+        if (this.sleep.active) {
+            this.sleepInterval = setInterval(() => this.checkSleep(), 1000);
+        }
+    }
+
+    checkSleep()
+    {
+        // Paused, or between two tracks (a moment, that's why it waits): nothing to stop.
+        if (this.audioTarget.paused) {
+            if (this.sleep.isLate) {
+                this.cancelSleep();
+            } else {
+                this.renderSleep();
+            }
+
+            return;
+        }
+
+        if (!this.sleep.isDue) {
+            this.volume.setFade(this.sleep.fade);
+            this.renderSleep();
+
+            return;
+        }
+
+        this.audioTarget.pause();
+        this.sleep.cancel();
+        // The volume comes back once the last of the sound is out.
+        setTimeout(() => this.sleepChanged(), 500);
+    }
+
+    renderSleep()
+    {
+        const { label } = this.sleep;
+
+        // Called every second: the page is only touched when something changes.
+        if (label === this.renderedSleep) {
+            return;
+        }
+
+        this.renderedSleep = label;
+        this.sleepBadgeTarget.textContent = this.sleep.atTrackEnd ? 'fin' : label;
+        this.sleepBadgeTarget.hidden = !label;
+        this.settingsTarget.setAttribute('aria-label', label ? `Paramètres audio, minuteur de veille : ${label}` : 'Paramètres audio');
+        this.sleepValueTarget.textContent = label ? (this.sleep.atTrackEnd ? 'À la fin du titre' : `Dans ${label}`) : 'Désactivé';
+        this.sleepCancelTarget.hidden = !label;
+        this.sleepChoiceTargets.forEach(button => {
+            button.setAttribute('aria-pressed', this.sleep.atTrackEnd && button.dataset.playerSleepParam === 'track');
+        });
     }
 
     renderVolume()
@@ -564,6 +652,11 @@ export default class extends Controller
 
     showPlaying()
     {
+        // Started again long after the time to stop: that timer was for last night.
+        if (this.sleep.isLate) {
+            this.cancelSleep();
+        }
+
         this.element.classList.add('is-playing');
         this.toggleTarget.setAttribute('aria-label', 'Pause');
 
@@ -618,6 +711,10 @@ export default class extends Controller
             this.saveState();
         }
 
+        if (this.sleep.active) {
+            this.checkSleep();
+        }
+
         const gap = this.audioTarget.currentTime - this.lastTime;
 
         if (gap > 0 && gap < 2) {
@@ -647,6 +744,16 @@ export default class extends Controller
 
     trackEnded()
     {
+        // Sleep timer: the next track is ready, for tomorrow. A track on repeat stays.
+        if (this.sleep.atTrackEnd) {
+            const next = this.queue.indexOf(this.upcomingTrack());
+
+            this.cancelSleep();
+            this.waitAt(this.repeat === 'one' ? this.index : Math.max(0, next));
+
+            return;
+        }
+
         if (this.repeat === 'one') {
             this.setRepeat('off');
 
@@ -661,14 +768,15 @@ export default class extends Controller
         if (this.upcomingTrack()) {
             this.next();
         } else {
-            this.rewindQueue();
+            // Over, and it doesn't repeat: back to the first track.
+            this.waitAt(0);
         }
     }
 
-    // The queue is over and doesn't repeat: back to its first track, ready but paused.
-    rewindQueue()
+    // The music stops with this track ready, paused.
+    waitAt(index)
     {
-        this.index = 0;
+        this.index = index;
         this.loadCurrent(false);
 
         // showPaused() leaves the notification on "playing" when a track ends: here nothing follows.

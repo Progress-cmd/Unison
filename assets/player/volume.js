@@ -22,6 +22,8 @@ export default class Volume
     leveling = true;
     // How loud the current track is; null when it isn't measured (yet): played as it is.
     loudness = null;
+    // The end of the sleep timer (sleep_timer.js): 1, untouched; 0, silent.
+    fade = 1;
 
     constructor(audio)
     {
@@ -51,7 +53,7 @@ export default class Volume
 
     apply()
     {
-        this.audio.volume = this.level ** 3 * this.gain();
+        this.audio.volume = this.level ** 3 * this.gain() * this.fade;
     }
 
     // What the current track is turned down by: 1, nothing; 0.5, 6 dB.
@@ -62,6 +64,14 @@ export default class Volume
         }
 
         return Math.min(1, 10 ** ((TARGET - this.loudness) / 20));
+    }
+
+    setFade(fade)
+    {
+        if (fade !== this.fade) {
+            this.fade = fade;
+            this.apply();
+        }
     }
 
     setTrack(track)
