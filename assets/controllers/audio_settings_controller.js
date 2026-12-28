@@ -3,8 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 const OUTPUT_KEY = 'unison.audioOutput';
 const DEFAULT_NAME = 'Sortie par défaut du système';
 
-// « Paramètres audio » (templates/playback/_player.html.twig): the volume in percent, and the
-// audio output (speakers, headphones…) on the computers whose browser lets a page choose it.
+// « Paramètres audio » (templates/playback/_player.html.twig): the audio output (speakers,
+// headphones…) on the computers whose browser lets a page choose it. The volume, in the same
+// window, belongs to player_controller.
 // On the same element as player_controller: the player stays from page to page (Turbo), so
 // does the output chosen; it's also remembered for the next visit.
 export default class extends Controller
@@ -12,10 +13,6 @@ export default class extends Controller
     static targets = [
         'audio',
         'dialog',
-        'volumeField',
-        'volume',
-        'volumeValue',
-        'volumeNote',
         'outputName',
         'list',
         'pick',
@@ -34,43 +31,8 @@ export default class extends Controller
 
     open()
     {
-        this.renderVolume();
         this.renderOutput();
         this.dialogTarget.showModal();
-    }
-
-    // --- Volume ---
-
-    setVolume(event)
-    {
-        this.audioTarget.volume = event.target.value;
-    }
-
-    // The volume changed (here, the slider of the bar, or restored at the start).
-    volumeChanged()
-    {
-        if (this.dialogTarget.open) {
-            this.renderVolume();
-        }
-    }
-
-    renderVolume()
-    {
-        const fixed = this.volumeIsFixed();
-
-        this.volumeFieldTarget.hidden = fixed;
-        this.volumeNoteTarget.hidden = !fixed;
-        this.volumeTarget.value = this.audioTarget.volume;
-        this.volumeValueTarget.textContent = `${Math.round(this.audioTarget.volume * 100)} %`;
-    }
-
-    // iPhone and iPad: a page can't change the volume (only the device's buttons do).
-    volumeIsFixed()
-    {
-        const probe = document.createElement('audio');
-        probe.volume = 0.5;
-
-        return probe.volume !== 0.5;
     }
 
     // --- Output ---

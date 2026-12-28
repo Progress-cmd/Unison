@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
+import Volume from '../player/volume.js';
 import { reportError } from '../error_reporter.js';
 import { doubleSubmitToken } from '../csrf_token.js';
 
@@ -33,6 +34,7 @@ export default class extends Controller
         'toast',
         'options',
         'volume',
+        'volumeValue',
     ];
 
     static values = {
@@ -62,7 +64,11 @@ export default class extends Controller
 
     initialize()
     {
-        this.restoreVolume();
+        this.volume = new Volume(this.audioTarget);
+        this.volume.restore();
+        this.renderVolume();
+        this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
+
         this.sound = new SoundAnalyser(this.audioTarget, 120);
         this.restoreState();
 
@@ -136,21 +142,17 @@ export default class extends Controller
         this.audioTarget.currentTime = this.progressTarget.value;
     }
 
+    // From the slider of the bar, of the detailed player or of « Paramètres audio ».
     setVolume(event)
     {
-        this.audioTarget.volume = event.target.value;
+        this.volume.setLevel(Number(event.target.value));
+        this.renderVolume();
     }
 
-    // From the bar or from « Paramètres audio »: both sliders show it, and it's kept for next time.
-    volumeChanged()
+    renderVolume()
     {
-        this.volumeTarget.value = this.audioTarget.volume;
-
-        try {
-            localStorage.setItem('unison.volume', String(this.audioTarget.volume));
-        } catch {
-            // Storage blocked: the volume lasts for this visit only.
-        }
+        this.volumeTargets.forEach(slider => { slider.value = this.volume.level; });
+        this.volumeValueTarget.textContent = `${Math.round(this.volume.level * 100)} %`;
     }
 
     toggleExpanded()
@@ -1244,20 +1246,5 @@ export default class extends Controller
 
         this.notify(`${hours} heures d'écoute !`);
         window.dispatchEvent(new CustomEvent('unison:milestone', { detail: { hours } }));
-    }
-
-    restoreVolume()
-    {
-        let saved = null;
-
-        try {
-            saved = parseFloat(localStorage.getItem('unison.volume'));
-        } catch {
-            return;
-        }
-
-        if (saved >= 0 && saved <= 1) {
-            this.audioTarget.volume = saved;
-        }
     }
 }
