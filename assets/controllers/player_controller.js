@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import QueueDrag from '../player/queue_drag.js';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
 import Volume from '../player/volume.js';
@@ -31,7 +32,14 @@ export default class extends Controller
         'tip',
         'tipBrowser',
         'queueToggle',
+        'queueActions',
+        'saveDialog',
+        'saveForm',
+        'saveNote',
+        'saveError',
         'toast',
+        'toastText',
+        'toastAction',
         'options',
         'volume',
         'volumeValue',
@@ -46,6 +54,8 @@ export default class extends Controller
         favoriteUrl: String,
         listenUrl: String,
         listenToken: String,
+        playlistUrl: String,
+        playlistToken: String,
     };
 
     queue = [];
@@ -71,6 +81,12 @@ export default class extends Controller
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
 
         this.sound = new SoundAnalyser(this.audioTarget, 120);
+        this.drag = new QueueDrag(
+            this.queuePanelTarget,
+            this.queueListTarget,
+            () => this.queueViewTop(),
+            (from, to) => this.moveTrack(from, to),
+        );
         this.restoreState();
 
         if ('mediaSession' in navigator) {
@@ -200,11 +216,11 @@ export default class extends Controller
             return;
         }
 
-        // The sliders follow the finger sideways; a scrolled queue scrolls back up first; a window
+        // The sliders and the handles of the queue follow the finger; a scrolled queue scrolls back up first; a window
         // over the player (audio settings…) isn't the player.
         const queue = event.target.closest('.player-queue-panel');
 
-        if (event.target.closest('input[type="range"], dialog') || (queue && queue.scrollTop > 0)) {
+        if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (queue && queue.scrollTop > 0)) {
             return;
         }
 
@@ -370,6 +386,13 @@ export default class extends Controller
         this.queue = this.shuffle
             ? insert(this.queue, afterCurrent ? this.index + 1 : this.queue.length)
             : this.sourceQueue;
+
+        this.queueEdited(current);
+    }
+
+    // The queue was changed around the track playing, which goes on.
+    queueEdited(current)
+    {
         this.index = this.queue.indexOf(current);
 
         this.renderQueue(false);
@@ -395,24 +418,141 @@ export default class extends Controller
 
         this.sourceQueue = without(this.sourceQueue);
         this.queue = this.shuffle ? without(this.queue) : this.sourceQueue;
-        this.index = this.queue.indexOf(current);
 
-        this.renderQueue(false);
+        this.queueEdited(current);
+    }
 
-        this.cache.keep(this.aheadUrls());
-        this.lastPrepare = Date.now() - 10000;
+    // The handle of a row: dragged with the mouse or a finger…
+    grabTrack(event)
+    {
+        this.drag.start(event);
+    }
 
-        this.saveState();
+    // … or moved with the arrows of the keyboard. The focus follows the track.
+    nudgeTrack(event)
+    {
+        const to = event.params.index + (event.key === 'ArrowUp' ? -1 : 1);
+
+        event.preventDefault();
+
+        if (to < 0 || to >= this.queue.length) {
+            return;
+        }
+
+        this.moveTrack(event.params.index, to);
+        this.queueListTarget.children[to].querySelector('.player-queue-move').focus();
+    }
+
+    // Shuffled, only the order played changes: turning shuffle off finds the list as it was.
+    moveTrack(from, to)
+    {
+        if (from === to) {
+            return;
+        }
+
+        const current = this.queue[this.index];
+        const queue = [...this.queue];
+
+        queue.splice(to, 0, ...queue.splice(from, 1));
+
+        this.queue = queue;
+
+        if (!this.shuffle) {
+            this.sourceQueue = queue;
+        }
+
+        this.queueEdited(current);
+    }
+
+    // Everything after the current track goes. One click for a long list: it can be undone.
+    clearNext()
+    {
+        const { queue, sourceQueue } = this;
+        const current = queue[this.index];
+        const removed = new Set(queue.slice(this.index + 1));
+
+        this.queue = queue.slice(0, this.index + 1);
+        this.sourceQueue = this.shuffle ? sourceQueue.filter(track => !removed.has(track)) : this.queue;
+        this.queueEdited(current);
+
+        this.notify(removed.size > 1 ? `${removed.size} titres retirés de la file d'attente.` : 'Un titre retiré de la file d\'attente.', 'Annuler', () => {
+            const playing = this.queue[this.index];
+
+            // Another list was started meanwhile: that one stays.
+            if (!queue.includes(playing)) {
+                return;
+            }
+
+            // Shuffle switched meanwhile: the list is put back in the order that goes with it.
+            this.sourceQueue = sourceQueue;
+            this.queue = this.shuffle ? queue : sourceQueue;
+            this.queueEdited(playing);
+        });
+    }
+
+    // --- The queue saved as a playlist ---
+
+    openSaveQueue()
+    {
+        const count = new Set(this.queue.map(track => track.id)).size;
+
+        this.saveNoteTarget.textContent = `Ses ${count} titres, dans l'ordre de la file.`;
+        this.saveErrorTarget.hidden = true;
+        this.saveFormTarget.reset();
+        this.saveDialogTarget.showModal();
+    }
+
+    async saveQueue(event)
+    {
+        event.preventDefault();
+
+        const button = event.submitter;
+        const name = new FormData(event.target).get('name').trim();
+
+        button.disabled = true;
+
+        const response = await fetch(this.playlistUrlValue, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name,
+                tracks: this.queue.map(track => track.id),
+                _token: doubleSubmitToken(this.playlistTokenValue),
+            }),
+        }).catch(() => null);
+        const data = await response?.json().catch(() => null);
+
+        button.disabled = false;
+
+        if (!response?.ok || !data?.url) {
+            this.saveErrorTarget.textContent = data?.error ?? 'La playlist n\'a pas pu être créée. Réessaie dans un instant.';
+            this.saveErrorTarget.hidden = false;
+
+            return;
+        }
+
+        this.saveDialogTarget.close();
+        this.notify(`Playlist « ${name} » créée.`, 'Voir', () => window.Turbo.visit(data.url));
     }
 
     // A short message above the player, for actions that change nothing visible on the page.
-    notify(message)
+    // With an action (« Annuler »…), it stays a little longer.
+    notify(message, action = null, run = null)
     {
-        this.toastTarget.textContent = message;
+        this.toastTextTarget.textContent = message;
+        this.toastActionTarget.textContent = action;
+        this.toastActionTarget.hidden = !action;
+        this.toastRun = run;
         this.toastTarget.hidden = false;
 
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, 3000);
+        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, action ? 7000 : 3000);
+    }
+
+    runToast()
+    {
+        this.toastTarget.hidden = true;
+        this.toastRun?.();
     }
 
     wakeSound()
@@ -849,6 +989,11 @@ export default class extends Controller
     // follow: keeps the current track in view, unless the user is looking elsewhere in the list.
     renderQueue(follow = true)
     {
+        // The next track starts while a row is held: the row goes back, the list is about to change.
+        if (this.drag.active) {
+            this.drag.cancel();
+        }
+
         const changed = this.renderedQueue !== this.queue;
         const wasInView = this.isCurrentInView();
         const scroll = this.queuePanelTarget.scrollTop;
@@ -860,6 +1005,11 @@ export default class extends Controller
             this.queueListTarget.replaceChildren(...tracks.map((track, index) => this.createQueueRow(track, index)));
             this.queuePanelTarget.scrollTop = scroll;
             this.renderedQueue = this.queue;
+
+            // Phone: the list gone, the cover takes its place back.
+            if (!tracks.length) {
+                this.setQueueOpen(false);
+            }
         }
 
         Array.from(this.queueListTarget.children).forEach((row, index) => {
@@ -868,6 +1018,8 @@ export default class extends Controller
             row.querySelector('.player-queue-row').setAttribute('aria-current', index === this.index);
         });
 
+        // Nothing after the current track: nothing to clear.
+        this.queueActionsTarget.classList.toggle('is-last', this.index >= this.queue.length - 1);
         this.queuePositionTarget.textContent = `${this.index + 1} / ${this.queue.length}`;
 
         if (follow && (changed || wasInView)) {
@@ -884,6 +1036,7 @@ export default class extends Controller
         row.querySelector('.track-title').textContent = track.title;
         row.querySelector('.track-artists').textContent = track.artists;
         row.querySelectorAll('button').forEach(button => { button.dataset.playerIndexParam = index; });
+        row.querySelector('.player-queue-move').setAttribute('aria-label', `Déplacer « ${track.title} », position ${index + 1} sur ${this.queue.length}`);
         row.querySelector('.player-queue-remove').setAttribute('aria-label', `Retirer « ${track.title} » de la file d'attente`);
 
         return row.firstElementChild;

@@ -16,3 +16,4 @@ framework:
             - favorite_toggle
             - listen_record
             - playback_state
+            - playlist_from_queue

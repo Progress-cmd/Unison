@@ -12,7 +12,7 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 
 **Écouter**
 - Une bibliothèque commune : titres, albums, artistes, et pour chacun ses playlists et ses favoris.
-- Un lecteur complet : file d'attente (« Écouter juste après », « Ajouter à la file »), aléatoire, répétition, et reprise là où on s'était arrêté, d'un appareil à l'autre.
+- Un lecteur complet : file d'attente (« Écouter juste après », « Ajouter à la file », titres à déplacer, à enregistrer en playlist), aléatoire, répétition, et reprise là où on s'était arrêté, d'un appareil à l'autre.
 - Les commandes du système (écran verrouillé, notification, touches multimédia), des raccourcis clavier, et l'écoute écran éteint sur téléphone.
 - « Paramètres audio » : volume, et choix de la sortie (enceintes, casque) sur ordinateur.
 - Installable comme une application, sur téléphone comme sur ordinateur : son icône, sa fenêtre, sans les barres du navigateur.
