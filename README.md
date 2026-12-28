@@ -28,6 +28,7 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 - Tableau de bord : contenu, imports, écoutes, palmarès, place sur le disque.
 - Erreurs à régler (imports, recherches, pages, erreurs JavaScript des navigateurs), avec « Relancer » et « Réglé ».
 - Contenu : corriger un titre, fusionner des artistes, supprimer un titre ou un album.
+- Doublons : le même titre importé depuis deux vidéos, à fusionner sans perdre écoutes, favoris ni playlists.
 - Comptes : création avec un lien par e-mail pour choisir son mot de passe, rôle admin, désactivation.
 - Annonces affichées une fois à chaque compte, et maintenance des fichiers (audio ou pochettes manquants, fichiers orphelins, cookies YouTube).
 

@@ -4,6 +4,7 @@ namespace App\Admin\Controller;
 
 use App\Admin\Form\ArtistMergeType;
 use App\Admin\Form\TrackEditType;
+use App\Library\Duplicate\Duplicates;
 use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\Track;
@@ -21,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ContentController extends AbstractController
 {
     #[Route('/admin/content', name: 'app_admin_content')]
-    public function index(Request $request, LibrarySearch $librarySearch, TrackRepository $trackRepository, AlbumRepository $albumRepository): Response
+    public function index(Request $request, LibrarySearch $librarySearch, TrackRepository $trackRepository, AlbumRepository $albumRepository, Duplicates $duplicates): Response
     {
         $query = trim($request->query->getString('q'));
 
@@ -40,6 +41,7 @@ final class ContentController extends AbstractController
             'albums' => $albums,
             'tracks' => $tracks,
             'artists' => $artists,
+            'nbDuplicates' => '' === $query ? count($duplicates->groups()) : 0,
         ]);
     }
 

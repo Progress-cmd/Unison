@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Doublons{% endblock %}
+
+{% block section %}admin{% endblock %}
+
+{% block body %}
+<header class="admin-header">
+    <h1>Administration</h1>
+    <p class="admin-subtitle">Les titres importés deux fois, depuis deux vidéos.</p>
+</header>
+{% include 'admin/_tabs.html.twig' with {active: 'content'} %}
+<a class="back-link" href="{{ path('app_admin_content') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Contenu
+</a>
+
+{% if total %}
+    <p class="duplicates-help">
+        Choisis le titre à garder. Il reçoit les écoutes, les favoris et les places dans les playlists
+        de l'autre, pour tous les comptes ; l'autre est supprimé avec son fichier.
+    </p>
+{% endif %}
+
+{% for key, groups in sections|filter(groups => groups) %}
+    <section class="content-group" aria-labelledby="duplicates-{{ key }}">
+        <h2 class="admin-heading" id="duplicates-{{ key }}">
+            {{ key == 'sure' ? 'Presque sûrs' : 'À vérifier' }}
+            <span class="admin-count">{{ groups|length }}</span>
+        </h2>
+        <p class="duplicates-help">
+            {{ key == 'sure'
+                ? 'Même nom, même artiste, même durée.'
+                : 'Peut-être deux versions : écoute-les avant de décider.' }}
+        </p>
+
+        {% for group in groups %}
+            {% set several = group.rows|length > 2 %}
+            <form
+                method="post"
+                action="{{ path('app_admin_duplicates_merge') }}"
+                class="admin-card duplicate"
+                data-controller="track-list"
+                data-action="player:change@window->track-list#highlight"
+            >
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('duplicates') }}">
+
+                {% if group.doubts %}
+                    <p class="duplicate-doubts">{{ group.doubts|map(doubt => doubt.label)|join(', ')|capitalize }}</p>
+                {% endif %}
+
+                <ul class="duplicate-tracks">
+                    {% for row in group.rows %}
+                        {% set track = row.track %}
+                        <li class="duplicate-track" data-track-list-target="track" data-url="{{ row.item.url }}" data-track="{{ row.item|json_encode }}">
+                            <button type="button" class="icon-btn" aria-label="Lire {{ track.title }} ({{ track.duration|duration }})" data-action="track-list#play">
+                                {{ ux_icon('material-symbols:play-arrow') }}
+                            </button>
+
+                            <label class="duplicate-choice">
+                                {% if track.cover %}
+                                    <img class="content-cover" src="{{ track.cover }}" alt="" loading="lazy">
+                                {% else %}
+                                    <span class="content-cover"></span>
+                                {% endif %}
+
+                                <span class="content-info">
+                                    <span class="content-title">{{ track.title }}</span>
+                                    {# As the video was called, when it says more. #}
+                                    {% if track.originalTitle and track.originalTitle != track.title %}
+                                        <span class="content-meta">{{ track.originalTitle }}</span>
+                                    {% endif %}
+                                    <span class="content-meta">
+                                        {{ track.artists|map(a => a.name)|join(', ') }}
+                                        · {{ track.album ? track.album.title : 'sans album' }}
+                                    </span>
+                                    <span class="content-meta">
+                                        {{ track.duration|duration }}
+                                        · {{ row.listens }} écoute{{ row.listens > 1 ? 's' }}
+                                        {% if row.favorites %}· {{ row.favorites }} favori{{ row.favorites > 1 ? 's' }}{% endif %}
+                                    </span>
+                                </span>
+
+                                <span class="duplicate-keep">
+                                    <input type="radio" name="keep" value="{{ track.id }}"{{ track == group.best ? ' checked' }}>
+                                    Garder
+                                </span>
+                            </label>
+
+                            {# Three or more: one of them may be another song. #}
+                            {% if several %}
+                                <label class="duplicate-keep">
+                                    <input type="checkbox" name="tracks[]" value="{{ track.id }}" checked>
+                                    Inclure
+                                </label>
+                            {% else %}
+                                <input type="hidden" name="tracks[]" value="{{ track.id }}">
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="duplicate-actions">
+                    <button type="submit" class="btn" data-turbo-confirm="Fusionner ces titres ? Seul celui à garder restera, le reste sera supprimé avec son fichier.">Fusionner</button>
+                    <button type="submit" class="btn btn-secondary" formaction="{{ path('app_admin_duplicates_dismiss') }}">Ce ne sont pas des doublons</button>
+                </div>
+            </form>
+        {% endfor %}
+    </section>
+{% endfor %}
+
+{% if hidden %}
+    <p class="duplicates-help">Et {{ hidden }} autre{{ hidden > 1 ? 's' }}, à voir une fois ceux-ci traités.</p>
+{% endif %}
+
+{% if not total %}
+    <ul class="content-list">
+        <li class="content-empty">Aucun doublon dans la bibliothèque.</li>
+    </ul>
+{% endif %}
+{% endblock %}
