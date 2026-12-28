@@ -231,10 +231,11 @@
         <h2 id="audio-settings-title">Paramètres audio</h2>
 
         <section class="audio-setting">
-            <div data-audio-settings-target="volumeField">
+            {# One or the other, see .has-fixed-volume in player.css. #}
+            <div class="audio-setting-volume">
                 <label class="audio-setting-label" for="audio-settings-volume">
                     Volume
-                    <output data-audio-settings-target="volumeValue">100 %</output>
+                    <output data-player-target="volumeValue">100 %</output>
                 </label>
                 <input
                     id="audio-settings-volume"
@@ -243,11 +244,16 @@
                     max="1"
                     step="0.01"
                     value="1"
-                    data-audio-settings-target="volume"
-                    data-action="input->audio-settings#setVolume"
+                    data-player-target="volume"
+                    data-action="input->player#setVolume"
                 >
+                <label class="audio-setting-check">
+                    <input type="checkbox" checked data-player-target="leveling" data-action="player#setLeveling">
+                    Égaliser le volume des titres
+                </label>
+                <p class="audio-setting-note">Les titres trop forts sont baissés, pour ne plus toucher au volume entre deux.</p>
             </div>
-            <p class="audio-setting-note" data-audio-settings-target="volumeNote" hidden>Sur cet appareil, le volume se règle avec ses boutons.</p>
+            <p class="audio-setting-note audio-setting-volume-fixed">Sur cet appareil, le volume se règle avec ses boutons.</p>
         </section>
 
         <section class="audio-setting">
@@ -274,8 +280,6 @@
         data-player-target="audio"
         data-audio-settings-target="audio"
         data-action="
-            volumechange->player#volumeChanged
-            volumechange->audio-settings#volumeChanged
             play->player#showPlaying
             pause->player#showPaused
             loadedmetadata->player#updateDuration

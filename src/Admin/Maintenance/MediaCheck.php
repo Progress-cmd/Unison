@@ -36,6 +36,7 @@ final class MediaCheck
      *     orphanBytes: int,
      *     artistsWithoutPicture: list<Artist>,
      *     tracksWithoutGenre: list<Track>,
+     *     tracksWithoutLoudness: list<Track>,
      * }
      */
     public function report(): array
@@ -74,6 +75,8 @@ final class MediaCheck
             )),
             // Never looked for (those iTunes doesn't know aren't counted again).
             'tracksWithoutGenre' => array_values(array_filter($tracks, fn (Track $track) => null === $track->getGenreSearchedAt())),
+            // Without its file, nothing to measure: it's downloaded first (missingAudio).
+            'tracksWithoutLoudness' => array_values(array_filter($tracks, fn (Track $track) => null === $track->getLoudness() && ($music[$track->getFileName()]['size'] ?? 0) > 0)),
         ];
     }
 

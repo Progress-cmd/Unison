@@ -7,6 +7,7 @@
     artists: artists,
     cover: track.cover,
     waveform: track.waveform,
+    loudness: track.loudness,
     playlistsUrl: path('app_track_playlists', {id: track.id}),
     album: track.album ? {title: track.album.title, url: path('app_albums_show', {id: track.album.id})} : null,
     artistLinks: track.artists|map(artist => {name: artist.name, url: path('app_artists_show', {id: artist.id})}),
