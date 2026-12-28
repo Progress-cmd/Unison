@@ -182,6 +182,21 @@ class ListenRepository extends ServiceEntityRepository
     }
 
     // The listens (alias l) of one account and since a date, when given.
+    // Has this track been listened to at that time, give or take a few seconds?
+    public function existsAround(User $user, Track $track, \DateTimeImmutable $at, int $seconds): bool
+    {
+        return (bool) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->andWhere('l.user = :user', 'l.track = :track', 'l.listenedAt BETWEEN :from AND :to')
+            ->setParameter('user', $user)
+            ->setParameter('track', $track)
+            ->setParameter('from', $at->modify("-$seconds seconds"))
+            ->setParameter('to', $at->modify("+$seconds seconds"))
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+    }
+
     private function filtered(QueryBuilder $qb, ?User $user, ?\DateTimeImmutable $since = null): QueryBuilder
     {
         if (null !== $user) {
