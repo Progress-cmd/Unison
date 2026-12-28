@@ -28,6 +28,13 @@
                 <span>Ajouter à la file d'attente</span>
             </button>
         </li>
+        {# This track, then others like it, without end. #}
+        <li>
+            <button type="button" data-action="track-options#startRadio">
+                {{ ux_icon('material-symbols:sensors') }}
+                <span>Lancer la radio</span>
+            </button>
+        </li>
         <li>
             <button type="button" data-track-options-target="playlist" data-action="track-options#close playlist-picker#open">
                 {{ ux_icon('material-symbols:playlist-add') }}

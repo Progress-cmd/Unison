@@ -37,6 +37,10 @@ class PlaybackState
     #[ORM\Column(length: 3)]
     private string $repeatMode = 'off';
 
+    // The track whose radio is playing: more tracks come as it goes. Null for an ordinary queue.
+    #[ORM\Column(nullable: true)]
+    private ?int $radio = null;
+
     #[ORM\Column]
     private ?\DateTimeImmutable $updatedAt = null;
 
@@ -87,12 +91,17 @@ class PlaybackState
         return $this->repeatMode;
     }
 
+    public function getRadio(): ?int
+    {
+        return $this->radio;
+    }
+
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
     }
 
-    public function update(array $queue, array $sourceQueue, int $currentIndex, int $position, bool $shuffle, string $repeatMode): static
+    public function update(array $queue, array $sourceQueue, int $currentIndex, int $position, bool $shuffle, string $repeatMode, ?int $radio = null): static
     {
         $this->queue = $queue;
         $this->sourceQueue = $sourceQueue;
@@ -100,6 +109,7 @@ class PlaybackState
         $this->position = $position;
         $this->shuffle = $shuffle;
         $this->repeatMode = $repeatMode;
+        $this->radio = $radio;
         $this->updatedAt = new \DateTimeImmutable;
 
         return $this;

@@ -8,6 +8,7 @@
         discover:play@window->player#play
         track-options:play-next@window->player#playNext
         track-options:add-to-queue@window->player#addToQueue
+        track-options:radio@window->player#startRadio
         keydown.esc@window->player#collapse
         click@window->player#wakeSound
         pagehide@window->player#saveState
@@ -30,6 +31,7 @@
     data-player-playlist-token-value="{{ csrf_token('playlist_from_queue') }}"
     data-player-load-url-value="{{ path('app_playback_state_load') }}"
     data-player-random-url-value="{{ path('app_random_mix') }}"
+    data-player-radio-url-value="{{ path('app_radio') }}"
     data-player-favorite-url-value="{{ path('app_favorite_state') }}"
 >
     <button
@@ -210,7 +212,7 @@
         data-action="scroll->player#updateQueueLocate:passive"
     >
         <header class="player-queue-header">
-            <h2 id="player-queue-title">File d'attente</h2>
+            <h2 id="player-queue-title" data-player-target="queueTitle">File d'attente</h2>
             <span class="player-queue-position" data-player-target="queuePosition"></span>
             <button type="button" class="player-queue-locate" data-player-target="queueLocate" data-action="player#scrollToCurrent" hidden>Titre en cours</button>
             <span class="player-queue-actions" data-player-target="queueActions">
@@ -300,6 +302,14 @@
                 {% endfor %}
             </div>
             <button type="button" class="audio-output-reset audio-sleep-cancel" data-player-target="sleepCancel" data-action="player#cancelSleep" hidden>Arrêter le minuteur</button>
+        </section>
+
+        <section class="audio-setting">
+            <label class="audio-setting-check">
+                <input type="checkbox" data-player-target="autoplay" data-action="player#setAutoplay">
+                À la fin de la file, continuer
+            </label>
+            <p class="audio-setting-note">Avec des titres de la bibliothèque proches des derniers, au lieu de s'arrêter.</p>
         </section>
 
         <section class="audio-setting">

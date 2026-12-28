@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import QueueDrag from '../player/queue_drag.js';
+import Radio from '../player/radio.js';
 import SleepTimer from '../player/sleep_timer.js';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
@@ -23,6 +24,7 @@ export default class extends Controller
         'repeat',
         'shuffle',
         'queuePanel',
+        'queueTitle',
         'queueList',
         'queueRow',
         'queuePosition',
@@ -50,6 +52,7 @@ export default class extends Controller
         'volume',
         'volumeValue',
         'leveling',
+        'autoplay',
     ];
 
     static values = {
@@ -57,6 +60,7 @@ export default class extends Controller
         saveToken: String,
         loadUrl: String,
         randomUrl: String,
+        radioUrl: String,
         favoriteUrl: String,
         listenUrl: String,
         listenToken: String,
@@ -87,6 +91,9 @@ export default class extends Controller
         this.renderVolume();
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
 
+        this.radio = new Radio(this.radioUrlValue);
+        this.autoplayTarget.checked = this.radio.autoplay;
+
         this.sound = new SoundAnalyser(this.audioTarget, 120);
         this.drag = new QueueDrag(
             this.queuePanelTarget,
@@ -112,6 +119,7 @@ export default class extends Controller
 
     play(event)
     {
+        this.radio.seed = null;
         this.sourceQueue = event.detail.tracks;
         this.queue = event.detail.tracks;
         this.index = event.detail.index;
@@ -121,6 +129,77 @@ export default class extends Controller
         this.loadCurrent();
 
         this.showBackgroundTip();
+    }
+
+    // « Lancer la radio »: this track, then others like it, without end.
+    startRadio(event)
+    {
+        const { track } = event.detail;
+        const playing = this.queue[this.index];
+
+        // Already playing: it goes on, only what follows changes.
+        const goesOn = playing?.id === track.id && !this.audioTarget.paused;
+        const first = goesOn ? playing : { ...track };
+
+        this.radio.seed = { id: track.id, title: track.title };
+        this.queue = [first];
+        this.sourceQueue = this.queue;
+        this.index = 0;
+
+        // The order of a radio is thought out, and it doesn't start again.
+        this.setShuffle(false);
+        this.setRepeat('off');
+
+        if (goesOn) {
+            this.queueEdited(first);
+        } else {
+            // At once: a phone only lets the sound start right after the tap.
+            this.loadCurrent();
+            this.showBackgroundTip();
+        }
+
+        this.notify(`Radio « ${track.title} » lancée.`);
+        this.refill();
+    }
+
+    // « À la fin de la file, continuer », in « Paramètres audio ».
+    setAutoplay(event)
+    {
+        this.radio.setAutoplay(event.target.checked);
+        this.refill();
+    }
+
+    // More tracks, when the radio (or a queue that goes on by itself) is about to run out.
+    async refill()
+    {
+        // On repeat, a queue never ends.
+        if (this.repeat === 'all' || !this.radio.needsMore(this.queue, this.index)) {
+            return;
+        }
+
+        const { queue } = this;
+        const { seed } = this.radio;
+        const tracks = await this.radio.more(queue);
+
+        // Another list, or another radio, was started meanwhile: that one asks for its own.
+        if (seed !== this.radio.seed || !this.queue.includes(queue[0])) {
+            this.refill();
+
+            return;
+        }
+
+        if (!tracks.length || this.repeat === 'all') {
+            return;
+        }
+
+        const current = this.queue[this.index];
+        // It could go on for days: only the last tracks played are kept.
+        const old = new Set(this.queue.slice(0, Math.max(0, this.index - 50)));
+        const extend = list => [...list.filter(track => !old.has(track)), ...tracks];
+
+        this.sourceQueue = extend(this.sourceQueue);
+        this.queue = this.shuffle ? extend(this.queue) : this.sourceQueue;
+        this.queueEdited(current);
     }
 
     toggle()
@@ -377,9 +456,7 @@ export default class extends Controller
 
     toggleShuffle()
     {
-        this.shuffle = !this.shuffle;
-
-        this.shuffleTarget.setAttribute('aria-pressed', this.shuffle);
+        this.setShuffle(!this.shuffle);
 
         this.arrangeQueue();
 
@@ -556,9 +633,12 @@ export default class extends Controller
     clearNext()
     {
         const { queue, sourceQueue } = this;
+        const { seed } = this.radio;
         const current = queue[this.index];
         const removed = new Set(queue.slice(this.index + 1));
 
+        // The end of the radio too, or it would fill the queue again.
+        this.radio.seed = null;
         this.queue = queue.slice(0, this.index + 1);
         this.sourceQueue = this.shuffle ? sourceQueue.filter(track => !removed.has(track)) : this.queue;
         this.queueEdited(current);
@@ -571,6 +651,7 @@ export default class extends Controller
                 return;
             }
 
+            this.radio.seed = seed;
             // Shuffle switched meanwhile: the list is put back in the order that goes with it.
             this.sourceQueue = sourceQueue;
             this.queue = this.shuffle ? queue : sourceQueue;
@@ -911,6 +992,7 @@ export default class extends Controller
     prepareAhead()
     {
         this.lastPrepare = Date.now();
+        this.refill();
 
         this.cache.keep(this.aheadUrls());
 
@@ -1052,6 +1134,12 @@ export default class extends Controller
         }
     }
 
+    setShuffle(shuffle)
+    {
+        this.shuffle = shuffle;
+        this.shuffleTarget.setAttribute('aria-pressed', shuffle);
+    }
+
     setRepeat(mode)
     {
         const labels = { off: 'Répéter', all: 'Répéter tous les morceaux', one: 'Répéter ce morceau une fois' };
@@ -1128,7 +1216,9 @@ export default class extends Controller
 
         // Nothing after the current track: nothing to clear.
         this.queueActionsTarget.classList.toggle('is-last', this.index >= this.queue.length - 1);
-        this.queuePositionTarget.textContent = `${this.index + 1} / ${this.queue.length}`;
+        // A radio has no end: no « 3 / 25 ».
+        this.queueTitleTarget.textContent = this.radio.seed ? `Radio « ${this.radio.seed.title} »` : 'File d\'attente';
+        this.queuePositionTarget.textContent = this.radio.seed ? '' : `${this.index + 1} / ${this.queue.length}`;
 
         if (follow && (changed || wasInView)) {
             this.scrollToCurrent();
@@ -1226,6 +1316,7 @@ export default class extends Controller
             position: Math.floor(this.audioTarget.currentTime),
             shuffle: this.shuffle,
             repeatMode: this.repeat,
+            radio: this.radio.seed?.id ?? null,
             _token: doubleSubmitToken(this.saveTokenValue),
         };
 
@@ -1263,8 +1354,8 @@ export default class extends Controller
         });
         this.index = state.currentIndex;
 
-        this.shuffle = state.shuffle;
-        this.shuffleTarget.setAttribute('aria-pressed', this.shuffle);
+        this.radio.seed = state.radio;
+        this.setShuffle(state.shuffle);
         this.setRepeat(state.repeatMode);
 
         this.audioTarget.addEventListener('loadedmetadata', () => {
