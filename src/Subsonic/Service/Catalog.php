@@ -7,6 +7,7 @@ use App\History\Entity\Listen;
 use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\Track;
+use App\Library\Search\LibrarySearch;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
@@ -19,6 +20,7 @@ final class Catalog
 
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly LibrarySearch $librarySearch,
     ) {}
 
     /**
@@ -208,43 +210,51 @@ final class Catalog
     }
 
     // Everything when $search is empty: that's how an app copies the whole library, page by page.
+    // Otherwise the site's search, the best matches first.
     /** @return list<int> */
     public function searchTracks(string $search, int $size, int $offset): array
     {
+        if (!$this->isEmpty($search)) {
+            return $this->slice($this->librarySearch->trackIds($search)->ids, $size, $offset);
+        }
+
         $qb = $this->trackIds()
-            ->leftJoin('t.artists', 'ar')
-            ->leftJoin('t.album', 'a')
-            ->groupBy('t.id')
             ->orderBy('t.title', 'ASC')
             ->addOrderBy('t.id', 'ASC');
 
-        return $this->page($this->matching($qb, $search, ['t.title', 'ar.name', 'a.title']), $size, $offset);
+        return $this->page($qb, $size, $offset);
     }
 
     /** @return list<int> */
     public function searchAlbums(string $search, int $size, int $offset): array
     {
+        if (!$this->isEmpty($search)) {
+            return $this->slice($this->librarySearch->albumIds($search)->ids, $size, $offset);
+        }
+
         $qb = $this->em->createQueryBuilder()
             ->select('a.id')
             ->from(Album::class, 'a')
-            ->leftJoin('a.artists', 'ar')
-            ->groupBy('a.id')
             ->orderBy('a.title', 'ASC')
             ->addOrderBy('a.id', 'ASC');
 
-        return $this->page($this->matching($qb, $search, ['a.title', 'ar.name']), $size, $offset);
+        return $this->page($qb, $size, $offset);
     }
 
     /** @return list<Artist> */
     public function searchArtists(string $search, int $size, int $offset): array
     {
+        if (!$this->isEmpty($search)) {
+            return $this->librarySearch->load(Artist::class, $this->slice($this->librarySearch->artistIds($search)->ids, $size, $offset));
+        }
+
         $qb = $this->em->createQueryBuilder()
             ->select('ar')
             ->from(Artist::class, 'ar')
             ->orderBy('ar.name', 'ASC')
             ->addOrderBy('ar.id', 'ASC');
 
-        return $this->limit($this->matching($qb, $search, ['ar.name']), $size, $offset)->getQuery()->getResult();
+        return $this->limit($qb, $size, $offset)->getQuery()->getResult();
     }
 
     private function trackIds(?string $genre = null): QueryBuilder
@@ -254,16 +264,20 @@ final class Catalog
         return null === $genre ? $qb : $qb->innerJoin('t.genres', 'g', 'WITH', 'g.name = :genre')->setParameter('genre', $genre);
     }
 
-    // Every word, each in any of the fields: « daft one more » finds One More Time.
-    private function matching(QueryBuilder $qb, string $search, array $fields): QueryBuilder
+    // Some apps send two quotes, or a star, for « everything ».
+    private function isEmpty(string $search): bool
     {
-        // Some apps put the search between quotes, or a star after it.
-        foreach (preg_split('/\s+/', trim($search, " \"'*"), -1, PREG_SPLIT_NO_EMPTY) as $i => $word) {
-            $qb->andWhere(implode(' OR ', array_map(fn (string $field) => "$field LIKE :word$i", $fields)))
-                ->setParameter("word$i", '%'.addcslashes($word, '%_\\').'%');
-        }
+        return '' === trim($search, " \"'*");
+    }
 
-        return $qb;
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    private function slice(array $ids, int $size, int $offset): array
+    {
+        return array_slice($ids, max(0, $offset), max(0, min($size, self::MAX)));
     }
 
     private function limit(QueryBuilder $qb, int $size, int $offset): QueryBuilder

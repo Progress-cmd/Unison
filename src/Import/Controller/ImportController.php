@@ -13,9 +13,11 @@ use App\Import\Service\ImportLauncher;
 use App\Import\Service\TitleCleaner;
 use App\Import\Service\YouTubeMusicSearch;
 use App\Import\Service\YouTubeOEmbed;
+use App\Library\Entity\Track;
 use App\Library\Repository\AlbumRepository;
 use App\Library\Repository\FavoriteTrackRepository;
 use App\Library\Repository\TrackRepository;
+use App\Library\Search\LibrarySearch;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +33,7 @@ final class ImportController extends AbstractController
     private const PLAYLIST_URL = 'https://www.youtube.com/playlist?list=';
 
     #[Route('/import', name: 'app_import')]
-    public function index(Request $request, ImportLauncher $importLauncher, #[CurrentUser] User $user, EntityManagerInterface $em, YouTubeOEmbed $youTubeOEmbed, TrackRepository $trackRepository, FavoriteTrackRepository $favoriteTrackRepository): Response
+    public function index(Request $request, ImportLauncher $importLauncher, #[CurrentUser] User $user, EntityManagerInterface $em, YouTubeOEmbed $youTubeOEmbed, LibrarySearch $librarySearch, FavoriteTrackRepository $favoriteTrackRepository): Response
     {
         $form = $this->createForm(ImportType::class);
 
@@ -68,15 +70,19 @@ final class ImportController extends AbstractController
         $query = trim($request->query->getString('q'));
 
         $results = [];
+        $approximate = false;
 
         if ('' !== $query) {
-            $results = $trackRepository->search($query);
+            $matches = $librarySearch->trackIds($query);
+            $results = $librarySearch->load(Track::class, array_slice($matches->ids, 0, 20));
+            $approximate = $matches->approximate;
         }
 
         return $this->render('import/index.html.twig', [
             'form' => $form,
             'q' => $query,
             'results' => $results,
+            'approximate' => $approximate,
             'favoriteIds' => $favoriteTrackRepository->findTrackIds($user),
         ]);
     }

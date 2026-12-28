@@ -89,6 +89,20 @@ final class SubsonicTest extends AppTestCase
         self::assertSame('failed', $this->call('star', 'albumId=al-1')['status']);
     }
 
+    public function testSearchesDespiteAMistakeAndListsEverythingWithout(): void
+    {
+        $artist = $this->artist('Linkin Park');
+        $this->track($this->user, 'Numb', $artist, $this->album($this->user, 'Meteora', $artist));
+        $this->track($this->user, 'Autre titre');
+
+        $found = $this->call('search3', 'query=linkin+prak')['searchResult3'];
+        self::assertSame([['Numb'], ['Meteora'], ['Linkin Park']], [array_column($found['song'], 'title'), array_column($found['album'], 'name'), array_column($found['artist'], 'name')]);
+
+        // How an app copies the whole library, page by page.
+        self::assertSame(['Autre titre', 'Numb'], array_column($this->call('search3', 'query=%22%22&songCount=10')['searchResult3']['song'], 'title'));
+        self::assertSame(['Numb'], array_column($this->call('search3', 'query=&songCount=1&songOffset=1')['searchResult3']['song'], 'title'));
+    }
+
     private function call(string $method, string $query = ''): array
     {
         $salt = 'sel-de-test';

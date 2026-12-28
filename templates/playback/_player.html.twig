@@ -26,6 +26,8 @@
     data-player-save-token-value="{{ csrf_token('playback_state') }}"
     data-player-listen-url-value="{{ path('app_listen_record') }}"
     data-player-listen-token-value="{{ csrf_token('listen_record') }}"
+    data-player-playlist-url-value="{{ path('app_playlist_from_queue') }}"
+    data-player-playlist-token-value="{{ csrf_token('playlist_from_queue') }}"
     data-player-load-url-value="{{ path('app_playback_state_load') }}"
     data-player-random-url-value="{{ path('app_random_mix') }}"
     data-player-favorite-url-value="{{ path('app_favorite_state') }}"
@@ -179,8 +181,11 @@
         class="icon-btn player-settings"
         aria-label="Paramètres audio"
         aria-haspopup="dialog"
+        data-player-target="settings"
         data-action="audio-settings#open"
     >
+        {# Sleep timer: the time left. #}
+        <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
         {{ ux_icon('material-symbols:tune') }}
     </button>
 
@@ -208,10 +213,22 @@
             <h2 id="player-queue-title">File d'attente</h2>
             <span class="player-queue-position" data-player-target="queuePosition"></span>
             <button type="button" class="player-queue-locate" data-player-target="queueLocate" data-action="player#scrollToCurrent" hidden>Titre en cours</button>
+            <span class="player-queue-actions" data-player-target="queueActions">
+                <button type="button" class="icon-btn" aria-label="Enregistrer la file en playlist" title="Enregistrer la file en playlist" aria-haspopup="dialog" data-action="player#openSaveQueue">
+                    {{ ux_icon('material-symbols:playlist-add') }}
+                </button>
+                <button type="button" class="icon-btn player-queue-clear" aria-label="Vider la suite" title="Vider la suite" data-action="player#clearNext">
+                    {{ ux_icon('material-symbols:playlist-remove') }}
+                </button>
+            </span>
         </header>
         <ol class="player-queue" data-player-target="queueList"></ol>
         <template data-player-target="queueRow">
             <li>
+                {# Dragged, or moved with the up and down arrows. #}
+                <button type="button" class="icon-btn player-queue-move" title="Déplacer" data-action="pointerdown->player#grabTrack keydown.up->player#nudgeTrack keydown.down->player#nudgeTrack">
+                    {{ ux_icon('material-symbols:drag-indicator') }}
+                </button>
                 <button type="button" class="player-queue-row" data-action="player#jumpTo">
                     <span class="track-title"></span>
                     <span class="track-artists"></span>
@@ -224,7 +241,23 @@
     </section>
 
     {# "Ajouté à la file d'attente"…: confirms actions that change nothing visible. #}
-    <p class="player-toast" role="status" hidden data-player-target="toast"></p>
+    <div class="player-toast" role="status" hidden data-player-target="toast">
+        <span data-player-target="toastText"></span>
+        <button type="button" data-player-target="toastAction" data-action="player#runToast" hidden></button>
+    </div>
+
+    <dialog class="queue-save" aria-labelledby="queue-save-title" data-player-target="saveDialog">
+        <h2 id="queue-save-title">Enregistrer la file en playlist</h2>
+        <p class="audio-setting-note" data-player-target="saveNote"></p>
+        <form class="form" data-player-target="saveForm" data-action="player#saveQueue">
+            <label>Nom de la playlist <input type="text" name="name" required maxlength="50" autocomplete="off"></label>
+            <p class="alert alert-error" role="alert" data-player-target="saveError" hidden></p>
+            <button type="submit" class="btn">Créer la playlist</button>
+        </form>
+        <form method="dialog">
+            <button type="submit">Fermer</button>
+        </form>
+    </dialog>
 
     {# Filled and run by audio_settings_controller.js. #}
     <dialog class="audio-settings" aria-labelledby="audio-settings-title" data-audio-settings-target="dialog">
@@ -254,6 +287,19 @@
                 <p class="audio-setting-note">Les titres trop forts sont baissés, pour ne plus toucher au volume entre deux.</p>
             </div>
             <p class="audio-setting-note audio-setting-volume-fixed">Sur cet appareil, le volume se règle avec ses boutons.</p>
+        </section>
+
+        <section class="audio-setting">
+            <p class="audio-setting-label" id="sleep-title">
+                Minuteur de veille
+                <output data-player-target="sleepValue">Désactivé</output>
+            </p>
+            <div class="audio-sleep" role="group" aria-labelledby="sleep-title">
+                {% for minutes, label in {15: '15 min', 30: '30 min', 45: '45 min', 60: '1 h', 90: '1 h 30', track: 'Fin du titre'} %}
+                    <button type="button" class="btn btn-secondary" aria-pressed="false" data-player-target="sleepChoice" data-action="player#setSleep" data-player-sleep-param="{{ minutes }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <button type="button" class="audio-output-reset audio-sleep-cancel" data-player-target="sleepCancel" data-action="player#cancelSleep" hidden>Arrêter le minuteur</button>
         </section>
 
         <section class="audio-setting">
