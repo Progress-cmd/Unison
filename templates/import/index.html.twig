@@ -27,6 +27,9 @@
                     Dans ta bibliothèque
                     {% if results %}<span class="search-count">{{ results|length }}</span>{% endif %}
                 </h2>
+                {% if approximate and results %}
+                    <p class="search-approximate">Rien d'exact pour « {{ q }} » : voici ce qui s'en approche.</p>
+                {% endif %}
                 <ul class="track-list" data-controller="track-list" data-action="player:change@window->track-list#highlight">
                     {% for result in results %}
                         {% include 'library/_track.html.twig' with {track: result} %}

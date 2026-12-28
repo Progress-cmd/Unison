@@ -8,8 +8,8 @@ use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\Track;
 use App\Library\Repository\AlbumRepository;
-use App\Library\Repository\ArtistRepository;
 use App\Library\Repository\TrackRepository;
+use App\Library\Search\LibrarySearch;
 use App\Library\Service\ArtistMerger;
 use App\Library\Service\ContentRemover;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,14 +21,14 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ContentController extends AbstractController
 {
     #[Route('/admin/content', name: 'app_admin_content')]
-    public function index(Request $request, TrackRepository $trackRepository, AlbumRepository $albumRepository, ArtistRepository $artistRepository): Response
+    public function index(Request $request, LibrarySearch $librarySearch, TrackRepository $trackRepository, AlbumRepository $albumRepository): Response
     {
         $query = trim($request->query->getString('q'));
 
         if ('' !== $query) {
-            $albums = $albumRepository->search($query, 10);
-            $tracks = $trackRepository->search($query, 50);
-            $artists = $artistRepository->search($query, 10);
+            $albums = $librarySearch->load(Album::class, array_slice($librarySearch->albumIds($query)->ids, 0, 10));
+            $tracks = $librarySearch->load(Track::class, array_slice($librarySearch->trackIds($query)->ids, 0, 50));
+            $artists = $librarySearch->load(Artist::class, array_slice($librarySearch->artistIds($query)->ids, 0, 10));
         } else {
             $albums = $albumRepository->findAllAlbum(6);
             $tracks = $trackRepository->findBy([], ['createdAt' => 'DESC'], 50);

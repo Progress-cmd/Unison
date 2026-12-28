@@ -20,7 +20,7 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 - « Mes écoutes » : statistiques (semaine, moments de la journée, titres et artistes préférés) et historique complet.
 
 **Ajouter de la musique**
-- Une recherche qui montre d'abord ce qui est déjà dans la bibliothèque, puis les titres et albums de YouTube Music, à importer d'un clic.
+- Une recherche qui montre d'abord ce qui est déjà dans la bibliothèque, fautes de frappe comprises (« linkin prak »), puis les titres et albums de YouTube Music, à importer d'un clic.
 - Ou des liens collés : vidéos, titres YouTube Music, playlists entières.
 - Le téléchargement se fait en arrière-plan : audio, pochette, forme d'onde, titre nettoyé (sans « (Official Video) », « [HD] »…), artistes et albums reconnus.
 
