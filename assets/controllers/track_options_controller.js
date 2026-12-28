@@ -64,6 +64,12 @@ export default class extends Controller
         this.close();
     }
 
+    startRadio()
+    {
+        this.dispatch('radio', { detail: { track: this.track } });
+        this.close();
+    }
+
     // "Voir l'album" and one "Voir <artiste>" per artist.
     renderLinks()
     {
