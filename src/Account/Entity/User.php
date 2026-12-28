@@ -46,6 +46,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(enumType: Theme::class, options: ['default' => 'system'])]
     private Theme $theme = Theme::System;
 
+    // For the music apps, encrypted (Subsonic\Security\AppPassword); null: none can log in.
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $appPassword = null;
+
     // Set by an admin: the account can't log in any more, its content stays.
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $disabledAt = null;
@@ -165,6 +169,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setTheme(Theme $theme): static
     {
         $this->theme = $theme;
+
+        return $this;
+    }
+
+    public function getAppPassword(): ?string
+    {
+        return $this->appPassword;
+    }
+
+    public function setAppPassword(#[\SensitiveParameter] ?string $appPassword): static
+    {
+        $this->appPassword = $appPassword;
 
         return $this;
     }

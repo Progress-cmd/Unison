@@ -16,6 +16,15 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+        # The music apps (Tempus on Android Auto…), src/Subsonic: no session, each request logs in
+        # with the account's app password, which opens nothing else.
+        subsonic:
+            pattern: ^/rest/
+            stateless: true
+            provider: app_user_provider
+            user_checker: App\Account\Security\UserChecker
+            custom_authenticators:
+                - App\Subsonic\Security\SubsonicAuthenticator
         main:
             lazy: true
             provider: app_user_provider
@@ -59,5 +68,7 @@ security:
          # "Mot de passe oublié ?" and the "choose your password" page of the email link.
          - { path: ^/forgot-password, roles: PUBLIC_ACCESS }
          - { path: ^/reset-password, roles: PUBLIC_ACCESS }
+         # The one question a music app may ask before logging in.
+         - { path: ^/rest/getOpenSubsonicExtensions, roles: PUBLIC_ACCESS }
          - { path: ^/admin, roles: ROLE_ADMIN }
          - { path: ^/, roles: ROLE_USER }

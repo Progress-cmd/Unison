@@ -25,12 +25,14 @@ class ServerErrorListener
         }
 
         $request = $event->getRequest();
+        // The music apps put their login in the address: not to be kept.
+        $address = str_starts_with($request->getPathInfo(), '/rest/') ? $request->getPathInfo() : $request->getRequestUri();
 
         try {
             $this->connection->insert('error_report', [
                 'source' => ErrorSource::Server->value,
                 'message' => sprintf('%s: %s (%s:%d)', $exception::class, $exception->getMessage(), $exception->getFile(), $exception->getLine()),
-                'context' => mb_substr($request->getMethod().' '.$request->getRequestUri(), 0, 255),
+                'context' => mb_substr($request->getMethod().' '.$address, 0, 255),
                 'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
             ]);
         } catch (\Throwable) {
