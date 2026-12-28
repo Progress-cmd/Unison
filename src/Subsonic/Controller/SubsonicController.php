@@ -3,6 +3,8 @@
 namespace App\Subsonic\Controller;
 
 use App\Account\Entity\User;
+use App\History\Entity\Listen;
+use App\History\Repository\ListenRepository;
 use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\FavoriteTrack;
@@ -25,14 +27,19 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
 // The OpenSubsonic API (https://opensubsonic.netlify.app), for the music apps: Tempus brings Unison
-// to Android Auto. Reading only: the library, the playlists, the favourites, the sound.
+// to Android Auto. The library, the playlists and the sound are read only; the app sends back what was
+// listened to.
 // Login: Security\SubsonicAuthenticator.
 final class SubsonicController extends AbstractController
 {
+    // The same track sent twice within this time is one listen: apps try again when the network drops.
+    private const SAME_LISTEN_SECONDS = 20;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Catalog $catalog,
         private readonly Items $items,
+        private readonly ListenRepository $listens,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
         #[Autowire('%kernel.project_dir%/public')]
@@ -81,6 +88,7 @@ final class SubsonicController extends AbstractController
                 'getPlaylists' => $this->playlists(),
                 'getPlaylist' => $this->playlist($this->id($input)),
                 'stream', 'download' => $this->sound($this->id($input), 'download' === $method),
+                'scrobble' => $this->scrobble($request, $input),
                 'getCoverArt' => $this->cover($this->id($input)),
                 // What Unison doesn't have: nothing in it, rather than an error on the app's screen.
                 'getArtistInfo' => $this->nothing('artistInfo'),
@@ -103,7 +111,7 @@ final class SubsonicController extends AbstractController
     {
         return Envelope::ok(['user' => [
             'username' => $this->account()->getUsername(),
-            'scrobblingEnabled' => false,
+            'scrobblingEnabled' => true,
             'adminRole' => false,
             'settingsRole' => false,
             'downloadRole' => true,
@@ -277,6 +285,41 @@ final class SubsonicController extends AbstractController
         return new BinaryFileResponse($path, headers: ['Content-Type' => 'audio/mp4'], public: false, contentDisposition: $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : null);
     }
 
+    // The app says when a track starts (submission=false: nothing to keep), then that it was listened to.
+    // The hundred hours (History\ListenController) are left to the site, which has the butterflies.
+    private function scrobble(Request $request, InputBag $input): Response
+    {
+        $tracks = $this->tracks($request);
+
+        if (!$input->getBoolean('submission', true)) {
+            return Envelope::ok();
+        }
+
+        $times = $this->all($request, 'time');
+
+        foreach ($tracks as $i => $track) {
+            $at = $this->listenedAt($times[$i] ?? null);
+
+            if ($this->listens->existsAround($this->account(), $track, $at, self::SAME_LISTEN_SECONDS)) {
+                continue;
+            }
+
+            $this->em->persist((new Listen($at))->setUser($this->account())->setTrack($track));
+            $this->em->flush();
+        }
+
+        return Envelope::ok();
+    }
+
+    // In milliseconds, for the listens an app kept while offline. Never in the future.
+    private function listenedAt(?string $time): \DateTimeImmutable
+    {
+        $now = new \DateTimeImmutable();
+        $seconds = intdiv((int) $time, 1000);
+
+        return $seconds > 0 && $seconds < $now->getTimestamp() ? $now->setTimestamp($seconds) : $now;
+    }
+
     private function cover(string $id): Response
     {
         $cover = match (substr($id, 0, 3)) {
@@ -347,6 +390,34 @@ final class SubsonicController extends AbstractController
         $number = preg_match('/^'.$prefix.'-(\d+)$/', $id, $matches) ? (int) $matches[1] : 0;
 
         return $this->em->find($class, $number) ?? throw SubsonicException::notFound($id);
+    }
+
+    /** @return non-empty-list<Track> those of every « id » sent */
+    private function tracks(Request $request): array
+    {
+        $ids = $this->all($request, 'id') ?: throw new SubsonicException('Il manque « id ».', SubsonicException::MISSING_PARAMETER);
+
+        return array_map(fn (string $id) => $this->find(Track::class, 'tr', $id), $ids);
+    }
+
+    /**
+     * The API repeats a parameter to send several (« id=tr-1&id=tr-2 »); PHP would keep only the last.
+     *
+     * @return list<string>
+     */
+    private function all(Request $request, string $name): array
+    {
+        $values = [];
+
+        foreach (explode('&', $request->server->get('QUERY_STRING', '').'&'.$request->getContent()) as $pair) {
+            [$key, $value] = [...explode('=', $pair, 2), ''];
+
+            if (urldecode($key) === $name && '' !== $value) {
+                $values[] = urldecode($value);
+            }
+        }
+
+        return $values;
     }
 
     private function id(InputBag $input): string

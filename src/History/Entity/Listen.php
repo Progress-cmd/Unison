@@ -28,9 +28,9 @@ class Listen
     #[ORM\Column]
     private \DateTimeImmutable $listenedAt;
 
-    public function __construct()
+    public function __construct(?\DateTimeImmutable $listenedAt = null)
     {
-        $this->listenedAt = new \DateTimeImmutable();
+        $this->listenedAt = $listenedAt ?? new \DateTimeImmutable();
     }
 
     public function getId(): ?int
