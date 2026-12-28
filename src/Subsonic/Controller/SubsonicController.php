@@ -28,7 +28,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 // The OpenSubsonic API (https://opensubsonic.netlify.app), for the music apps: Tempus brings Unison
 // to Android Auto. The library, the playlists and the sound are read only; the app sends back what was
-// listened to.
+// listened to, and the favourites.
 // Login: Security\SubsonicAuthenticator.
 final class SubsonicController extends AbstractController
 {
@@ -88,6 +88,8 @@ final class SubsonicController extends AbstractController
                 'getPlaylists' => $this->playlists(),
                 'getPlaylist' => $this->playlist($this->id($input)),
                 'stream', 'download' => $this->sound($this->id($input), 'download' === $method),
+                'star' => $this->star($request),
+                'unstar' => $this->unstar($request),
                 'scrobble' => $this->scrobble($request, $input),
                 'getCoverArt' => $this->cover($this->id($input)),
                 // What Unison doesn't have: nothing in it, rather than an error on the app's screen.
@@ -283,6 +285,45 @@ final class SubsonicController extends AbstractController
         }
 
         return new BinaryFileResponse($path, headers: ['Content-Type' => 'audio/mp4'], public: false, contentDisposition: $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : null);
+    }
+
+    // Already a favourite, or already not: fine, unlike the site's heart, which toggles.
+    private function star(Request $request): Response
+    {
+        $favorites = $this->favorites();
+
+        foreach ($this->starrable($request) as $track) {
+            if (!isset($favorites[$track->getId()])) {
+                $this->em->persist(new FavoriteTrack($this->account(), $track));
+                $favorites[$track->getId()] = true;
+            }
+        }
+
+        $this->em->flush();
+
+        return Envelope::ok();
+    }
+
+    private function unstar(Request $request): Response
+    {
+        foreach ($this->em->getRepository(FavoriteTrack::class)->findBy(['user' => $this->account(), 'track' => $this->starrable($request)]) as $favorite) {
+            $this->em->remove($favorite);
+        }
+
+        $this->em->flush();
+
+        return Envelope::ok();
+    }
+
+    /** @return non-empty-list<Track> */
+    private function starrable(Request $request): array
+    {
+        // Refused, so that the app doesn't show a heart Unison wouldn't keep.
+        if ($this->all($request, 'albumId') || $this->all($request, 'artistId')) {
+            throw new SubsonicException('Dans Unison, seuls les titres peuvent être en favori.', SubsonicException::GENERIC);
+        }
+
+        return $this->tracks($request);
     }
 
     // The app says when a track starts (submission=false: nothing to keep), then that it was listened to.
