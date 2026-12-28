@@ -1,6 +1,9 @@
 // First, so it also catches the errors of everything loaded after it.
 import './error_reporter.js';
 import './stimulus_bootstrap.js';
+// On every page: it adds the double proof (csrf_token.js) to the forms. Left to Stimulus, it only came
+// with the login and account pages, and elsewhere the heart was refused once the player had sent its own.
+import './controllers/csrf_protection_controller.js';
 /*
  * Welcome to your app's main JavaScript file!
  *
