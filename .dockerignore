@@ -11,3 +11,6 @@ public/covers/
 public/assets/
 assets/vendor/
 compose*.yaml
+tests/
+phpunit.dist.xml
+.phpunit.cache/

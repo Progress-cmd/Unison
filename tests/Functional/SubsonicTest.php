@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Account\Entity\User;
+use App\History\Entity\Listen;
+use App\Library\Entity\FavoriteTrack;
+use App\Subsonic\Security\AppPassword;
+use App\Tests\Support\AppTestCase;
+
+// The requests Tempus sends (Android Auto).
+final class SubsonicTest extends AppTestCase
+{
+    private User $user;
+    private string $password;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = $this->user();
+        $this->password = self::getContainer()->get(AppPassword::class)->renew($this->user);
+        $this->em()->flush();
+    }
+
+    public function testLogsInWithTheAppPasswordOnly(): void
+    {
+        self::assertSame('ok', $this->call('ping')['status']);
+
+        $this->password = self::PASSWORD;
+        self::assertSame(40, $this->call('ping')['error']['code']);
+    }
+
+    public function testRefusesADisabledAccount(): void
+    {
+        $this->user->disable();
+        $this->em()->flush();
+
+        self::assertSame('failed', $this->call('ping')['status']);
+    }
+
+    public function testFindsTheTracksByArtist(): void
+    {
+        $artist = $this->artist('Daft Punk');
+        $album = $this->album($this->user, 'Discovery', $artist);
+        $this->track($this->user, 'One More Time', $artist, $album);
+        $this->track($this->user, 'Sans album', $artist);
+
+        $found = $this->call('getArtist', 'id=ar-'.$artist->getId())['artist']['album'];
+
+        self::assertSame(['al-'.$album->getId(), 'si-'.$artist->getId()], array_column($found, 'id'));
+        self::assertSame(['One More Time'], array_column($this->call('getAlbum', 'id='.$found[0]['id'])['album']['song'], 'title'));
+        self::assertSame(['Sans album'], array_column($this->call('getAlbum', 'id='.$found[1]['id'])['album']['song'], 'title'));
+    }
+
+    public function testCountsATrackListenedToOnce(): void
+    {
+        $id = 'id=tr-'.$this->track($this->user)->getId();
+
+        $this->call('scrobble', $id.'&submission=false');
+        self::assertSame(0, $this->howMany(Listen::class));
+
+        $this->call('scrobble', $id.'&submission=true');
+        $this->call('scrobble', $id.'&submission=true'); // sent again after a network failure
+        self::assertSame(1, $this->howMany(Listen::class));
+    }
+
+    public function testKeepsTheTimeOfListensMadeOffline(): void
+    {
+        [$a, $b] = [$this->track($this->user), $this->track($this->user)];
+        $time = strtotime('yesterday 10:00');
+
+        $this->call('scrobble', "id=tr-{$a->getId()}&id=tr-{$b->getId()}&time={$time}000&time=".($time + 200).'000');
+
+        $listens = $this->em()->getRepository(Listen::class)->findBy([], ['listenedAt' => 'ASC']);
+        self::assertSame([$time, $time + 200], array_map(fn (Listen $l) => $l->getListenedAt()->getTimestamp(), $listens));
+    }
+
+    public function testKeepsTheFavouritesInStep(): void
+    {
+        [$a, $b] = [$this->track($this->user)->getId(), $this->track($this->user)->getId()];
+
+        $this->call('star', "id=tr-$a&id=tr-$b");
+        $this->call('star', "id=tr-$a"); // already one
+        self::assertSame(2, $this->howMany(FavoriteTrack::class));
+
+        $this->call('unstar', "id=tr-$a");
+        self::assertSame(["tr-$b"], array_column($this->call('getStarred2')['starred2']['song'], 'id'));
+
+        self::assertSame('failed', $this->call('star', 'albumId=al-1')['status']);
+    }
+
+    private function call(string $method, string $query = ''): array
+    {
+        $salt = 'sel-de-test';
+        $login = http_build_query(['u' => $this->user->getEmail(), 't' => md5($this->password.$salt), 's' => $salt, 'v' => '1.15.0', 'c' => 'Tempus', 'f' => 'json']);
+        $this->browser->request('GET', "/rest/$method?$login&$query");
+        self::assertResponseIsSuccessful();
+
+        return json_decode($this->browser->getResponse()->getContent(), true)['subsonic-response'];
+    }
+}

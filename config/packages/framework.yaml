@@ -13,3 +13,13 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        # Nothing leaves the computer: YouTube, iTunes and Deezer all answer 404.
+        http_client:
+            mock_response_factory: App\Tests\Support\NoNetwork
+        # Nothing remembered from one test to the next, except the failed logins (login_throttling):
+        # each test has its own address (AppTestCase).
+        cache:
+            app: cache.adapter.array
+            pools:
+                cache.rate_limiter:
+                    adapter: cache.adapter.filesystem

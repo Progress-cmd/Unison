@@ -75,6 +75,15 @@ make console c="app:user:create moi@exemple.fr Moi motdepasse --admin"
 
 Les commandes passent par `-u www-data` : les fichiers créés dans le conteneur appartiennent à ton utilisateur.
 
+## Tester
+
+```bash
+make test                            # tout, en quelques secondes
+make test c="--filter Subsonic"      # une partie
+```
+
+Les tests ont leur base (`unison_test`, créée toute seule) : celle du dev n'est jamais touchée, et rien n'est téléchargé. Chaque page du site y est ouverte, avec une bibliothèque pleine puis vide ; viennent ensuite la connexion, le lecteur, les écoutes, les favoris, les imports et les applications de musique.
+
 ## En production
 
 Tout est décrit dans [deploy/README.md](deploy/README.md) : la stack Docker du serveur, ses secrets, la mise à jour sur un tag (`git checkout v2.x.y` puis `update.sh`), la sauvegarde et la restauration.
