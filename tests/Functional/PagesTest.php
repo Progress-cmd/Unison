@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\Library\Entity\FavoriteTrack;
+use App\Playlist\Smart\Preset;
 use App\Tests\Support\AppTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -40,6 +41,7 @@ final class PagesTest extends AppTestCase
         $this->save((new Listen(new \DateTimeImmutable("$year-05-12 18:00")))->setUser($user)->setTrack($track));
         $this->save(new FavoriteTrack($user, $track));
         $playlist = $this->playlist($user, 'Voiture', ...$tracks);
+        $smart = $this->save(Preset::Top->playlist($user)->addGenre($genre));
 
         $this->checkPages($user, [
             'app_albums_show' => $album, 'app_admin_content_album' => $album,
@@ -47,6 +49,7 @@ final class PagesTest extends AppTestCase
             'app_genres_show' => $genre, 'app_genres_play' => $genre,
             'app_mix' => $artist, 'app_mix_play' => $artist,
             'app_playlist_show' => $playlist, 'app_playlist_edit' => $playlist,
+            'app_smart_playlist' => $smart, 'app_smart_playlist_play' => $smart, 'app_smart_playlist_edit' => $smart,
             'app_track_mix' => $track, 'app_track_playlists' => $track, 'app_admin_content_edit' => $track,
             'app_admin_account' => $this->user('Camille'),
         ], ['year' => $year, 'kind' => 'artist']);

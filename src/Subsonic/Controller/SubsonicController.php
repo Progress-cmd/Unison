@@ -12,6 +12,8 @@ use App\Library\Entity\Track;
 use App\Library\Repository\GenreRepository;
 use App\Playlist\Entity\Playlist;
 use App\Playlist\Entity\PlaylistTrack;
+use App\Playlist\Entity\SmartPlaylist;
+use App\Playlist\Smart\SmartTracks;
 use App\Subsonic\Service\Catalog;
 use App\Subsonic\Service\Envelope;
 use App\Subsonic\Service\Items;
@@ -40,6 +42,7 @@ final class SubsonicController extends AbstractController
         private readonly Catalog $catalog,
         private readonly Items $items,
         private readonly ListenRepository $listens,
+        private readonly SmartTracks $smartTracks,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
         #[Autowire('%kernel.project_dir%/public')]
@@ -251,14 +254,31 @@ final class SubsonicController extends AbstractController
             ->getQuery()
             ->getResult();
 
-        return Envelope::ok(['playlists' => ['playlist' => array_map(
+        // The account's own first: they fill themselves (SmartTracks).
+        $smart = array_map(function (SmartPlaylist $playlist): array {
+            $list = $this->smartTracks->list($playlist);
+
+            return $this->items->smartPlaylist($playlist, ['tracks' => count($list->ids), 'seconds' => $list->seconds]);
+        }, $this->smartTracks->playlists($this->account()));
+
+        return Envelope::ok(['playlists' => ['playlist' => [...$smart, ...array_map(
             fn (array $row) => $this->items->playlist($row['playlist'], ['tracks' => (int) $row['tracks'], 'seconds' => (int) $row['seconds']]),
             $rows,
-        )]]);
+        )]]]);
     }
 
     private function playlist(string $id): Response
     {
+        if (str_starts_with($id, 'sp-')) {
+            $playlist = $this->smartPlaylist($id);
+            $songs = $this->songs($this->smartTracks->list($playlist)->ids);
+
+            return Envelope::ok(['playlist' => [
+                ...$this->items->smartPlaylist($playlist, ['tracks' => count($songs), 'seconds' => array_sum(array_column($songs, 'duration'))]),
+                'entry' => $songs,
+            ]]);
+        }
+
         $playlist = $this->find(Playlist::class, 'pl', $id);
         $songs = $this->songs($this->playlistTrackIds($playlist));
 
@@ -266,6 +286,14 @@ final class SubsonicController extends AbstractController
             ...$this->items->playlist($playlist, ['tracks' => count($songs), 'seconds' => array_sum(array_column($songs, 'duration'))]),
             'entry' => $songs,
         ]]);
+    }
+
+    // Only the account's own.
+    private function smartPlaylist(string $id): SmartPlaylist
+    {
+        $playlist = $this->find(SmartPlaylist::class, 'sp', $id);
+
+        return $playlist->getOwner() === $this->account() ? $playlist : throw SubsonicException::notFound($id);
     }
 
     /** @return list<int> in the order of the site */
@@ -367,6 +395,7 @@ final class SubsonicController extends AbstractController
             'tr-' => $this->find(Track::class, 'tr', $id)->getCover(),
             'al-' => $this->find(Album::class, 'al', $id)->getCover(),
             'pl-' => $this->playlistCover($this->find(Playlist::class, 'pl', $id)),
+            'sp-' => $this->smartTracks->covers($this->smartTracks->list($this->smartPlaylist($id))->ids)[0] ?? null,
             'ar-' => $this->artistCover($this->find(Artist::class, 'ar', $id)),
             default => null,
         };
