@@ -66,7 +66,7 @@ final class FindOutsideTracksHandler
             $user = $this->userRepository->find($message->userId);
             $seeds = $this->trackRepository->findByIdsInOrder($message->seedIds);
 
-            if (null === $user || !$seeds || $this->missing($user, $message) <= 0 || $this->cache->getItem('outside_pause')->isHit()) {
+            if (null === $user || !$user->hasDiscoveries() || !$seeds || $this->missing($user, $message) <= 0 || $this->cache->getItem('outside_pause')->isHit()) {
                 return;
             }
 

@@ -18,7 +18,7 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 - Installable comme une application, sur téléphone comme sur ordinateur : son icône, sa fenêtre, sans les barres du navigateur.
 - En voiture (Android Auto) avec une application compatible Subsonic, comme [Tempus](https://github.com/eddyizm/tempus) : mot de passe à part, dans Compte, « Applications ». Les écoutes et les favoris suivent.
 - Radio d'un titre : des titres proches (genre, artiste, écoutes), sans fin. En option, la file continue ainsi au lieu de s'arrêter.
-- Des découvertes dans la radio : un titre sur trois vient d'en dehors de la bibliothèque, choisi d'après YouTube Music. Écouté en entier deux jours différents, mis en favori ou rangé dans une playlist, il reste ; sinon son fichier s'efface après 30 jours. Passé au bout de quelques secondes, il n'est plus proposé à ce compte.
+- Des découvertes dans la radio : un titre sur trois vient d'en dehors de la bibliothèque, choisi d'après YouTube Music. Écouté en entier deux jours différents, mis en favori ou rangé dans une playlist, il reste ; sinon son fichier s'efface après 30 jours. Passé au bout de quelques secondes, il n'est plus proposé à ce compte. Chacun peut s'en passer (« Paramètres audio »).
 - Playlists intelligentes : elles se remplissent selon des règles (favoris, genres, date d'ajout, écoutes, durée), propres à chaque compte.
 - Mode Ambiance du lecteur : des curseurs (énergie, rythme, découverte) et des genres, à écouter tout de suite ou à garder en playlist. L'énergie et le rythme sont mesurés sur le son.
 - « Mes écoutes » : statistiques (semaine, moments de la journée, titres et artistes préférés) et historique complet.

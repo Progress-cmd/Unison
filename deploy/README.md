@@ -30,7 +30,7 @@
 | Ce qui change | Commande |
 | --- | --- |
 | **Unison** (nouvelle version, un tag) | `checkout` du tag, puis `sudo update.sh unison --build` |
-| **yt-dlp** (l'onglet Maintenance donne sa version et son âge) | `sudo update.sh unison --build`, sans changer de tag |
+| **yt-dlp** (l'onglet Maintenance donne sa version et son âge) | rien : le worker le met à jour chaque jour, dans `/srv/data/unison/youtube`. S'il n'y arrive plus : `sudo update.sh unison --build`, sans changer de tag |
 | **Le compose seul** (variables, Traefik, limites) | `sudo update.sh unison` |
 | **MariaDB** (épinglée par digest) | changer son tag et son digest dans le compose, puis `sudo update.sh unison` |
 
