@@ -30,6 +30,8 @@
             <p class="smart-description">{{ unmeasured }} titre{{ unmeasured > 1 ? 's' }} pas encore mesuré{{ unmeasured > 1 ? 's' }} : l'énergie et le rythme ne {{ unmeasured > 1 ? 'les' : 'le' }} trouvent pas.</p>
         {% endif %}
 
+        {% include 'library/_download.html.twig' with {kind: 'smart', id: playlist.id, name: playlist.name, seconds: list.seconds} only %}
+
         <div class="playlist-actions" data-controller="discover">
             {% if count %}
                 <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_smart_playlist_play', {id: playlist.id}) }}">

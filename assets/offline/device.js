@@ -1,0 +1,478 @@
+import exclusively from './exclusively.js';
+import network from './network.js';
+
+// What this device keeps, to listen without a network: the tracks and their covers, under their
+// own address, and the lists downloaded, under the address that describes them (OfflineController.php).
+// Shared with public/sw.js, which opens the page.
+const TRACKS = 'offline-tracks';
+const PAGES = 'offline-pages';
+const LISTS = '/offline-lists/';
+const OWNER = 'unison.offline.owner';
+const FORGET = 'unison.offline.forget';
+
+const isTrack = path => path.endsWith('/stream');
+
+function remember(key, value)
+{
+    try {
+        if (value === null) {
+            localStorage.removeItem(key);
+        } else {
+            localStorage.setItem(key, value);
+        }
+    } catch {
+        // Storage blocked.
+    }
+}
+
+function recall(key)
+{
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+class Device
+{
+    supported = 'caches' in window && 'serviceWorker' in navigator;
+    // Address → { key, kind, name, icon, page, tracks, paused, fixed, at }, the oldest first.
+    lists = new Map();
+    // The addresses of the tracks here.
+    here = new Set();
+    // Those that couldn't be downloaded: not tried again until Unison is opened again.
+    failed = new Set();
+    // The list being downloaded.
+    current = null;
+    ready = Promise.resolve();
+
+    constructor()
+    {
+        if (!this.supported) {
+            return;
+        }
+
+        try {
+            // Kept from page to page, unlike a <style>, which Turbo takes away.
+            this.sheet = new CSSStyleSheet();
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.sheet];
+        } catch {
+            // An old browser: no green ticks.
+        }
+
+        // Logged out: finishes what the page left didn't have time to.
+        this.ready = (recall(FORGET) ? this.forget() : this.read()).catch(() => {});
+
+        // Another tab may have downloaded, or removed.
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !this.current) {
+                this.read().catch(() => {});
+            }
+        });
+        window.addEventListener('unison:network', ({ detail }) => detail.online && this.account && this.update());
+    }
+
+    // On every page of a logged-in visitor.
+    async start(account)
+    {
+        if (!this.supported || this.account === account) {
+            return;
+        }
+
+        this.account = account;
+        await this.ready;
+
+        // Somebody else's music.
+        if (recall(OWNER) !== account && this.lists.size) {
+            await this.forget();
+        }
+
+        if (!this.lists.size) {
+            return;
+        }
+
+        this.openWithoutNetwork();
+
+        if (await network.check()) {
+            // The page opens first.
+            setTimeout(() => this.update(), 4000);
+        }
+    }
+
+    async read()
+    {
+        // open() would create it, and the service worker would stay for nothing.
+        if (!await caches.has(TRACKS)) {
+            this.lists = new Map();
+            this.here = new Set();
+            this.changed();
+
+            return;
+        }
+
+        const cache = await caches.open(TRACKS);
+        const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
+        const lists = await Promise.all(paths.filter(path => path.startsWith(LISTS)).map(async path => (await cache.match(path)).json()));
+
+        this.lists = new Map(lists.sort((a, b) => a.at - b.at).map(list => [list.key, list]));
+        this.here = new Set(paths.filter(isTrack));
+        this.changed();
+    }
+
+    has(url)
+    {
+        return this.here.has(url);
+    }
+
+    // The sound of a track, null if it isn't here (or if the system made room by itself).
+    async blob(url)
+    {
+        if (!this.has(url)) {
+            return null;
+        }
+
+        try {
+            const copy = await caches.match(url, { cacheName: TRACKS, ignoreVary: true });
+
+            return await copy.blob();
+        } catch {
+            this.here.delete(url);
+            this.changed();
+
+            return null;
+        }
+    }
+
+    // Every track here, once.
+    get tracks()
+    {
+        const tracks = [...this.lists.values()].flatMap(list => list.tracks).filter(track => this.has(track.url));
+
+        return [...new Map(tracks.map(track => [track.url, track])).values()];
+    }
+
+    // Null when the list isn't on this device.
+    status(key)
+    {
+        const list = this.lists.get(key);
+
+        if (!list) {
+            return null;
+        }
+
+        const here = list.tracks.filter(track => this.has(track.url));
+
+        return {
+            total: list.tracks.length,
+            done: here.length,
+            size: here.reduce((size, track) => size + track.size, 0),
+            complete: here.length === list.tracks.length,
+            running: Boolean(this.current) && !list.paused && this.missing(list).length > 0,
+        };
+    }
+
+    // The tracks still to download.
+    missing(list)
+    {
+        return list.tracks.filter(track => !this.has(track.url) && !this.failed.has(track.url));
+    }
+
+    // Downloads a list, or goes on with it. Throws the message to show.
+    async download(key)
+    {
+        this.failed.clear();
+
+        const known = this.lists.get(key);
+        const answer = await this.fetchList(key) ?? known;
+
+        if (!answer) {
+            throw new Error('Pas de connexion : impossible de télécharger.');
+        }
+
+        const list = { ...answer, key, paused: false, at: known?.at ?? Date.now() };
+        const needed = this.missing(list).reduce((size, track) => size + track.size, 0);
+        const { room } = await this.space();
+
+        if (needed > room) {
+            throw new Error('Pas assez de place sur cet appareil.');
+        }
+
+        remember(OWNER, this.account);
+        await this.save(list);
+        this.openWithoutNetwork();
+        // The browser won't make room with it by itself (granted or not, it goes on).
+        navigator.storage?.persist?.().catch(() => {});
+        this.run();
+    }
+
+    // What is already here stays.
+    async pause(key)
+    {
+        const list = this.lists.get(key);
+
+        if (!list) {
+            return;
+        }
+
+        list.paused = true;
+
+        if (this.current === key) {
+            this.abort?.abort();
+        }
+
+        await this.save(list);
+    }
+
+    async remove(key)
+    {
+        const list = this.lists.get(key);
+
+        this.lists.delete(key);
+
+        if (this.current === key) {
+            this.abort?.abort();
+        }
+
+        // The last one: nothing of Unison stays on the device.
+        if (!this.lists.size) {
+            await this.forget();
+
+            return;
+        }
+
+        if (list) {
+            const cache = await caches.open(TRACKS);
+
+            await cache.delete(LISTS + encodeURIComponent(key));
+            await this.prune(cache);
+        }
+
+        this.changed();
+    }
+
+    // Everything, when the account leaves the device.
+    async forget()
+    {
+        remember(FORGET, '1');
+        this.lists.clear();
+        this.here.clear();
+        this.abort?.abort();
+        this.changed();
+
+        await Promise.all([caches.delete(TRACKS), caches.delete(PAGES)]);
+        await (await navigator.serviceWorker.getRegistration('/'))?.unregister();
+
+        remember(OWNER, null);
+        remember(FORGET, null);
+    }
+
+    // The lists follow those of Unison, and what was interrupted goes on. By itself: not at the
+    // expense of a mobile plan (a phone that says so: Chrome).
+    async update(only = null)
+    {
+        const { type, saveData } = navigator.connection ?? {};
+
+        if (type === 'cellular' || saveData || !network.online) {
+            return;
+        }
+
+        for (const { key, fixed } of [...this.lists.values()]) {
+            if (fixed || (only && key !== only)) {
+                continue;
+            }
+
+            const answer = await this.fetchList(key);
+            // Removed meanwhile.
+            const list = this.lists.get(key);
+
+            // Gone from Unison, or no network: the copy stays as it is.
+            if (answer && list && JSON.stringify(answer.tracks) !== JSON.stringify(list.tracks)) {
+                await this.save({ ...list, ...answer });
+            }
+        }
+
+        if (this.lists.size && !this.current) {
+            await this.prune(await caches.open(TRACKS));
+        }
+
+        this.run();
+    }
+
+    // { room, used, quota } in bytes.
+    async space()
+    {
+        try {
+            const { quota, usage } = await navigator.storage.estimate();
+
+            return { room: Math.max(0, quota - usage), used: usage, quota };
+        } catch {
+            return { room: Infinity, used: 0, quota: Infinity };
+        }
+    }
+
+    // --- Internal helpers ---
+
+    async fetchList(key)
+    {
+        try {
+            const response = await fetch(key, { headers: { Accept: 'application/json' } });
+
+            return response.ok && !response.redirected ? await response.json() : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async save(list)
+    {
+        this.lists.set(list.key, list);
+
+        const cache = await caches.open(TRACKS);
+
+        await cache.put(LISTS + encodeURIComponent(list.key), new Response(JSON.stringify(list)));
+        this.changed();
+    }
+
+    async openWithoutNetwork()
+    {
+        try {
+            await navigator.serviceWorker.register('/sw.js');
+            (await navigator.serviceWorker.ready).active.postMessage('refresh');
+        } catch {
+            // Refused: the music kept still plays while a page is open.
+        }
+    }
+
+    // What no list has any more.
+    async prune(cache)
+    {
+        const wanted = new Set([...this.lists.values()].flatMap(list => list.tracks.flatMap(track => [track.url, track.cover])));
+
+        for (const request of await cache.keys()) {
+            const path = new URL(request.url).pathname;
+
+            if (!path.startsWith(LISTS) && !wanted.has(path)) {
+                await cache.delete(request);
+                this.here.delete(path);
+            }
+        }
+
+        this.changed();
+    }
+
+    run()
+    {
+        if (this.running) {
+            return;
+        }
+
+        this.running = true;
+
+        Promise.resolve(exclusively('download', () => this.downloadAll())).catch(() => {}).finally(() => {
+            this.running = false;
+            this.current = null;
+            this.changed();
+        });
+    }
+
+    next()
+    {
+        for (const list of this.lists.values()) {
+            const track = list.paused ? null : this.missing(list)[0];
+
+            if (track) {
+                return { list, track };
+            }
+        }
+
+        return null;
+    }
+
+    // One track at a time: the music playing goes first.
+    async downloadAll()
+    {
+        let next;
+
+        while ((next = this.next())) {
+            const { list, track } = next;
+
+            this.current = list.key;
+            this.abort = new AbortController();
+            this.changed();
+
+            try {
+                await this.fetchTrack(track, this.abort.signal);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    continue;
+                }
+
+                if (error.name === 'QuotaExceededError') {
+                    this.lists.forEach(other => { other.paused = true; });
+                    window.dispatchEvent(new CustomEvent('unison:notice', { detail: { message: 'Plus de place sur cet appareil : téléchargement arrêté.' } }));
+
+                    return;
+                }
+
+                // Goes on when the network is back.
+                if (!await network.check()) {
+                    return;
+                }
+
+                this.failed.add(track.url);
+            }
+        }
+    }
+
+    async fetchTrack(track, signal)
+    {
+        // no-store: not a second time in the browser's own cache.
+        const response = await fetch(track.url, { signal, cache: 'no-store' });
+
+        // Logged out: the answer is the login page.
+        if (!response.ok || response.redirected) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const cache = await caches.open(TRACKS);
+
+        if (track.cover && !await cache.match(track.cover)) {
+            // Without its cover, a track still plays.
+            await cache.add(track.cover).catch(() => {});
+        }
+
+        await cache.put(track.url, response);
+
+        // The list left the device meanwhile.
+        if (![...this.lists.values()].some(list => list.tracks.some(other => other.url === track.url))) {
+            if (this.lists.size) {
+                await cache.delete(track.url);
+            } else {
+                await caches.delete(TRACKS);
+            }
+
+            return;
+        }
+
+        this.here.add(track.url);
+        this.changed();
+    }
+
+    changed()
+    {
+        this.mark();
+        window.dispatchEvent(new CustomEvent('unison:offline'));
+    }
+
+    // The rows of these tracks, on any page and as soon as they appear: a tick, and not greyed
+    // without a network (offline.css draws both).
+    mark()
+    {
+        const rows = [...this.here].map(url => `.track-${url.match(/\d+/)[0]}`);
+
+        this.sheet?.replaceSync(rows.length ? `:is(${rows.join()}) { --tick: inline-block; --without-network: 1; }` : '');
+    }
+}
+
+export default new Device();

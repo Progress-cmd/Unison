@@ -7,8 +7,15 @@ import SleepTimer from '../player/sleep_timer.js';
 import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
 import Volume from '../player/volume.js';
+import device from '../offline/device.js';
+import { recordListen, sendWaitingListens } from '../offline/listens.js';
+import network from '../offline/network.js';
 import { reportError } from '../error_reporter.js';
 import { doubleSubmitToken } from '../csrf_token.js';
+
+// The network back sooner than this: the music it stopped goes on by itself. Later, it would start in
+// somebody's pocket.
+const TUNNEL = 5 * 60 * 1000;
 
 // The look of the player, kept on this device like the light or dark theme.
 const MOOD_KEY = 'unison.player-mood';
@@ -96,6 +103,8 @@ export default class extends Controller
     // When the <audio> fails (network lost): where it was, and how many reloads in a row.
     errorPosition = null;
     failures = 0;
+    // When the music stopped for want of a network.
+    lostAt = null;
 
     initialize()
     {
@@ -134,6 +143,8 @@ export default class extends Controller
             (from, to) => this.moveTrack(from, to),
         );
         this.restoreState();
+        window.addEventListener('unison:network', ({ detail }) => this.networkChanged(detail.online));
+        sendWaitingListens(this.listenUrlValue, this.listenTokenValue);
 
         if ('mediaSession' in navigator) {
             navigator.mediaSession.setActionHandler('play', () => this.resume());
@@ -232,7 +243,7 @@ export default class extends Controller
         this.notify(`« ${origin.title} » lancé.`);
     }
 
-    // A tile that has nothing to play yet.
+    // A tile that has nothing to play yet, a download that stops: something to say.
     stationEmpty(event)
     {
         this.notify(event.detail.message);
@@ -363,7 +374,9 @@ export default class extends Controller
             return;
         }
 
-        if (this.index >= this.queue.length - 1 && this.repeat === 'off') {
+        const next = this.upcomingIndex(this.repeat !== 'off');
+
+        if (next === -1) {
             return;
         }
 
@@ -372,18 +385,20 @@ export default class extends Controller
             this.judgeOutside(false);
         }
 
-        this.index = (this.index + 1) % this.queue.length;
+        this.index = next;
         this.loadCurrent();
     }
 
     previous()
     {
-        if (this.audio.currentTime > 3 || this.index === 0) {
+        const before = this.queue.slice(0, this.index).findLastIndex(track => this.canPlay(track));
+
+        if (this.audio.currentTime > 3 || before === -1) {
             this.audio.currentTime = 0;
             return;
         }
 
-        this.index--;
+        this.index = before;
         this.loadCurrent();
     }
 
@@ -481,7 +496,7 @@ export default class extends Controller
         this.audio = incoming;
         this.volume.startCrossfade(incoming, next);
         this.sound.use(incoming);
-        this.index = (this.index + 1) % this.queue.length;
+        this.index = this.upcomingIndex();
         this.showTrack();
         this.updateDuration();
         this.showPlaying();
@@ -1151,7 +1166,7 @@ export default class extends Controller
             this.next();
         } else {
             // Over, and it doesn't repeat: back to the first track.
-            this.waitAt(0);
+            this.waitAt(Math.max(0, this.queue.findIndex(track => this.canPlay(track))));
         }
     }
 
@@ -1159,14 +1174,14 @@ export default class extends Controller
     waitAt(index)
     {
         this.index = index;
-        this.loadCurrent(false);
+        const ready = this.loadCurrent(false);
 
         // showPaused() leaves the notification on "playing" when a track ends: here nothing follows.
         if ('mediaSession' in navigator) {
             navigator.mediaSession.playbackState = 'paused';
         }
 
-        this.saveState();
+        ready.then(() => this.saveState());
     }
 
     // The <audio> failed, most often because the network was cut while it was fetching
@@ -1181,6 +1196,16 @@ export default class extends Controller
         this.failures++;
 
         clearTimeout(this.retryTimer);
+
+        // Known by the next try. Without a network, no try: networkChanged() goes on.
+        network.check();
+
+        if (!network.online) {
+            this.lostAt ??= Date.now();
+            this.showPaused();
+
+            return;
+        }
 
         if (this.failures > 5) {
             this.showPaused();
@@ -1203,6 +1228,25 @@ export default class extends Controller
                 this.reload();
             }
         }, Math.min(2000 * this.failures, 15000));
+    }
+
+    networkChanged(online)
+    {
+        if (!online) {
+            // The next track may change: one that is here.
+            this.prepareAhead();
+
+            return;
+        }
+
+        sendWaitingListens(this.listenUrlValue, this.listenTokenValue);
+
+        if (this.lostAt && this.audio.error && Date.now() - this.lostAt < TUNNEL) {
+            this.failures = 0;
+            this.reload();
+        }
+
+        this.lostAt = null;
     }
 
     // --- Internal helpers ---
@@ -1252,10 +1296,18 @@ export default class extends Controller
         this.audio.play().catch(() => {});
     }
 
-    reload()
+    async reload()
     {
         const track = this.queue[this.index];
         const position = this.errorPosition ?? this.audio.currentTime;
+
+        if (device.has(track.url)) {
+            await this.cache.open(track.url);
+
+            if (track !== this.queue[this.index]) {
+                return;
+            }
+        }
 
         this.audio.src = this.sourceOf(track);
 
@@ -1266,14 +1318,32 @@ export default class extends Controller
         this.audio.play().catch(() => {});
     }
 
+    // Without a network, only what is on this device, or already in memory.
+    canPlay(track)
+    {
+        return network.online || device.has(track.url) || this.cache.get(track.url) !== null;
+    }
+
+    // Where the track after the current one is in the queue; -1 at its end.
+    upcomingIndex(wrap = this.repeat === 'all')
+    {
+        for (let i = this.index + 1; i <= this.index + this.queue.length; i++) {
+            if (i >= this.queue.length && !wrap) {
+                break;
+            }
+
+            if (this.canPlay(this.queue[i % this.queue.length])) {
+                return i % this.queue.length;
+            }
+        }
+
+        return -1;
+    }
+
     // The track after the current one, as next() would pick it; null at the end of the queue.
     upcomingTrack()
     {
-        if (this.index < this.queue.length - 1) {
-            return this.queue[this.index + 1];
-        }
-
-        return this.repeat === 'all' ? this.queue[0] : null;
+        return this.queue[this.upcomingIndex()] ?? null;
     }
 
     // The local copy of a track when playing from memory, else its stream address.
@@ -1324,6 +1394,20 @@ export default class extends Controller
             }
         }
 
+        // Kept on this device: read first, which takes a moment. Otherwise the sound is asked for at
+        // once, as a phone only lets it start right after the tap.
+        if (!this.cache.get(track.url) && device.has(track.url)) {
+            await this.cache.open(track.url);
+
+            if (track !== this.queue[this.index]) {
+                return;
+            }
+        }
+
+        if (autoplay && !this.canPlay(track)) {
+            this.notify(`Pas de connexion : « ${track.title} » n'est pas sur cet appareil.`);
+        }
+
         // From memory when downloaded ahead, else streamed (the first track starts at once).
         this.audio.src = this.sourceOf(track);
         this.volume.setTrack(track);
@@ -1352,6 +1436,7 @@ export default class extends Controller
         clearTimeout(this.retryTimer);
         this.errorPosition = null;
         this.failures = 0;
+        this.lostAt = null;
         this.crossfadeTried = null;
 
         document.documentElement.dataset.currentUrl = track.url;
@@ -1678,7 +1763,20 @@ export default class extends Controller
 
     async restoreState()
     {
-        const response = await fetch(this.loadUrlValue);
+        await device.ready;
+
+        const response = await fetch(this.loadUrlValue).catch(() => null);
+
+        // A track was started while waiting.
+        if (this.queue.length) {
+            return;
+        }
+
+        if (!response) {
+            this.loadFromDevice();
+
+            return;
+        }
 
         if (response.status === 204) {
             this.loadRandom();
@@ -1721,11 +1819,24 @@ export default class extends Controller
         this.loadCurrent(false);
     }
 
+    // Opened without a network: what this device keeps, in any order, ready to play.
+    loadFromDevice()
+    {
+        const tracks = this.shuffled(device.tracks);
+
+        if (tracks.length) {
+            this.queue = tracks;
+            this.sourceQueue = tracks;
+            this.index = 0;
+            this.loadCurrent(false);
+        }
+    }
+
     async loadRandom()
     {
-        const response = await fetch(this.randomUrlValue);
+        const response = await fetch(this.randomUrlValue).catch(() => null);
 
-        if (response.status !== 200) {
+        if (response?.status !== 200 || this.queue.length) {
             return;
         }
 
@@ -1964,12 +2075,9 @@ export default class extends Controller
             window.dispatchEvent(new CustomEvent('unison:groove'));
         }
 
-        fetch(this.listenUrlValue, {
-            method: 'POST',
-            body: JSON.stringify({'track': this.queue[this.index].id, '_token': doubleSubmitToken(this.listenTokenValue)}),
-            keepalive: true,
-        })
-            .then(response => response.status === 200 ? response.json() : null)
+        // Without a network, it waits on the device and leaves later.
+        recordListen(this.listenUrlValue, this.listenTokenValue, id)
+            .then(response => response?.status === 200 ? response.json() : null)
             .then(data => data?.milestone && this.celebrate(data.milestone))
             .catch(() => {});
     }
