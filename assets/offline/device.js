@@ -7,6 +7,7 @@ import network from './network.js';
 // Shared with public/sw.js, which opens the page.
 const TRACKS = 'offline-tracks';
 const PAGES = 'offline-pages';
+const VISITED = 'offline-visited';
 const LISTS = '/offline-lists/';
 // The tracks downloaded one by one: a list this device makes by itself, unknown to Unison.
 const SINGLES = 'singles';
@@ -371,7 +372,7 @@ class Device
         this.abort?.abort();
         this.changed();
 
-        await Promise.all([caches.delete(TRACKS), caches.delete(PAGES)]);
+        await Promise.all([caches.delete(TRACKS), caches.delete(PAGES), caches.delete(VISITED)]);
         await (await navigator.serviceWorker.getRegistration('/'))?.unregister();
 
         remember(OWNER, null);
@@ -449,9 +450,22 @@ class Device
     {
         try {
             await navigator.serviceWorker.register('/sw.js');
-            (await navigator.serviceWorker.ready).active.postMessage('refresh');
+
+            const { active } = await navigator.serviceWorker.ready;
+
+            this.askForPages(active);
+            // Another version of it takes over: it is asked too.
+            navigator.serviceWorker.oncontrollerchange = () => this.askForPages(navigator.serviceWorker.controller);
         } catch {
             // Refused: the music kept still plays while a page is open.
+        }
+    }
+
+    // Those of the lists open without a network, even if nobody has opened them since.
+    askForPages(worker)
+    {
+        if (this.lists.size) {
+            worker?.postMessage({ refresh: true, pages: [...this.lists.values()].map(list => list.page).filter(Boolean) });
         }
     }
 
