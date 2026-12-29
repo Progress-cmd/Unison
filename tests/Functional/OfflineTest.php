@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\History\Entity\Listen;
 use App\Library\Entity\FavoriteTrack;
 use App\Library\Entity\Track;
+use App\Playback\Outside\OutsideTracks;
 use App\Playlist\Entity\SmartPlaylist;
 use App\Playlist\Smart\SmartSort;
 use App\Tests\Support\AppTestCase;
@@ -51,6 +52,24 @@ final class OfflineTest extends AppTestCase
         self::assertSame(['Deux'], array_column($this->list('favorites')['tracks'], 'title'));
         self::assertCount(2, $this->list('album', $album->getId())['tracks']);
         self::assertSame('100 % Daft Punk', $this->list('artist', $artist->getId())['name']);
+    }
+
+    public function testDescribesOneTrack(): void
+    {
+        $user = $this->user();
+        $track = $this->withFile($this->track($user, 'Seul'), 'abc');
+        $discovery = $this->track($user, 'Ailleurs');
+        $discovery->passThrough(OutsideTracks::fileUntil());
+        $this->withFile($this->save($discovery));
+        $lost = $this->track($user, 'Perdu');
+        $this->browser->loginUser($user);
+
+        $item = $this->list('track', $track->getId());
+        self::assertSame(['Seul', 3, 200], [$item['title'], $item['size'], $item['duration']]);
+        self::assertSame('Ailleurs', $this->list('track', $discovery->getId())['title']);
+
+        $this->browser->request('GET', '/library/offline/track/'.$lost->getId());
+        self::assertResponseStatusCodeSame(404);
     }
 
     // A random playlist is drawn again each day: the device keeps its own draw.

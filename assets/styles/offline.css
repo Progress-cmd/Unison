@@ -43,6 +43,28 @@
     display: none;
 }
 
+/* The same, for one track, in its options. */
+.track-options-list .download-icon {
+    flex: none;
+}
+
+.track-options-list [data-state="none"] .download-icon--get,
+.track-options-list [data-state="running"] .download-icon--stop,
+.track-options-list [data-state="remove"] .download-icon--remove,
+.track-options-list [data-state="done"] .download-icon--done {
+    display: flex;
+}
+
+.track-options-list button:disabled {
+    background: none;
+    color: var(--color-text-muted);
+    cursor: default;
+}
+
+.track-options-list [data-state="done"] svg {
+    color: var(--color-success);
+}
+
 /* --- Rows: --tick and --without-network come from device.js, for the tracks on this device --- */
 
 .track .track-artists::before {

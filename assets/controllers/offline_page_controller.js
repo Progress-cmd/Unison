@@ -90,11 +90,13 @@ export default class extends Controller
 
         row.querySelector('.offline-list-name').textContent = list.name;
         row.querySelector('.offline-list-note').textContent = complete
-            ? `${list.kind} · ${total} ${titles} · ${this.weight(size)}`
+            ? [list.kind, `${total} ${titles}`, this.weight(size)].filter(Boolean).join(' · ')
             : `${running ? 'Téléchargement' : 'Incomplet'} · ${done} / ${total} ${titles}`;
         row.querySelector('.offline-list-remove').setAttribute('aria-label', `Retirer « ${list.name} » de cet appareil`);
         row.querySelector('.offline-list-resume').hidden = complete || running;
-        row.querySelector('.offline-list-page').href = list.page;
+        // The tracks downloaded one by one have no page.
+        row.querySelector('.offline-list-page').hidden = !list.page;
+        row.querySelector('.offline-list-page').href = list.page ?? '';
         this.fillTracks(row);
     }
 

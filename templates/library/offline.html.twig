@@ -22,7 +22,7 @@
             <p class="offline-room-note" data-offline-page-target="room"></p>
         </section>
 
-        <p class="offline-empty" data-offline-page-target="empty" hidden>Rien pour l'instant. Ouvre une playlist, un album ou tes favoris, puis touche « Télécharger ».</p>
+        <p class="offline-empty" data-offline-page-target="empty" hidden>Rien pour l'instant. Ouvre une playlist, un album ou tes favoris, puis touche « Télécharger ». Pour un seul titre, passe par ses options (⋮).</p>
         <ul class="offline-lists" data-offline-page-target="lists"></ul>
     </div>
 
@@ -67,7 +67,7 @@
             <button type="button" class="icon-btn" aria-haspopup="dialog" data-action="track-options#open">{{ ux_icon('material-symbols:more-vert') }}</button>
         </li>
     </template>
-    {% for icon, file in {playlist: 'queue-music', favorites: 'favorite', smart: 'auto-awesome-outline', album: 'album'} %}
+    {% for icon, file in {playlist: 'queue-music', favorites: 'favorite', smart: 'auto-awesome-outline', album: 'album', track: 'download'} %}
         <template data-offline-page-target="icon" data-icon="{{ icon }}">{{ ux_icon('material-symbols:' ~ file) }}</template>
     {% endfor %}
 </div>
