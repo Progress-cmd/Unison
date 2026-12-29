@@ -8,6 +8,7 @@ import SoundAnalyser from '../player/sound_analyser.js';
 import TrackCache from '../player/track_cache.js';
 import Volume from '../player/volume.js';
 import device from '../offline/device.js';
+import { keepQueue, lastQueue } from '../offline/last_queue.js';
 import { recordListen, sendWaitingListens } from '../offline/listens.js';
 import network from '../offline/network.js';
 import { reportError } from '../error_reporter.js';
@@ -1258,6 +1259,12 @@ export default class extends Controller
         }
 
         this.markOutOfReach();
+
+        // Where the music went meanwhile: the server still has the place it left it at.
+        if (this.unsaved) {
+            this.saveState();
+        }
+
         sendWaitingListens(this.listenUrlValue, this.listenTokenValue);
 
         if (this.lostAt && this.audio.error && Date.now() - this.lostAt < TUNNEL) {
@@ -1860,14 +1867,23 @@ export default class extends Controller
             repeatMode: this.repeat,
             radio: this.radio.origin?.id ?? null,
             station: this.radio.origin?.station ?? null,
+        };
+
+        // Something to play without a network: the queue is kept here too.
+        if (device.here.size) {
+            keepQueue(this.queue, { ...state, radio: this.radio.origin?.station ? null : this.radio.origin, station: this.radio.origin?.station ? this.radio.origin : null });
+        }
+
+        const body = {
+            ...state,
             _token: doubleSubmitToken(this.saveTokenValue),
         };
 
         fetch(this.saveUrlValue, {
             method: 'POST',
-            body: JSON.stringify(state),
+            body: JSON.stringify(body),
             keepalive: true,
-        }).catch(() => {});
+        }).then(() => { this.unsaved = false; }, () => { this.unsaved = true; });
     }
 
     async restoreState()
@@ -1896,13 +1912,18 @@ export default class extends Controller
             return;
         }
 
-        const state = await response.json();
+        if (!this.resumeFrom(await response.json())) {
+            this.loadRandom();
+        }
+    }
+
+    // The queue where it was left, ready to play. False when nothing is left of it.
+    resumeFrom(state)
+    {
         const { tracks, index } = playable(state.queue, state.currentIndex);
 
         if (!tracks.length) {
-            this.loadRandom();
-
-            return;
+            return false;
         }
 
         this.queue = tracks;
@@ -1922,16 +1943,44 @@ export default class extends Controller
         this.setShuffle(state.shuffle);
         this.setRepeat(state.repeatMode);
 
-        this.audio.addEventListener('loadedmetadata', () => {
-            this.audio.currentTime = state.position;
-        }, { once: true });
+        // Without a network, the first track that is here from there on, or from the start.
+        if (!this.canPlay(this.queue[this.index])) {
+            this.index = Math.max(this.upcomingIndex(true), 0);
+        } else {
+            this.audio.addEventListener('loadedmetadata', () => {
+                this.audio.currentTime = state.position;
+            }, { once: true });
+        }
 
         this.loadCurrent(false);
+
+        return true;
     }
 
-    // Opened without a network: what this device keeps, in any order, ready to play.
-    loadFromDevice()
+    // Opened without a network: the last queue, or what this device keeps, in any order, if none of
+    // it is here.
+    async loadFromDevice()
     {
+        // Known before the tracks are chosen.
+        await network.check();
+
+        // A track was started while waiting.
+        if (this.queue.length) {
+            return;
+        }
+
+        const last = lastQueue();
+
+        if (last?.queue.some(track => this.canPlay(track))) {
+            // Those here come with the drawing of their sound.
+            const here = new Map(device.tracks.map(track => [track.id, track]));
+            const known = track => ({ ...track, ...here.get(track.id) });
+
+            this.resumeFrom({ ...last, queue: last.queue.map(known), sourceQueue: last.sourceQueue.map(known) });
+
+            return;
+        }
+
         const tracks = this.shuffled(device.tracks);
 
         if (tracks.length) {
