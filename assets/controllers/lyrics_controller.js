@@ -85,8 +85,11 @@ export default class extends Controller
     {
         const without = { none: 'Pas de paroles', instrumental: 'Instrumental' }[kind];
 
+        const button = this.openTextTarget.closest('button');
+
         this.openTextTarget.textContent = without ?? 'Paroles';
-        this.openTextTarget.closest('button').disabled = Boolean(without);
+        button.title = this.openTextTarget.textContent;
+        button.disabled = Boolean(without);
     }
 
     async show()

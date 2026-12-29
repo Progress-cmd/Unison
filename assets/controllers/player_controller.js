@@ -43,7 +43,6 @@ export default class extends Controller
         'queueLocate',
         'favorite',
         'favoriteTrack',
-        'add',
         'tip',
         'tipBrowser',
         'queueToggle',
@@ -651,6 +650,11 @@ export default class extends Controller
             });
         }
 
+        this.keepMood(mood);
+    }
+
+    keepMood(mood)
+    {
         try {
             localStorage.setItem(MOOD_KEY, mood ? 'on' : 'off');
         } catch {
@@ -679,6 +683,17 @@ export default class extends Controller
     // Phone, full screen: the queue takes the place of the cover, and back.
     toggleQueue()
     {
+        // The sliders of the mood leave it no room: back to the ordinary player, open on the queue.
+        if (this.element.classList.contains('is-mood')) {
+            this.keepMood(false);
+            this.animate(() => {
+                this.setMood(false);
+                this.setQueueOpen(true);
+            });
+
+            return;
+        }
+
         this.setQueueOpen(!this.element.classList.contains('is-queue-open'));
     }
 
@@ -1863,8 +1878,6 @@ export default class extends Controller
         const track = this.queue[this.index];
 
         this.favoriteTrackTarget.value = track.id;
-        this.addTarget.dataset.playlistPickerUrlParam = track.playlistsUrl;
-        this.addTarget.dataset.playlistPickerTitleParam = track.title;
         // The ⋮ of the detailed player opens the options of this track.
         this.optionsTarget.dataset.track = JSON.stringify(track);
 

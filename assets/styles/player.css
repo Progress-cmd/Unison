@@ -235,16 +235,10 @@
     height: 26px;
 }
 
-/* --- "+" (add to a playlist): only in the detailed card --- */
-
-.player-add {
-    display: none;
-}
-
 /* --- Detailed card --- */
 
-/* From top to bottom: close, cover, "+" and heart, times, waveform,
-   title, controls, volume, then the queue. Its other look: player-mood.css. */
+/* From top to bottom: close and the tools, cover, title and heart, waveform, times,
+   controls, volume, then the queue. Its other look: player-mood.css. */
 .player.is-expanded {
     inset: 0;
     z-index: 10;
@@ -254,10 +248,9 @@
     grid-template-areas:
         "close tools options"
         "cover cover cover"
-        "add . favorite"
-        "elapsed . duration"
+        "track track favorite"
         "wave wave wave"
-        "track track track"
+        "elapsed . duration"
         "controls controls controls"
         "volume volume volume"
         "upcoming upcoming upcoming";
@@ -295,18 +288,6 @@
     margin-bottom: 4px;
     border-radius: 12px;
     box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
-}
-
-.player.is-expanded .player-add {
-    display: flex;
-    grid-area: add;
-    justify-self: start;
-    padding: 8px;
-}
-
-.player.is-expanded .player-add svg {
-    width: 22px;
-    height: 22px;
 }
 
 .player.is-expanded .player-favorite {
@@ -352,9 +333,8 @@
 /* The title button now only holds the title and the artists. */
 .player.is-expanded .player-track {
     grid-area: track;
-    justify-content: center;
-    margin-top: 4px;
-    text-align: center;
+    justify-content: flex-start;
+    text-align: left;
 }
 
 .player.is-expanded .track-info {
@@ -363,13 +343,9 @@
     gap: 2px;
 }
 
-.player.is-expanded .player-track .player-artists {
-    justify-content: center;
-}
-
 /* Only the current track's title: the rows of the queue keep their own size. */
 .player.is-expanded .player-track .track-title {
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 600;
 }
 
@@ -638,28 +614,21 @@
     font-size: 12px;
 }
 
-/* « Paroles » and « File d'attente » only exist in the phone's full-screen player (see below). */
-.player-pills {
-    display: none;
-}
-
 /* --- Phone: full-screen player that fits the screen --- */
 
 /* Nothing to scroll: the cover takes the space left by the other rows, and the queue
-   shows in the cover's place behind the « File d'attente » button. */
+   shows in the cover's place behind the button « File ». */
 @media (max-width: 1023px) {
     .player.is-expanded {
-        grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto auto;
+        grid-template-rows: auto minmax(0, 1fr) repeat(5, auto);
         grid-template-areas:
-            "close tools options"
+            "close . options"
             "cover cover cover"
-            "add . favorite"
-            "elapsed . duration"
+            "track track favorite"
             "wave wave wave"
-            "track track track"
+            "elapsed . duration"
             "controls controls controls"
-            "volume volume volume"
-            "queue queue queue";
+            "tools tools tools";
         align-content: stretch;
         gap: 10px 16px;
         padding: calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));
@@ -697,41 +666,9 @@
         overscroll-behavior: contain;
     }
 
-    .player.is-expanded .player-pills {
-        grid-area: queue;
-        justify-self: center;
-        display: flex;
-        gap: 8px;
-    }
-
-    .player-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 14px;
-        background: none;
-        border: 1px solid rgb(255 255 255 / 20%);
-        border-radius: 999px;
-        color: rgb(255 255 255 / 80%);
-        font: inherit;
-        font-size: 13px;
-        cursor: pointer;
-    }
-
-    .player-pill svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .player-pill:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-
-    .player-pill[aria-pressed="true"] {
-        border-color: var(--color-accent);
-        color: white;
-        background: rgb(255 255 255 / 8%);
+    /* The phone has its own buttons for it; also in the audio settings. */
+    .player.is-expanded .player-volume {
+        display: none;
     }
 
     /* No other track in the queue: no button. */
@@ -876,7 +813,7 @@
         max-height: none;
         border-radius: 20px;
         /* At least a few tracks of the queue: on a very short window, the card scrolls instead. */
-        grid-template-rows: repeat(8, auto) minmax(120px, 1fr);
+        grid-template-rows: repeat(7, auto) minmax(120px, 1fr);
         align-content: stretch;
     }
 
@@ -986,25 +923,13 @@
 
 /* --- « Paramètres audio » --- */
 
-/* The buttons (mode « Ambiance », audio settings): in the bar on a computer (after the volume), in
-   the top row of the detailed player, next to ⋮. Never in the phone's mini-player. */
+/* Lyrics, queue, mode « Ambiance », audio settings. On a computer, icons in the bar (after the volume)
+   and at the top of the detailed player, next to ⋮. On a phone, a row at the bottom of the full
+   screen, with their names; never in the mini-player. */
 .player-tools {
     display: none;
     align-items: center;
     gap: 6px;
-}
-
-@media (min-width: 1024px) {
-    .player-tools {
-        display: flex;
-        flex: none;
-    }
-}
-
-@media (max-width: 1023px) {
-    .player:not(.is-mood) .player-lyrics {
-        display: none;
-    }
 }
 
 .player.is-expanded .player-tools {
@@ -1018,6 +943,11 @@
     padding: 6px;
 }
 
+.player-tools .icon-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .player-tools svg {
     width: 22px;
     height: 22px;
@@ -1028,6 +958,19 @@
     height: 24px;
 }
 
+@media (min-width: 1024px) {
+    .player-tools {
+        display: flex;
+        flex: none;
+    }
+
+    /* The queue is always in the card. */
+    .player-queue-toggle,
+    .player-tool-name {
+        display: none;
+    }
+}
+
 /* On: lit, like the heart. */
 .player-mood-toggle {
     border-radius: 50%;
@@ -1036,6 +979,57 @@
 .player-mood-toggle[aria-pressed="true"] {
     background: white;
     color: black;
+}
+
+@media (max-width: 1023px) {
+    .player.is-expanded .player-tools {
+        justify-self: stretch;
+        align-items: stretch;
+        gap: 0;
+        margin-top: 4px;
+        padding-top: 8px;
+        border-top: 1px solid rgb(255 255 255 / 14%);
+    }
+
+    /* As wide as one another: they don't move when a name changes. */
+    .player-tools .icon-btn {
+        position: relative;
+        flex: 1 1 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        padding: 4px 0;
+        color: rgb(255 255 255 / 75%);
+        font-family: inherit;
+        font-size: 12px;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    /* On: the icon in a white pill, the name lit. */
+    .player-tools svg {
+        box-sizing: content-box;
+        padding: 3px 14px;
+        border-radius: 999px;
+    }
+
+    .player-tools [aria-pressed="true"] {
+        background: none;
+        color: white;
+    }
+
+    .player-tools [aria-pressed="true"] svg {
+        background: white;
+        color: black;
+    }
+
+    .player-tools .player-sleep {
+        position: absolute;
+        top: 0;
+        left: calc(50% + 16px);
+        font-size: 11px;
+    }
 }
 
 /* The time left, beside the icon. */

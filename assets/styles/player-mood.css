@@ -163,32 +163,20 @@
 @media (max-width: 1023px) {
     .player.is-mood.is-expanded {
         grid-template-columns: 84px minmax(0, 1fr) auto;
-        grid-template-rows: repeat(5, auto) minmax(0, 1fr);
+        grid-template-rows: repeat(5, auto) minmax(0, 1fr) auto;
         grid-template-areas:
-            "close tools options"
+            "close . options"
             "cover track favorite"
-            "elapsed . duration"
             "wave wave wave"
+            "elapsed . duration"
             "controls controls controls"
-            "mood mood mood";
+            "mood mood mood"
+            "tools tools tools";
     }
 
     .player.is-mood.is-expanded .track-cover {
         width: 84px;
         border-radius: 8px;
-    }
-
-    .player.is-mood.is-expanded .player-track {
-        margin: 0;
-        text-align: left;
-    }
-
-    .player.is-mood.is-expanded .player-track .player-artists {
-        justify-content: flex-start;
-    }
-
-    .player.is-mood.is-expanded :is(.player-add, .player-volume, .player-pills) {
-        display: none;
     }
 
     .player.is-mood.is-expanded .player-mood {
@@ -210,10 +198,9 @@
         grid-template-areas:
             "close tools tools options"
             "mood cover cover cover"
-            "mood add . favorite"
-            "mood elapsed . duration"
+            "mood track track favorite"
             "mood wave wave wave"
-            "mood track track track"
+            "mood elapsed . duration"
             "mood controls controls controls"
             "mood volume volume volume"
             "mood upcoming upcoming upcoming";

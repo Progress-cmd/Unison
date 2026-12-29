@@ -83,16 +83,6 @@
         </span>
     </button>
 
-    <button
-        class="icon-btn player-add"
-        type="button"
-        aria-label="Ajouter à une playlist"
-        data-player-target="add"
-        data-action="playlist-picker#open"
-    >
-        {{ ux_icon('material-symbols:playlist-add') }}
-    </button>
-
     <form class="player-favorite" action="{{ path('app_favorite_toggle') }}" method="post">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('favorite_toggle') }}">
         <input type="hidden" name="track" data-player-target="favoriteTrack">
@@ -189,7 +179,28 @@
         >
     </div>
 
+    {# One group, two looks: icons at the end of the bar on a computer, a row with their names at the bottom
+       of the phone's full screen. #}
     <div class="player-tools">
+        {# Its name also says when there are none (lyrics_controller.js). #}
+        <button type="button" class="icon-btn" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
+            {{ ux_icon('material-symbols:lyrics-outline') }}
+            <span class="player-tool-name" data-lyrics-target="openText">Paroles</span>
+        </button>
+
+        {# Phone only: shows the queue in place of the cover, so nothing needs scrolling. #}
+        <button
+            type="button"
+            class="icon-btn player-queue-toggle"
+            aria-pressed="false"
+            aria-label="Afficher la file d'attente"
+            data-player-target="queueToggle"
+            data-action="player#toggleQueue"
+        >
+            {{ ux_icon('material-symbols:queue-music') }}
+            <span class="player-tool-name">File</span>
+        </button>
+
         {# The other look of the player: the sliders of the mood beside the track (.is-mood). #}
         <button
             type="button"
@@ -201,18 +212,15 @@
             data-action="player#toggleMood"
         >
             {{ ux_icon('material-symbols:auto-awesome-outline') }}
+            <span class="player-tool-name">Ambiance</span>
         </button>
 
-        {# On a computer, or in the mode « Ambiance »; otherwise the phone has its own button, below. #}
-        <button type="button" class="icon-btn player-lyrics" aria-label="Paroles" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
-            {{ ux_icon('material-symbols:lyrics-outline') }}
-        </button>
-
-        {# Volume in percent and audio output: in the bar on a computer, in the detailed player. #}
+        {# Volume, sleep timer, crossfade, audio output. #}
         <button
             type="button"
             class="icon-btn player-settings"
             aria-label="Paramètres audio"
+            title="Paramètres audio"
             aria-haspopup="dialog"
             data-player-target="settings"
             data-action="audio-settings#open"
@@ -220,6 +228,7 @@
             {# Sleep timer: the time left. #}
             <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
             {{ ux_icon('material-symbols:tune') }}
+            <span class="player-tool-name">Réglages</span>
         </button>
     </div>
 
@@ -227,26 +236,6 @@
     <turbo-frame id="player-mood" class="player-mood" src="{{ path('app_mood') }}" loading="lazy">
         <p class="mood-count">Chargement…</p>
     </turbo-frame>
-
-    {# Phone, full screen. #}
-    <div class="player-pills">
-        <button type="button" class="player-pill" aria-haspopup="dialog" data-action="lyrics#open">
-            {{ ux_icon('material-symbols:lyrics-outline') }}
-            <span data-lyrics-target="openText">Paroles</span>
-        </button>
-        {# Shows the queue in place of the cover, so nothing needs scrolling. #}
-        <button
-            type="button"
-            class="player-pill player-queue-toggle"
-            aria-pressed="false"
-            aria-label="Afficher la file d'attente"
-            data-player-target="queueToggle"
-            data-action="player#toggleQueue"
-        >
-            {{ ux_icon('material-symbols:queue-music') }}
-            <span>File d'attente</span>
-        </button>
-    </div>
 
     {% include 'playback/_lyrics.html.twig' %}
 
