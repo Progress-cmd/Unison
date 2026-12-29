@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Importer « {{ list.name }} »{% endblock %}
+
+{% block section %}import{% endblock %}
+
+{% block body %}
+{% set count = list.songs|length %}
+{% set missing = count - here|length %}
+<a class="back-link" href="{{ path('app_import') }}">
+    {{ ux_icon('material-symbols:arrow-back') }}
+    Importer
+</a>
+<header class="import-header">
+    <h1>{{ list.name }}</h1>
+    <p class="import-subtitle">Playlist Spotify{{ list.by ? ' de ' ~ list.by }} · {{ count }} titre{{ count > 1 ? 's' }}</p>
+</header>
+
+{% if count == 0 %}
+    <p class="import-card">Cette playlist ne contient aucun titre que Spotify laisse voir.</p>
+{% else %}
+    <form class="import-card spotify-import" method="post" action="{{ path('app_import_spotify_start', {code: code}) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('import_spotify') }}">
+        <p class="spotify-count">
+            {% if missing == 0 %}
+                Tous ses titres sont déjà dans la bibliothèque.
+            {% else %}
+                <strong>{{ missing }}</strong> titre{{ missing > 1 ? 's' }} à importer{{ here is not empty ? ', ' ~ here|length ~ ' déjà dans la bibliothèque' }}.
+            {% endif %}
+        </p>
+        {% if missing %}
+            <p class="spotify-note">Compte environ une minute par titre. Tu peux fermer Unison pendant ce temps.</p>
+        {% endif %}
+        {% if list.cut %}
+            <p class="spotify-note">Spotify ne montre que les {{ constant('App\\Import\\Spotify\\SpotifyEmbed::MAX') }} premiers titres. S'il y en a d'autres, mets-les dans une deuxième playlist Spotify, puis importe-la dans la même playlist Unison.</p>
+        {% endif %}
+        <div class="spotify-into">
+            <label for="spotify-playlist">Dans</label>
+            <select id="spotify-playlist" name="playlist">
+                <option value="0">Nouvelle playlist « {{ list.name|slice(0, 50) }} »</option>
+                {% for playlist in playlists %}
+                    <option value="{{ playlist.id }}"{{ same and same.id == playlist.id ? ' selected' }}>{{ playlist.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn">Importer</button>
+        </div>
+    </form>
+
+    {# What is missing first: before the import, what it brings; after, what wasn't found. #}
+    {% for title, wanted in {'À importer': false, 'Déjà dans la bibliothèque': true} %}
+        {% set songs = list.songs|filter((song, i) => (here[i] is defined) == wanted) %}
+        {% if songs is not empty %}
+            <details class="spotify-songs"{{ not wanted ? ' open' }}>
+                <summary>{{ title }} · {{ songs|length }} {{ ux_icon('material-symbols:expand-more') }}</summary>
+                <ol>
+                    {% for song in songs %}
+                        <li><span>{{ song.title }}</span> <small>{{ song.artists }}</small></li>
+                    {% endfor %}
+                </ol>
+            </details>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% endblock %}

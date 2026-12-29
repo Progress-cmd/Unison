@@ -77,6 +77,103 @@
     color: white;
 }
 
+/* --- A Spotify playlist (templates/import/spotify.html.twig) --- */
+
+.spotify-import {
+    display: grid;
+    gap: 10px;
+    max-width: 640px;
+    margin-bottom: 24px;
+}
+
+.spotify-import p {
+    margin: 0;
+}
+
+.spotify-note {
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.spotify-into {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.spotify-into select {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 16px;
+}
+
+@media (max-width: 600px) {
+    .spotify-into .btn {
+        flex: 1 0 100%;
+    }
+}
+
+.spotify-songs {
+    max-width: 640px;
+    margin-bottom: 16px;
+}
+
+.spotify-songs summary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+
+.spotify-songs summary::-webkit-details-marker {
+    display: none;
+}
+
+.spotify-songs summary svg {
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-muted);
+    transition: transform 0.2s ease;
+}
+
+.spotify-songs[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.spotify-songs ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spotify-songs li {
+    display: grid;
+    padding: 6px 0;
+    border-top: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
+}
+
+.spotify-songs li > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.spotify-songs small {
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
 /* --- Search bar --- */
 
 /* One rounded field: magnifier, input, round "go" button.
@@ -186,6 +283,11 @@
     font-size: 18px;
     line-height: 1.35;
     text-wrap: balance;
+}
+
+.search-hint .search-hint-more {
+    font-family: var(--sans);
+    font-size: 14px;
 }
 
 /* --- Results: one card, two groups --- */

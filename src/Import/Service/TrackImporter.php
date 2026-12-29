@@ -56,7 +56,7 @@ class TrackImporter
         }
 
         if (null !== $existing && (null === $album || $existing->getAlbum() === $album)) {
-            throw new TrackAlreadyImportedException($existing->getTitle());
+            throw new TrackAlreadyImportedException($existing->getTitle(), $existing);
         }
 
         $metadata = $this->ytDlpClient->fetchMetadata($url, $patient);
@@ -86,14 +86,14 @@ class TrackImporter
         // The video of a duplicate that was merged: the track kept stands for it, in its own album
         // when it has one.
         if (null !== $merged?->getAlbum()) {
-            throw new TrackAlreadyImportedException($merged->getTitle());
+            throw new TrackAlreadyImportedException($merged->getTitle(), $merged);
         }
 
         $existing ??= $merged;
 
         if (null !== $existing) {
             if (null === $album) {
-                throw new TrackAlreadyImportedException($cleaned->title);
+                throw new TrackAlreadyImportedException($cleaned->title, $existing);
             }
 
             $existing->setAlbum($album);

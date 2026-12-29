@@ -17,13 +17,13 @@
         {% elseif sharedNothing %}
             <p class="youtube-error" role="alert">
                 {{ ux_icon('material-symbols:cancel-outline') }}
-                Ce partage ne contient pas de lien vers une vidéo ou une playlist YouTube.
+                Ce partage ne contient pas de lien YouTube ou Spotify.
             </p>
         {% endif %}
 
         <form class="search-bar" action="{{ path('app_import') }}" method="get" role="search" data-controller="magic-words" data-action="submit->magic-words#check">
             {{ ux_icon('material-symbols:search', {class: 'search-bar-icon'}) }}
-            <input type="search" name="q" value="{{ q }}" placeholder="Titre ou artiste" aria-label="Rechercher" autocomplete="off" enterkeyhint="search" data-magic-words-target="input">
+            <input type="search" name="q" value="{{ q }}" placeholder="Titre, artiste ou lien" aria-label="Rechercher" autocomplete="off" enterkeyhint="search" data-magic-words-target="input">
             <button type="submit" class="search-bar-submit" aria-label="Rechercher">
                 {{ ux_icon('material-symbols:arrow-forward') }}
             </button>
@@ -71,6 +71,7 @@
             <div class="search-hint">
                 {{ ux_icon('material-symbols:queue-music') }}
                 <p>Ta bibliothèque d'abord, puis YouTube :<br>un clic suffit pour importer ce qui te manque.</p>
+                <p class="search-hint-more">Tu peux aussi coller le lien d'une playlist Spotify.</p>
             </div>
         {% endif %}
     </div>

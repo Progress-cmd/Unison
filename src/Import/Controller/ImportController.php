@@ -14,6 +14,7 @@ use App\Import\Service\SharedLink;
 use App\Import\Service\TitleCleaner;
 use App\Import\Service\YouTubeMusicSearch;
 use App\Import\Service\YouTubeOEmbed;
+use App\Import\Spotify\SpotifyLink;
 use App\Library\Entity\Track;
 use App\Library\Repository\AlbumRepository;
 use App\Library\Repository\FavoriteTrackRepository;
@@ -74,6 +75,14 @@ final class ImportController extends AbstractController
         // From another app (ManifestController): YouTube puts the link in the text. Pasted in the search,
         // it means the same.
         $sent = trim(implode(' ', array_map($request->query->getString(...), ['share_url', 'share_text', 'share_title'])));
+        $spotify = SpotifyLink::find($sent.' '.$query);
+
+        if ($spotify) {
+            return 'playlist' === $spotify['kind']
+                ? $this->redirectToRoute('app_import_spotify', ['code' => $spotify['code']])
+                : $this->redirectToRoute('app_import_spotify_search', $spotify);
+        }
+
         $link = SharedLink::find($sent.' '.$query);
         $shared = null;
 
