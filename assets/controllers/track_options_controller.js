@@ -5,11 +5,10 @@ import { Controller } from '@hotwired/stimulus';
 // as JSON in data-track (same object as the player's queue items).
 export default class extends Controller
 {
-    static targets = ['dialog', 'cover', 'title', 'artists', 'queueAction', 'playlist', 'links', 'linkTemplate'];
+    static targets = ['dialog', 'cover', 'title', 'artists', 'playlist', 'links', 'linkTemplate'];
 
     open(event)
     {
-        // No track yet (empty player): nothing to show.
         const source = event.currentTarget.closest('[data-track]');
 
         if (!source) {
@@ -22,9 +21,6 @@ export default class extends Controller
         this.coverTarget.hidden = !this.track.cover;
         this.titleTarget.textContent = this.track.title;
         this.artistsTarget.textContent = this.track.artists;
-
-        // From the player, the track is the one playing: queuing it makes no sense.
-        this.queueActionTargets.forEach(item => { item.hidden = Boolean(event.params.playing); });
 
         // "Ajouter à une playlist" opens the existing playlist sheet with this track.
         this.playlistTarget.dataset.playlistPickerUrlParam = this.track.playlistsUrl;

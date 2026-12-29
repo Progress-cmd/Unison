@@ -208,26 +208,16 @@
     cursor: pointer;
 }
 
-/* --- ⋮ (options of the track playing): only in the detailed card --- */
+/* --- Only in the detailed player --- */
 
-.player-options {
+.player:not(.is-expanded) :is(.player-id, .player-add, .player-source, .player-tint),
+.player.is-expanded .player-track {
     display: none;
-}
-
-.player.is-expanded .player-options {
-    display: flex;
-    grid-area: options;
-    justify-self: end;
-}
-
-.player.is-expanded .player-options svg {
-    width: 26px;
-    height: 26px;
 }
 
 /* --- Detailed card --- */
 
-/* From top to bottom: close and ⋮, cover, title and heart, waveform, times, controls, then the
+/* From top to bottom: close and where the music comes from, cover, title, « + » and heart, waveform, times, controls, then the
    buttons with their names. Nothing to scroll: the cover takes the space left by the other rows,
    and the queue shows in its place behind the button « File ». A full screen on a phone, a card
    at the bottom right on a computer. Its other look: player-mood.css. */
@@ -236,18 +226,18 @@
     z-index: 10;
     height: auto;
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-rows: auto minmax(0, 1fr) repeat(5, auto);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: 40px minmax(0, 1fr) repeat(5, auto);
     grid-template-areas:
-        "close . options"
+        "close close close"
         "cover cover cover"
-        "track track favorite"
+        "id add favorite"
         "wave wave wave"
-        "elapsed . duration"
+        "elapsed duration duration"
         "controls controls controls"
         "tools tools tools";
     align-content: stretch;
-    gap: 10px 16px;
+    gap: 10px 6px;
     padding: calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));
     background: black;
     max-height: 100dvh;
@@ -265,7 +255,7 @@
     height: 28px;
 }
 
-/* « Lecteur »: back to the cover. */
+/* Back to the cover. */
 .player-back,
 .player.is-expanded[data-panel] .player-close {
     display: none;
@@ -274,13 +264,119 @@
 .player.is-expanded[data-panel] .player-back {
     display: flex;
     grid-area: close;
-    align-items: center;
-    gap: 6px;
-    font: inherit;
-    font-size: 15px;
+    justify-self: start;
 }
 
 .player-back svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* Centred on the whole width, the buttons at its ends stay free. */
+.player-source {
+    grid-area: close;
+    justify-self: stretch;
+    min-width: 0;
+    margin: 0 44px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    color: rgb(255 255 255 / 68%);
+}
+
+.player-source strong {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: white;
+}
+
+/* Behind everything. Larger than the player, or its blurred edges would show. */
+.player-tint {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.player-tint img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(60px) brightness(0.38) saturate(1.3);
+    scale: 1.5;
+}
+
+/* --- The track: its cover too once a panel took the place of the big one --- */
+
+.player-id {
+    grid-area: id;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.player-names {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.player-names .track-title {
+    align-self: flex-start;
+    max-width: 100%;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.player-names .track-artists {
+    font-size: 14px;
+}
+
+.player-names a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.player-names a[href]:hover {
+    color: white;
+    text-decoration: underline;
+}
+
+.player-mini {
+    flex: none;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.player:not([data-panel]) .player-mini {
+    display: none;
+}
+
+.player-mini img {
+    display: block;
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.player-add {
+    grid-area: add;
+    padding: 8px;
+}
+
+.player-add svg {
     width: 24px;
     height: 24px;
 }
@@ -305,11 +401,6 @@
     justify-self: end;
 }
 
-.player.is-expanded .player-favorite svg {
-    width: 22px;
-    height: 22px;
-}
-
 .player.is-expanded .player-time {
     display: block;
     font-size: 13px;
@@ -322,6 +413,7 @@
 
 .player.is-expanded .player-duration {
     grid-area: duration;
+    justify-self: end;
     text-align: right;
 }
 
@@ -340,27 +432,8 @@
     display: none;
 }
 
-/* The title button now only holds the title and the artists. */
-.player.is-expanded .player-track {
-    grid-area: track;
-    justify-content: flex-start;
-    text-align: left;
-}
-
-.player.is-expanded .track-info {
-    flex: none;
-    width: 100%;
-    gap: 2px;
-}
-
-/* Only the current track's title: the rows of the queue keep their own size. */
-.player.is-expanded .player-track .track-title {
-    font-size: 19px;
-    font-weight: 600;
-}
-
-.player.is-expanded .player-track .track-artists {
-    font-size: 14px;
+.player.is-expanded .player-bars span.is-played {
+    background: white;
 }
 
 .player.is-expanded .player-option {
@@ -396,7 +469,7 @@
 }
 
 /* iPhone and iPad: only the device's buttons change the volume. */
-.player.has-fixed-volume .audio-setting-volume,
+.player.has-fixed-volume .audio-settings .audio-setting-volume,
 .player:not(.has-fixed-volume) .audio-setting-volume-fixed {
     display: none;
 }
@@ -424,11 +497,6 @@
     overscroll-behavior: contain;
 }
 
-/* No other track in the queue: no button. */
-.player.is-expanded:has(.player-queue:empty) .player-queue-toggle {
-    display: none;
-}
-
 /* Stays above the rows while they scroll. */
 .player-queue-header {
     position: sticky;
@@ -439,7 +507,10 @@
     gap: 8px;
     min-height: 32px;
     padding-bottom: 4px;
-    background: black;
+    background: rgb(20 20 20 / 60%);
+    backdrop-filter: blur(14px);
+    padding-inline: 8px;
+    border-radius: 10px;
 }
 
 .player-queue-header h2 {
@@ -482,11 +553,22 @@
     padding: 0;
 }
 
-/* Each track: the row (plays it) and its ✕ (removes it from the queue). */
+/* Each track: the row (plays it), its handle and its ✕ (removes it from the queue). */
 .player-queue li {
     display: flex;
     align-items: center;
-    gap: 4px;
+    border-radius: 10px;
+}
+
+.player-queue li:is(:hover, .is-current) {
+    background: rgb(255 255 255 / 12%);
+}
+
+/* With a mouse, only on the row it is over. */
+@media (hover: hover) and (pointer: fine) {
+    .player-queue li:not(:hover, :focus-within, .is-dragged) :is(.player-queue-move, .player-queue-remove) {
+        opacity: 0;
+    }
 }
 
 /* The handle. No scrolling from it: the finger moves the track. */
@@ -538,22 +620,33 @@
 
 .player-queue-row {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 10px;
     flex: 1;
     min-width: 0;
-    width: 100%;
-    padding: 6px 8px;
+    padding: 6px;
     background: none;
     border: none;
-    border-radius: 6px;
+    border-radius: 10px;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 
-.player-queue-row:hover {
-    background: rgb(255 255 255 / 10%);
+.player-queue-cover {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.player-queue-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
 }
 
 /* Before the current track: dimmed, still playable. */
@@ -563,11 +656,6 @@
 
 .player-queue .is-previous .player-queue-row:is(:hover, :focus-visible) {
     opacity: 1;
-}
-
-.player-queue .is-current .player-queue-row {
-    background: rgb(255 255 255 / 10%);
-    box-shadow: inset 3px 0 var(--color-accent);
 }
 
 .player-queue .is-current .track-title {
@@ -586,6 +674,100 @@
 
 .player-queue-row .track-artists {
     font-size: 12px;
+}
+
+/* At the bottom of the queue, always in view. */
+.player-radio {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: rgb(40 40 40 / 80%);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 12px;
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.player-radio:hover {
+    background: rgb(70 70 70 / 85%);
+}
+
+.player-radio[hidden] {
+    display: none;
+}
+
+.player-radio svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* --- « À suivre »: « suivant » held down, or under the mouse --- */
+
+.player-next {
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.player-peek {
+    position: fixed;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 300px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 14px;
+    background: white;
+    color: black;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+    pointer-events: none;
+}
+
+.player-peek[hidden],
+.player-peek [hidden] {
+    display: none;
+}
+
+.player-peek img {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.player-peek-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.player-peek-text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player-peek-text strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.player-peek-text :is(small, span) {
+    font-size: 12px;
+    color: rgb(0 0 0 / 65%);
 }
 
 /* --- Phone: floating mini-player --- */
@@ -719,7 +901,7 @@
         inset: 16px 20px 16px auto;
         width: var(--aside-width);
         max-height: none;
-        gap: 14px 16px;
+        row-gap: 14px;
         border-radius: 20px;
     }
 
@@ -900,7 +1082,7 @@
 
 .audio-setting + .audio-setting {
     padding-top: 16px;
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid rgb(255 255 255 / 18%);
 }
 
 .audio-setting-label {
@@ -922,25 +1104,10 @@
     accent-color: var(--color-accent);
 }
 
-.audio-setting-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.audio-setting-check:first-child {
-    margin-top: 0;
-}
-
-.audio-setting-check input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--color-accent);
+.audio-setting > .switch {
+    justify-content: space-between;
+    padding: 8px 0;
+    color: inherit;
 }
 
 /* Sleep timer: the choices, three by row. */
@@ -960,8 +1127,9 @@
 }
 
 .audio-sleep .btn-secondary[aria-pressed="true"] {
-    background: var(--color-accent-soft);
-    border-color: var(--color-accent);
+    background: white;
+    border-color: white;
+    color: black;
 }
 
 .audio-sleep-cancel {
@@ -994,7 +1162,7 @@
     padding: 8px 10px;
     background: var(--color-surface);
     color: var(--color-text);
-    border: 1px solid var(--color-border);
+    border: 1px solid rgb(255 255 255 / 18%);
     border-radius: 8px;
     font: inherit;
 }

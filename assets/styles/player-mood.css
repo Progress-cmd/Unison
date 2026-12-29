@@ -5,6 +5,10 @@
     background: radial-gradient(120% 90% at 70% 0, #5a1109, #250603 55%, #0d0201);
 }
 
+.player[data-panel="mood"] .player-tint {
+    display: none;
+}
+
 /* --- The sliders and the rest, on dark red --- */
 
 .player-mood form {
