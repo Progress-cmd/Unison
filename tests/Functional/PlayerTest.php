@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\History\Entity\Listen;
 use App\Library\Entity\FavoriteTrack;
+use App\Playback\Entity\PlaybackState;
 use App\Tests\Support\AppTestCase;
 
 final class PlayerTest extends AppTestCase
@@ -78,6 +79,26 @@ final class PlayerTest extends AppTestCase
         self::assertSame($ids, array_column($state['queue'], 'id'));
         self::assertSame(array_reverse($ids), array_column($state['sourceQueue'], 'id'));
         self::assertSame([1, 42, true, 'all'], [$state['currentIndex'], $state['position'], $state['shuffle'], $state['repeatMode']]);
+    }
+
+    // Only 500 tracks are kept: those around the one playing, not the first ones.
+    public function testALongQueueIsKeptAroundItsTrack(): void
+    {
+        $user = $this->user();
+        $playing = $this->track($user, 'En cours')->getId();
+        $next = $this->track($user, 'Suivant')->getId();
+        $this->browser->loginUser($user);
+        $queue = [...range(100001, 100600), $playing, $next];
+
+        $this->postJson('/playback/state', [
+            'queue' => $queue, 'sourceQueue' => array_reverse($queue), 'currentIndex' => 600, 'shuffle' => true,
+            '_token' => $this->playerToken(),
+        ]);
+
+        $state = $this->em()->getRepository(PlaybackState::class)->findOneBy([]);
+        self::assertCount(500, $state->getQueue());
+        self::assertSame($playing, $state->getQueue()[$state->getCurrentIndex()]);
+        self::assertSame([$next, $playing], array_slice($state->getSourceQueue(), 0, 2));
     }
 
     public function testTheHeartAddsThenRemoves(): void
