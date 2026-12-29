@@ -623,7 +623,7 @@
 
 @media (min-width: 1280px) {
     .import-layout {
-        grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+        grid-template-columns: minmax(0, 1fr) var(--aside-width);
         gap: 40px;
     }
 

@@ -23,3 +23,25 @@ main {
         display: block;
     }
 }
+
+/* The detailed player is a column on the right: the page makes room for it, and its own right column
+   gives it its place. On a narrower window, it stays over the page. */
+@media (min-width: 1280px) {
+    /* A page without a scrollbar, or a window open: the player doesn't move. */
+    html:has(.player.is-expanded) {
+        scrollbar-gutter: stable;
+    }
+
+    body:has(.player.is-expanded) main {
+        padding-right: calc(20px + var(--aside-width) + 40px);
+        padding-bottom: 20px;
+    }
+
+    body:has(.player.is-expanded) :is(.home-columns, .import-layout) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body:has(.player.is-expanded) :is(.home-side, .import-side) {
+        display: none;
+    }
+}

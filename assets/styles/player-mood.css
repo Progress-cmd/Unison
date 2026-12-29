@@ -1,31 +1,8 @@
-/* The other look of the player: the mode « Ambiance » (.is-mood, toggleMood() in player_controller.js).
-   The same player, dark red, with the sliders of the mood (playback/_mood.html.twig) once open.
+/* The panel « Ambiance » of the player: dark red, with the sliders of the mood (playback/_mood.html.twig).
    After playlists.css, which draws the sliders and the genres. */
 
-.player-mood {
-    display: none;
-}
-
-.player.is-mood {
-    background: linear-gradient(100deg, #4d0f08, #1a0503);
-}
-
-.player.is-mood.is-expanded {
+.player.is-expanded[data-panel="mood"] {
     background: radial-gradient(120% 90% at 70% 0, #5a1109, #250603 55%, #0d0201);
-}
-
-.player.is-mood.is-expanded .player-mood {
-    display: block;
-    grid-area: mood;
-    align-self: stretch;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-/* Over the rows that scroll, on a background that isn't plain. */
-.player.is-mood .player-queue-header {
-    background: #120201;
 }
 
 /* --- The sliders and the rest, on dark red --- */
@@ -35,11 +12,6 @@
     flex-direction: column;
     gap: 20px;
     margin: 0;
-}
-
-.player-mood h2 {
-    margin: 0;
-    font-size: 24px;
 }
 
 .player-mood .mood-dial {
@@ -156,56 +128,4 @@
 
 .mood-keep p {
     margin: 8px 0 0;
-}
-
-/* --- Phone: a small cover beside the title, the sliders in the space left --- */
-
-@media (max-width: 1023px) {
-    .player.is-mood.is-expanded {
-        grid-template-columns: 84px minmax(0, 1fr) auto;
-        grid-template-rows: repeat(5, auto) minmax(0, 1fr) auto;
-        grid-template-areas:
-            "close . options"
-            "cover track favorite"
-            "wave wave wave"
-            "elapsed . duration"
-            "controls controls controls"
-            "mood mood mood"
-            "tools tools tools";
-    }
-
-    .player.is-mood.is-expanded .track-cover {
-        width: 84px;
-        border-radius: 8px;
-    }
-
-    .player.is-mood.is-expanded .player-mood {
-        margin-top: 6px;
-    }
-
-    /* The title is said by the button already. */
-    .player-mood h2 {
-        display: none;
-    }
-}
-
-/* --- Computer: wider, the sliders on the left of the same card --- */
-
-@media (min-width: 1024px) {
-    .player.is-mood.is-expanded {
-        width: min(800px, calc(100vw - var(--sidebar-width) - 32px));
-        grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr) auto;
-        grid-template-areas:
-            "close . . options"
-            "mood cover cover cover"
-            "mood track track favorite"
-            "mood wave wave wave"
-            "mood elapsed . duration"
-            "mood controls controls controls"
-            "mood tools tools tools";
-    }
-
-    .player.is-mood.is-expanded .player-mood {
-        padding: 4px 20px 4px 4px;
-    }
 }

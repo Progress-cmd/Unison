@@ -35,6 +35,9 @@
 
     /* --- Player --- */
     --player-height: 72px;
+
+    /* --- Right column (home, import), and the detailed player in its place --- */
+    --aside-width: 380px;
 }
 
 /* Theme chosen on the account page: forcing color-scheme switches every light-dark() above.

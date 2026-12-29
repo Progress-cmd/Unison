@@ -18,7 +18,6 @@ import { doubleSubmitToken } from '../csrf_token.js';
 const TUNNEL = 5 * 60 * 1000;
 
 // The look of the player, kept on this device like the light or dark theme.
-const MOOD_KEY = 'unison.player-mood';
 
 export default class extends Controller
 {
@@ -45,7 +44,7 @@ export default class extends Controller
         'favoriteTrack',
         'tip',
         'tipBrowser',
-        'queueToggle',
+        'tool',
         'settings',
         'sleepBadge',
         'sleepValue',
@@ -61,7 +60,6 @@ export default class extends Controller
         'discoveries',
         'crossfadeValue',
         'crossfadeChoice',
-        'mood',
         'outside',
     ];
 
@@ -116,12 +114,6 @@ export default class extends Controller
         this.volume.restore();
         this.renderVolume();
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
-
-        try {
-            this.setMood(localStorage.getItem(MOOD_KEY) === 'on');
-        } catch {
-            // Storage blocked: the ordinary player.
-        }
 
         this.radio = new Radio(this.radioUrlValue);
         this.autoplayTarget.checked = this.radio.autoplay;
@@ -240,7 +232,7 @@ export default class extends Controller
         this.notify(event.detail.message);
     }
 
-    // « À la fin de la file, continuer », in « Paramètres audio ».
+    // « À la fin de la file, continuer », in « Réglages ».
     setAutoplay(event)
     {
         this.radio.setAutoplay(event.target.checked);
@@ -404,20 +396,20 @@ export default class extends Controller
         this.audio.currentTime = this.progressTarget.value;
     }
 
-    // From the slider of the bar, of the detailed player or of « Paramètres audio ».
+    // From the slider of « Réglages ».
     setVolume(event)
     {
         this.volume.setLevel(Number(event.target.value));
         this.renderVolume();
     }
 
-    // « Égaliser le volume des titres », in « Paramètres audio ».
+    // « Égaliser le volume des titres », in « Réglages ».
     setLeveling(event)
     {
         this.volume.setLeveling(event.target.checked);
     }
 
-    // --- Crossfade, in « Paramètres audio » ---
+    // --- Crossfade, in « Réglages » ---
 
     setCrossfade(event)
     {
@@ -531,7 +523,7 @@ export default class extends Controller
         audio.load();
     }
 
-    // --- Sleep timer, in « Paramètres audio » ---
+    // --- Sleep timer, in « Réglages » ---
 
     // A number of minutes, or « track »: at the end of the one playing.
     setSleep(event)
@@ -604,7 +596,7 @@ export default class extends Controller
         this.renderedSleep = label;
         this.sleepBadgeTarget.textContent = this.sleep.atTrackEnd ? 'fin' : label;
         this.sleepBadgeTarget.hidden = !label;
-        this.settingsTarget.setAttribute('aria-label', label ? `Paramètres audio, minuteur de veille : ${label}` : 'Paramètres audio');
+        this.settingsTarget.setAttribute('aria-label', label ? `Réglages, minuteur de veille : ${label}` : 'Réglages');
         this.sleepValueTarget.textContent = label ? (this.sleep.atTrackEnd ? 'À la fin du titre' : `Dans ${label}`) : 'Désactivé';
         this.sleepCancelTarget.hidden = !label;
         this.sleepChoiceTargets.forEach(button => {
@@ -624,48 +616,49 @@ export default class extends Controller
         this.setExpanded(!this.element.classList.contains('is-expanded'));
     }
 
-    // The other look of the player, with the sliders of the mood (mood_controller.js). Only the look:
-    // the music and the queue don't change. From the bar, it opens to show them.
-    toggleMood()
+    // The title: opens the detailed player, and goes back one step from there.
+    openOrBack()
     {
-        const mood = !this.element.classList.contains('is-mood');
-
-        if (mood && !this.element.classList.contains('is-expanded')) {
-            this.setMood(true);
-            this.setExpanded(true);
+        if (this.panel) {
+            this.closePanel();
         } else {
-            this.animate(() => {
-                this.setMood(mood);
-                this.setQueueOpen(false);
-            });
-        }
-
-        this.keepMood(mood);
-    }
-
-    keepMood(mood)
-    {
-        try {
-            localStorage.setItem(MOOD_KEY, mood ? 'on' : 'off');
-        } catch {
-            // Storage blocked: for this visit only.
+            this.toggleExpanded();
         }
     }
 
-    // Escape, one step back at a time: the window open over the player (the browser closes it by itself),
-    // the mode « Ambiance », the queue, then the player.
-    escape()
+    // What shows in place of the cover: 'lyrics', 'queue', 'mood', 'settings', or null.
+    get panel()
     {
-        const { classList } = this.element;
+        return this.element.dataset.panel ?? null;
+    }
 
-        if (document.querySelector('dialog[open]') || !classList.contains('is-expanded')) {
-            return;
+    togglePanel({ params: { panel } })
+    {
+        if (!this.element.classList.contains('is-expanded')) {
+            this.setExpanded(true, true, panel);
+        } else {
+            this.setPanel(panel === this.panel ? null : panel);
         }
+    }
 
-        if (classList.contains('is-mood')) {
-            this.toggleMood();
-        } else if (classList.contains('is-queue-open')) {
-            this.setQueueOpen(false);
+    closePanel()
+    {
+        this.setPanel(null);
+    }
+
+    // Escape, one step back at a time: the window open over the page, the panel, then the player.
+    escape(event)
+    {
+        const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+
+        if (dialog) {
+            // As the browser does by itself, but whatever has the focus.
+            if (dialog.requestClose) {
+                event.preventDefault();
+                dialog.requestClose();
+            }
+        } else if (this.panel) {
+            this.closePanel();
         } else {
             this.collapse();
         }
@@ -676,28 +669,21 @@ export default class extends Controller
         this.setExpanded(false);
     }
 
-    // Following a link from the detailed player (an artist in the options sheet…): the new
-    // page must not stay hidden under it. No animation, Turbo is already changing the page.
+    // Phone: the new page (an artist in the options sheet…) must not stay hidden under the detailed
+    // player. No animation, Turbo is already changing the page. On a computer, it stays beside the page.
     collapseOnVisit()
     {
-        this.setExpanded(false, false);
+        if (!window.matchMedia('(min-width: 1024px)').matches) {
+            this.setExpanded(false, false);
+        }
     }
 
-    // Detailed player: the queue takes the place of the cover, and back.
-    toggleQueue()
+    // Out of the page and back in the next one, what was scrolled is back at its top.
+    backOnPage()
     {
-        // The sliders of the mood leave it no room: back to the ordinary player, open on the queue.
-        if (this.element.classList.contains('is-mood')) {
-            this.keepMood(false);
-            this.animate(() => {
-                this.setMood(false);
-                this.setQueueOpen(true);
-            });
-
-            return;
+        if (this.panel === 'queue') {
+            this.scrollToCurrent();
         }
-
-        this.setQueueOpen(!this.element.classList.contains('is-queue-open'));
     }
 
     // --- Swipe down to close the full-screen player (phone) ---
@@ -708,11 +694,11 @@ export default class extends Controller
             return;
         }
 
-        // The sliders and the handles of the queue follow the finger; a scrolled queue scrolls back up first; a window
-        // over the player (audio settings…) isn't the player.
-        const queue = event.target.closest('.player-queue-panel, .player-mood');
+        // The sliders and the handles of the queue follow the finger; a scrolled panel scrolls back up first; a window
+        // over the player isn't the player.
+        const panel = event.target.closest('.lyrics-scroll, .player-panel');
 
-        if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (queue && queue.scrollTop > 0)) {
+        if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (panel && panel.scrollTop > 0)) {
             return;
         }
 
@@ -1427,7 +1413,7 @@ export default class extends Controller
         return `${minutes}:${String(rest).padStart(2, '0')}`;
     }
 
-    setExpanded(expanded, animate = true)
+    setExpanded(expanded, animate = true, panel = null)
     {
         // A page change collapses the player even when it is already small: nothing to animate.
         if (expanded === this.element.classList.contains('is-expanded')) {
@@ -1439,7 +1425,7 @@ export default class extends Controller
             this.expandTarget.setAttribute('aria-expanded', expanded);
 
             // Back to the cover next time, and no leftover of a swipe.
-            this.setQueueOpen(false);
+            this.setPanel(panel);
             this.element.style.transform = '';
             this.element.style.transition = '';
 
@@ -1469,22 +1455,28 @@ export default class extends Controller
         }
     }
 
-    setMood(mood)
+    setPanel(panel)
     {
-        this.element.classList.toggle('is-mood', mood);
-        this.moodTarget.setAttribute('aria-pressed', mood);
-    }
+        if (panel === this.panel) {
+            return;
+        }
 
-    setQueueOpen(open)
-    {
-        this.element.classList.toggle('is-queue-open', open);
-        this.queueToggleTarget.setAttribute('aria-pressed', open);
-        this.queueToggleTarget.setAttribute('aria-label', open ? 'Revenir à la pochette' : 'Afficher la file d\'attente');
+        if (panel) {
+            this.element.dataset.panel = panel;
+        } else {
+            delete this.element.dataset.panel;
+        }
 
-        if (open) {
+        this.toolTargets.forEach(button => {
+            button.setAttribute('aria-pressed', button.dataset.playerPanelParam === panel);
+        });
+
+        if (panel === 'queue') {
             this.scrollToCurrent();
             this.updateQueueLocate();
         }
+
+        this.dispatch('panel', { detail: { panel } });
     }
 
     setShuffle(shuffle)
@@ -1556,8 +1548,8 @@ export default class extends Controller
             this.renderedQueue = this.queue;
 
             // The list gone, the cover takes its place back.
-            if (!tracks.length) {
-                this.setQueueOpen(false);
+            if (!tracks.length && this.panel === 'queue') {
+                this.closePanel();
             }
         }
 
@@ -1821,7 +1813,7 @@ export default class extends Controller
             return;
         }
 
-        if (event.target.closest('input, textarea, select')) {
+        if (event.target.closest('input, textarea, select, .audio-settings')) {
             return;
         }
 
@@ -1829,8 +1821,8 @@ export default class extends Controller
             return;
         }
 
-        // A window open (but the lyrics, which follow the music), or the year recap (its arrows turn the slides).
-        if (document.querySelector('dialog[open]:not(.lyrics), [data-controller~="recap"]')) {
+        // A window open, or the year recap (its arrows turn the slides).
+        if (document.querySelector('dialog[open], [data-controller~="recap"]')) {
             return;
         }
 

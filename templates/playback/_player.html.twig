@@ -16,11 +16,13 @@
         click@window->player#wakeSound
         pagehide@window->player#saveState
         turbo:load@document->player#refreshFavorite
+        turbo:load@document->player#backOnPage
         turbo:submit-end@document->player#refreshFavorite
         turbo:visit@document->player#collapseOnVisit
-        turbo:visit@document->lyrics#close
         player:change->lyrics#changed
         player:expand->lyrics#changed
+        player:panel->lyrics#turn
+        player:panel->audio-settings#shown
         keydown@window->player#shortcut
         unison:vinyl@window->player#vinyl
         touchstart->player#swipeStart:passive
@@ -49,6 +51,12 @@
         {{ ux_icon('material-symbols:keyboard-arrow-down') }}
     </button>
 
+    {# In its place while the lyrics, the queue… show instead of the cover: back to the cover. #}
+    <button type="button" class="icon-btn player-back" data-action="player#closePanel">
+        {{ ux_icon('material-symbols:arrow-back') }}
+        Lecteur
+    </button>
+
     {# Options of the track playing (playlist, album, artists): only in the detailed player. #}
     <button
         type="button"
@@ -69,7 +77,7 @@
         aria-label="Lecteur détaillé"
         aria-expanded="false"
         data-player-target="expand"
-        data-action="player#toggleExpanded"
+        data-action="player#openOrBack"
     >
         <span class="track-info">
             <span class="track-title" data-player-target="title"></span>
@@ -163,52 +171,18 @@
 
     <span class="player-time desktop-only player-duration" data-player-target="duration">0:00</span>
 
-    <div class="player-volume">
-        {{ ux_icon('material-symbols:volume-up') }}
-        <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value="1"
-            aria-label="Volume"
-            data-player-target="volume"
-            data-action="input->player#setVolume"
-        >
-    </div>
-
-    {# One group, two looks: icons at the end of the computer's bar, a row with their names at the bottom
-       of the detailed player. #}
+    {# Each one shows its panel in place of the cover, and hides it. In the computer's bar, only the settings. #}
     <div class="player-tools">
         {# Its name also says when there are none (lyrics_controller.js). #}
-        <button type="button" class="icon-btn" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
+        <button type="button" class="icon-btn" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="lyrics">
             {{ ux_icon('material-symbols:lyrics-outline') }}
             <span class="player-tool-name" data-lyrics-target="openText">Paroles</span>
         </button>
-
-        {# Detailed player only: shows the queue in place of the cover, so nothing needs scrolling. #}
-        <button
-            type="button"
-            class="icon-btn player-queue-toggle"
-            aria-pressed="false"
-            aria-label="Afficher la file d'attente"
-            data-player-target="queueToggle"
-            data-action="player#toggleQueue"
-        >
+        <button type="button" class="icon-btn player-queue-toggle" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="queue">
             {{ ux_icon('material-symbols:queue-music') }}
             <span class="player-tool-name">File</span>
         </button>
-
-        {# The other look of the player: the sliders of the mood beside the track (.is-mood). #}
-        <button
-            type="button"
-            class="icon-btn player-mood-toggle"
-            aria-label="Mode Ambiance"
-            title="Mode Ambiance"
-            aria-pressed="false"
-            data-player-target="mood"
-            data-action="player#toggleMood"
-        >
+        <button type="button" class="icon-btn" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="mood">
             {{ ux_icon('material-symbols:auto-awesome-outline') }}
             <span class="player-tool-name">Ambiance</span>
         </button>
@@ -217,11 +191,12 @@
         <button
             type="button"
             class="icon-btn player-settings"
-            aria-label="Paramètres audio"
-            title="Paramètres audio"
-            aria-haspopup="dialog"
-            data-player-target="settings"
-            data-action="audio-settings#open"
+            aria-label="Réglages"
+            title="Réglages"
+            aria-pressed="false"
+            data-player-target="tool settings"
+            data-action="player#togglePanel"
+            data-player-panel-param="settings"
         >
             {# Sleep timer: the time left. #}
             <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
@@ -231,7 +206,7 @@
     </div>
 
     {# Only asked for once shown. #}
-    <turbo-frame id="player-mood" class="player-mood" src="{{ path('app_mood') }}" loading="lazy">
+    <turbo-frame id="player-mood" class="player-panel player-mood" src="{{ path('app_mood') }}" loading="lazy">
         <p class="mood-count">Chargement…</p>
     </turbo-frame>
 
@@ -239,7 +214,7 @@
 
     {# The whole queue, already played tracks included: opens on the current one, scrolls both ways. #}
     <section
-        class="player-queue-panel"
+        class="player-panel player-queue-panel"
         aria-labelledby="player-queue-title"
         data-player-target="queuePanel"
         data-action="scroll->player#updateQueueLocate:passive"
@@ -275,9 +250,7 @@
         <span data-player-target="toastText"></span>
     </div>
 
-    <dialog class="audio-settings" aria-labelledby="audio-settings-title" data-audio-settings-target="dialog">
-        <h2 id="audio-settings-title">Paramètres audio</h2>
-
+    <section class="player-panel audio-settings" aria-label="Réglages">
         <section class="audio-setting">
             {# One or the other, see .has-fixed-volume in player.css. #}
             <div class="audio-setting-volume">
@@ -358,11 +331,7 @@
             </div>
             <p class="audio-setting-note" data-audio-settings-target="outputNote"></p>
         </section>
-
-        <form method="dialog">
-            <button type="submit">Fermer</button>
-        </form>
-    </dialog>
+    </section>
 
     {# Two, to fade one track into the next; player_controller.js listens to the one playing. #}
     <audio data-player-target="audio" data-audio-settings-target="audio"></audio>

@@ -14,11 +14,11 @@ Unison tourne chez moi, sur un Raspberry Pi 5, à l'adresse https://unison.pi5.o
 - Une bibliothèque commune : titres, albums, artistes, et pour chacun ses playlists et ses favoris.
 - Un lecteur complet : file d'attente (« Écouter juste après », « Ajouter à la file », titres à déplacer), aléatoire, répétition, et reprise là où on s'était arrêté, d'un appareil à l'autre.
 - Les commandes du système (écran verrouillé, notification, touches multimédia), des raccourcis clavier, et l'écoute écran éteint sur téléphone.
-- « Paramètres audio » : volume, fondu entre les titres, minuteur de veille, et choix de la sortie (enceintes, casque) sur ordinateur.
+- « Réglages » du lecteur : volume, fondu entre les titres, minuteur de veille, et choix de la sortie (enceintes, casque) sur ordinateur.
 - Installable comme une application, sur téléphone comme sur ordinateur : son icône, sa fenêtre, sans les barres du navigateur.
 - En voiture (Android Auto) avec une application compatible Subsonic, comme [Tempus](https://github.com/eddyizm/tempus) : mot de passe à part, dans Compte, « Applications ». Les écoutes et les favoris suivent, et le mix instantané propose aussi des découvertes.
 - Radio d'un titre : des titres proches (genre, artiste, écoutes), sans fin. En option, la file continue ainsi au lieu de s'arrêter.
-- Des découvertes dans la radio : un titre sur trois vient d'en dehors de la bibliothèque, choisi d'après YouTube Music. Écouté en entier deux jours différents, mis en favori ou rangé dans une playlist, il reste ; sinon son fichier s'efface après 30 jours. Passé au bout de quelques secondes, il n'est plus proposé à ce compte. Chacun peut s'en passer (« Paramètres audio »).
+- Des découvertes dans la radio : un titre sur trois vient d'en dehors de la bibliothèque, choisi d'après YouTube Music. Écouté en entier deux jours différents, mis en favori ou rangé dans une playlist, il reste ; sinon son fichier s'efface après 30 jours. Passé au bout de quelques secondes, il n'est plus proposé à ce compte. Chacun peut s'en passer (« Réglages » du lecteur).
 - L'accueil propose 8 tuiles qui lancent chacune une file : au hasard, avec ou sans découvertes, ce qu'on n'écoute plus, ce qu'on n'a jamais lancé, ses habitudes à cette heure, ce que les autres aiment, une heure qui monte du calme au fort. Un interrupteur les remplace par des titres au hasard, pour chaque compte ; une tuile sans assez de titres ne s'affiche pas.
 - Playlists intelligentes : elles se remplissent selon des règles (favoris, genres, date d'ajout, écoutes, durée), propres à chaque compte.
 - Mode Ambiance du lecteur : des curseurs (énergie, rythme, découverte) et des genres, à écouter tout de suite ou à garder en playlist. L'énergie et le rythme sont mesurés sur le son.
