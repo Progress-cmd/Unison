@@ -7,13 +7,14 @@ const MESSAGES = {
     loading: 'Recherche des paroles…',
     none: 'Pas de paroles pour ce titre.',
     instrumental: 'Titre instrumental : rien à chanter.',
+    nothing: 'Lance un titre pour voir ses paroles.',
     failed: 'Paroles indisponibles pour l\'instant. Réessaie un peu plus tard.',
 };
 
-// « Paroles », on the same element as the player: the words over the whole screen, following the music.
+// « Paroles », on the same element as the player: the words in place of the cover, following the music.
 export default class extends Controller
 {
-    static targets = ['dialog', 'cover', 'title', 'artists', 'scroll', 'follow', 'progress', 'elapsed', 'duration', 'openText'];
+    static targets = ['scroll', 'follow', 'openText'];
 
     // The line being sung, and those shown.
     current = -1;
@@ -28,31 +29,32 @@ export default class extends Controller
 
     get isOpen()
     {
-        return this.dialogTarget.open;
+        return this.element.dataset.panel === 'lyrics';
+    }
+
+    // The player changes page with its panel open: it goes on there.
+    connect()
+    {
+        this.turn();
     }
 
     disconnect()
     {
-        this.closed();
+        this.stop();
     }
 
-    open()
+    // The panel shown has changed.
+    turn()
     {
-        if (!this.player.currentTrack || this.isOpen) {
-            return;
+        this.stop();
+
+        if (this.isOpen) {
+            this.show();
+            this.frame = requestAnimationFrame(() => this.tick());
         }
-
-        this.dialogTarget.showModal();
-        this.show();
-        this.frame = requestAnimationFrame(() => this.tick());
     }
 
-    close()
-    {
-        this.dialogTarget.close();
-    }
-
-    closed()
+    stop()
     {
         cancelAnimationFrame(this.frame);
         this.keepAwake(false);
@@ -86,19 +88,20 @@ export default class extends Controller
         const without = { none: 'Pas de paroles', instrumental: 'Instrumental' }[kind];
 
         this.openTextTarget.textContent = without ?? 'Paroles';
-        this.openTextTarget.closest('button').disabled = Boolean(without);
+        // Open, it also closes them.
+        this.openTextTarget.closest('button').disabled = Boolean(without) && !this.isOpen;
     }
 
     async show()
     {
         const track = this.player.currentTrack;
 
-        this.titleTarget.textContent = track.title;
-        this.artistsTarget.textContent = track.artists;
-        this.coverTargets.forEach(image => {
-            image.hidden = !track.cover;
-            image.src = track.cover ?? '';
-        });
+        if (!track) {
+            this.fill('nothing');
+
+            return;
+        }
+
         this.fill('loading');
 
         const lyrics = await lyricsOf(track);
@@ -144,13 +147,8 @@ export default class extends Controller
     tick()
     {
         const { audio } = this.player;
-        const { currentTime, duration } = audio;
+        const { currentTime } = audio;
 
-        this.progressTarget.max = duration || 100;
-        this.progressTarget.value = currentTime;
-        this.progressTarget.style.setProperty('--played', `${100 * currentTime / (duration || 1)}%`);
-        this.elapsedTarget.textContent = this.player.formatTime(currentTime);
-        this.durationTarget.textContent = this.player.formatTime(duration || 0);
         this.keepAwake(!audio.paused);
 
         const line = this.lines.findLastIndex(({ at }) => at <= currentTime + AHEAD);
@@ -218,12 +216,6 @@ export default class extends Controller
     jump(event)
     {
         this.player.audio.currentTime = this.lines[event.params.index].at;
-        this.follow();
-    }
-
-    seek()
-    {
-        this.player.audio.currentTime = this.progressTarget.value;
         this.follow();
     }
 

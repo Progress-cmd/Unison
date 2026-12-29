@@ -3,16 +3,15 @@ import { Controller } from '@hotwired/stimulus';
 const OUTPUT_KEY = 'unison.audioOutput';
 const DEFAULT_NAME = 'Sortie par défaut du système';
 
-// « Paramètres audio » (templates/playback/_player.html.twig): the audio output (speakers,
+// « Réglages » (templates/playback/_player.html.twig): the audio output (speakers,
 // headphones…) on the computers whose browser lets a page choose it. The volume, in the same
-// window, belongs to player_controller.
+// panel, belongs to player_controller.
 // On the same element as player_controller: the player stays from page to page (Turbo), so
 // does the output chosen; it's also remembered for the next visit.
 export default class extends Controller
 {
     static targets = [
         'audio',
-        'dialog',
         'outputName',
         'list',
         'pick',
@@ -29,10 +28,11 @@ export default class extends Controller
         this.restoreOutput();
     }
 
-    open()
+    shown({ detail: { panel } })
     {
-        this.renderOutput();
-        this.dialogTarget.showModal();
+        if (panel === 'settings') {
+            this.renderOutput();
+        }
     }
 
     // --- Output ---

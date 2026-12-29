@@ -12,15 +12,17 @@
         track-options:play-next@window->player#playNext
         track-options:add-to-queue@window->player#addToQueue
         track-options:radio@window->player#startRadio
-        keydown.esc@window->player#collapse
+        keydown.esc@window->player#escape
         click@window->player#wakeSound
         pagehide@window->player#saveState
         turbo:load@document->player#refreshFavorite
+        turbo:load@document->player#backOnPage
         turbo:submit-end@document->player#refreshFavorite
         turbo:visit@document->player#collapseOnVisit
-        turbo:visit@document->lyrics#close
         player:change->lyrics#changed
         player:expand->lyrics#changed
+        player:panel->lyrics#turn
+        player:panel->audio-settings#shown
         keydown@window->player#shortcut
         unison:vinyl@window->player#vinyl
         touchstart->player#swipeStart:passive
@@ -34,8 +36,6 @@
     data-player-listen-url-value="{{ path('app_listen_record') }}"
     data-player-outside-url-value="{{ path('app_listen_outside') }}"
     data-player-listen-token-value="{{ csrf_token('listen_record') }}"
-    data-player-playlist-url-value="{{ path('app_playlist_from_queue') }}"
-    data-player-playlist-token-value="{{ csrf_token('playlist_from_queue') }}"
     data-player-load-url-value="{{ path('app_playback_state_load') }}"
     data-player-random-url-value="{{ path('app_random_mix') }}"
     data-player-radio-url-value="{{ path('app_radio') }}"
@@ -51,18 +51,19 @@
         {{ ux_icon('material-symbols:keyboard-arrow-down') }}
     </button>
 
-    {# Options of the track playing (playlist, album, artists): only in the detailed player. #}
-    <button
-        type="button"
-        class="icon-btn player-options"
-        aria-label="Options du titre"
-        aria-haspopup="dialog"
-        data-player-target="options"
-        data-action="track-options#open"
-        data-track-options-playing-param="true"
-    >
-        {{ ux_icon('material-symbols:more-vert') }}
+    {# In its place while the lyrics, the queue… show instead of the cover: back to the cover. #}
+    <button type="button" class="icon-btn player-back" aria-label="Revenir au lecteur" title="Revenir au lecteur" data-action="player#closePanel">
+        {{ ux_icon('material-symbols:arrow-back') }}
     </button>
+
+    {# Where the music comes from, or the name of what is open. #}
+    <p class="player-source">
+        <span data-player-target="sourceLabel"></span>
+        <strong data-player-target="sourceName"></strong>
+    </p>
+
+    {# The cover, blurred, as a light behind the detailed player. #}
+    <div class="player-tint" aria-hidden="true"><img alt="" data-player-target="cover"></div>
 
     <img class="track-cover desktop-only" data-player-target="cover" alt="" data-action="click->player#toggleExpanded">
     <button
@@ -83,13 +84,20 @@
         </span>
     </button>
 
-    <button
-        class="icon-btn player-add"
-        type="button"
-        aria-label="Ajouter à une playlist"
-        data-player-target="add"
-        data-action="playlist-picker#open"
-    >
+    {# Detailed player: the title leads to the album, each name to its artist. #}
+    <div class="player-id">
+        <button type="button" class="player-mini" aria-label="Revenir au lecteur" title="Revenir au lecteur" data-action="player#closePanel">
+            <img alt="" data-player-target="cover">
+        </button>
+        <div class="player-names">
+            <a class="track-title" data-player-target="albumLink"></a>
+            <span class="player-artists">
+                <span class="track-outside" title="Pas encore dans la bibliothèque" data-player-target="outside" hidden>Découverte</span>
+                <span class="track-artists" data-player-target="artistLinks"></span>
+            </span>
+        </div>
+    </div>
+    <button type="button" class="icon-btn player-add" aria-label="Ajouter à une playlist" title="Ajouter à une playlist" aria-haspopup="dialog" data-player-target="add" data-action="playlist-picker#open">
         {{ ux_icon('material-symbols:playlist-add') }}
     </button>
 
@@ -139,7 +147,8 @@
             type="button"
             class="icon-btn player-next"
             aria-label="Morceau suivant"
-            data-action="player#next"
+            data-player-target="next"
+            data-action="player#nextClicked pointerdown->player#holdNext pointerenter->player#hoverNext pointerup->player#leaveNext pointerleave->player#leaveNext pointercancel->player#leaveNext contextmenu->player#keepNext"
         >
             {{ ux_icon('material-symbols:skip-next') }}
         </button>
@@ -175,145 +184,104 @@
 
     <span class="player-time desktop-only player-duration" data-player-target="duration">0:00</span>
 
-    <div class="player-volume">
-        {{ ux_icon('material-symbols:volume-up') }}
-        <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value="1"
-            aria-label="Volume"
-            data-player-target="volume"
-            data-action="input->player#setVolume"
-        >
+    {# What comes next: the button « suivant » held down (phone), or under the mouse. #}
+    <div class="player-peek" role="status" data-player-target="peek" hidden>
+        <img alt="" data-player-target="peekCover">
+        <span class="player-peek-text">
+            <small>À suivre</small>
+            <strong data-player-target="peekTitle"></strong>
+            <span data-player-target="peekArtists"></span>
+        </span>
     </div>
 
+    {# Each one shows its panel in place of the cover, and hides it. In the computer's bar, only the settings. #}
     <div class="player-tools">
-        {# The other look of the player: the sliders of the mood beside the track (.is-mood). #}
-        <button
-            type="button"
-            class="icon-btn player-mood-toggle"
-            aria-label="Mode Ambiance"
-            title="Mode Ambiance"
-            aria-pressed="false"
-            data-player-target="mood"
-            data-action="player#toggleMood"
-        >
-            {{ ux_icon('material-symbols:auto-awesome-outline') }}
-        </button>
-
-        {# On a computer, or in the mode « Ambiance »; otherwise the phone has its own button, below. #}
-        <button type="button" class="icon-btn player-lyrics" aria-label="Paroles" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
+        {# Its name also says when there are none (lyrics_controller.js). #}
+        <button type="button" class="icon-btn" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="lyrics">
             {{ ux_icon('material-symbols:lyrics-outline') }}
+            <span class="player-tool-name" data-lyrics-target="openText">Paroles</span>
+        </button>
+        <button type="button" class="icon-btn player-queue-toggle" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="queue">
+            {{ ux_icon('material-symbols:queue-music') }}
+            <span class="player-tool-name">File</span>
+        </button>
+        <button type="button" class="icon-btn" aria-pressed="false" data-player-target="tool" data-action="player#togglePanel" data-player-panel-param="mood">
+            {{ ux_icon('material-symbols:auto-awesome-outline') }}
+            <span class="player-tool-name">Ambiance</span>
         </button>
 
-        {# Volume in percent and audio output: in the bar on a computer, in the detailed player. #}
+        {# Volume, sleep timer, crossfade, audio output. #}
         <button
             type="button"
             class="icon-btn player-settings"
-            aria-label="Paramètres audio"
-            aria-haspopup="dialog"
-            data-player-target="settings"
-            data-action="audio-settings#open"
+            aria-label="Réglages"
+            title="Réglages"
+            aria-pressed="false"
+            data-player-target="tool settings"
+            data-action="player#togglePanel"
+            data-player-panel-param="settings"
         >
             {# Sleep timer: the time left. #}
             <span class="player-sleep" data-player-target="sleepBadge" hidden></span>
             {{ ux_icon('material-symbols:tune') }}
+            <span class="player-tool-name">Réglages</span>
         </button>
     </div>
 
     {# Only asked for once shown. #}
-    <turbo-frame id="player-mood" class="player-mood" src="{{ path('app_mood') }}" loading="lazy">
+    <turbo-frame id="player-mood" class="player-panel player-mood" src="{{ path('app_mood') }}" loading="lazy">
         <p class="mood-count">Chargement…</p>
     </turbo-frame>
-
-    {# Phone, full screen. #}
-    <div class="player-pills">
-        <button type="button" class="player-pill" aria-haspopup="dialog" data-action="lyrics#open">
-            {{ ux_icon('material-symbols:lyrics-outline') }}
-            <span data-lyrics-target="openText">Paroles</span>
-        </button>
-        {# Shows the queue in place of the cover, so nothing needs scrolling. #}
-        <button
-            type="button"
-            class="player-pill player-queue-toggle"
-            aria-pressed="false"
-            aria-label="Afficher la file d'attente"
-            data-player-target="queueToggle"
-            data-action="player#toggleQueue"
-        >
-            {{ ux_icon('material-symbols:queue-music') }}
-            <span>File d'attente</span>
-        </button>
-    </div>
 
     {% include 'playback/_lyrics.html.twig' %}
 
     {# The whole queue, already played tracks included: opens on the current one, scrolls both ways. #}
     <section
-        class="player-queue-panel"
+        class="player-panel player-queue-panel"
         aria-labelledby="player-queue-title"
-        data-player-target="queuePanel"
-        data-action="scroll->player#updateQueueLocate:passive"
     >
         <header class="player-queue-header">
             <h2 id="player-queue-title" data-player-target="queueTitle">File d'attente</h2>
             <span class="player-queue-position" data-player-target="queuePosition"></span>
             <button type="button" class="player-queue-locate" data-player-target="queueLocate" data-action="player#scrollToCurrent" hidden>Titre en cours</button>
-            <span class="player-queue-actions" data-player-target="queueActions">
-                <button type="button" class="icon-btn" aria-label="Enregistrer la file en playlist" title="Enregistrer la file en playlist" aria-haspopup="dialog" data-action="player#openSaveQueue">
-                    {{ ux_icon('material-symbols:playlist-add') }}
-                </button>
-                <button type="button" class="icon-btn player-queue-clear" aria-label="Vider la suite" title="Vider la suite" data-action="player#clearNext">
-                    {{ ux_icon('material-symbols:playlist-remove') }}
-                </button>
-            </span>
         </header>
-        <ol class="player-queue" data-player-target="queueList"></ol>
+        <div class="player-queue-scroll" data-player-target="queueScroll" data-action="scroll->player#updateQueueLocate:passive">
+            <ol class="player-queue" data-player-target="queueList"></ol>
+        </div>
         <template data-player-target="queueRow">
             <li>
+                <button type="button" class="player-queue-row" data-action="player#jumpTo">
+                    <img class="player-queue-cover" alt="" loading="lazy">
+                    <span class="player-queue-text">
+                        <span class="track-title"></span>
+                        <span class="player-artists">
+                            <span class="track-outside" hidden>Découverte</span>
+                            <span class="track-artists"></span>
+                        </span>
+                    </span>
+                </button>
                 {# Dragged, or moved with the up and down arrows. #}
                 <button type="button" class="icon-btn player-queue-move" title="Déplacer" data-action="pointerdown->player#grabTrack keydown.up->player#nudgeTrack keydown.down->player#nudgeTrack">
                     {{ ux_icon('material-symbols:drag-indicator') }}
                 </button>
-                <button type="button" class="player-queue-row" data-action="player#jumpTo">
-                    <span class="track-title"></span>
-                    <span class="player-artists">
-                        <span class="track-outside" hidden>Découverte</span>
-                        <span class="track-artists"></span>
-                    </span>
-                </button>
-                <button type="button" class="icon-btn player-queue-remove" data-action="player#removeFromQueue">
+                <button type="button" class="icon-btn player-queue-remove" title="Retirer" data-action="player#removeFromQueue">
                     {{ ux_icon('material-symbols:close') }}
                 </button>
             </li>
         </template>
+        {# This track, then others like it, without end. #}
+        <button type="button" class="player-radio" data-player-target="radio" data-action="player#radioFromHere">
+            {{ ux_icon('material-symbols:sensors') }}
+            Continuer en radio
+        </button>
     </section>
 
     {# "Ajouté à la file d'attente"…: confirms actions that change nothing visible. #}
     <div class="player-toast" role="status" hidden data-player-target="toast">
         <span data-player-target="toastText"></span>
-        <button type="button" data-player-target="toastAction" data-action="player#runToast" hidden></button>
     </div>
 
-    <dialog class="queue-save" aria-labelledby="queue-save-title" data-player-target="saveDialog">
-        <h2 id="queue-save-title">Enregistrer la file en playlist</h2>
-        <p class="audio-setting-note" data-player-target="saveNote"></p>
-        <form class="form" data-player-target="saveForm" data-action="player#saveQueue">
-            <label>Nom de la playlist <input type="text" name="name" required maxlength="50" autocomplete="off"></label>
-            <p class="alert alert-error" role="alert" data-player-target="saveError" hidden></p>
-            <button type="submit" class="btn">Créer la playlist</button>
-        </form>
-        <form method="dialog">
-            <button type="submit">Fermer</button>
-        </form>
-    </dialog>
-
-    {# Filled and run by audio_settings_controller.js. #}
-    <dialog class="audio-settings" aria-labelledby="audio-settings-title" data-audio-settings-target="dialog">
-        <h2 id="audio-settings-title">Paramètres audio</h2>
-
+    <section class="player-panel audio-settings" aria-label="Réglages">
         <section class="audio-setting">
             {# One or the other, see .has-fixed-volume in player.css. #}
             <div class="audio-setting-volume">
@@ -331,11 +299,6 @@
                     data-player-target="volume"
                     data-action="input->player#setVolume"
                 >
-                <label class="audio-setting-check">
-                    <input type="checkbox" checked data-player-target="leveling" data-action="player#setLeveling">
-                    Égaliser le volume des titres
-                </label>
-                <p class="audio-setting-note">Les titres trop forts sont baissés, pour ne plus toucher au volume entre deux.</p>
             </div>
             <p class="audio-setting-note audio-setting-volume-fixed">Sur cet appareil, le volume se règle avec ses boutons.</p>
         </section>
@@ -364,20 +327,22 @@
                     <button type="button" class="btn btn-secondary" aria-pressed="false" data-player-target="crossfadeChoice" data-action="player#setCrossfade" data-player-seconds-param="{{ seconds }}">{{ label }}</button>
                 {% endfor %}
             </div>
-            <p class="audio-setting-note">La fin d'un titre se mêle au début du suivant, sauf entre deux titres d'un même album. Sur téléphone, seulement écran allumé.</p>
+            <p class="audio-setting-note">Pas entre deux titres d'un même album. Sur téléphone, écran allumé.</p>
         </section>
 
         <section class="audio-setting">
-            <label class="audio-setting-check">
-                <input type="checkbox" data-player-target="autoplay" data-action="player#setAutoplay">
-                À la fin de la file, continuer
+            <label class="switch audio-setting-volume" title="Les titres trop forts sont baissés">
+                Égaliser le volume des titres
+                <input type="checkbox" role="switch" checked data-player-target="leveling" data-action="player#setLeveling">
             </label>
-            <p class="audio-setting-note">Avec des titres proches des derniers, au lieu de s'arrêter.</p>
-            <label class="audio-setting-check">
-                <input type="checkbox" {{ app.user.discoveries ? 'checked' }} data-player-target="discoveries" data-action="player#setDiscoveries">
+            <label class="switch" title="Avec des titres proches des derniers, au lieu de s'arrêter">
+                Continuer à la fin de la file
+                <input type="checkbox" role="switch" data-player-target="autoplay" data-action="player#setAutoplay">
+            </label>
+            <label class="switch" title="Un titre sur trois vient d'en dehors de la bibliothèque">
                 Des découvertes dans la radio
+                <input type="checkbox" role="switch" {{ app.user.discoveries ? 'checked' }} data-player-target="discoveries" data-action="player#setDiscoveries">
             </label>
-            <p class="audio-setting-note">Un titre sur trois vient d'en dehors de la bibliothèque. Sans, elle ne joue que ce qui y est déjà, et les tuiles de l'accueil qui en proposent disparaissent.</p>
         </section>
 
         <section class="audio-setting">
@@ -394,11 +359,7 @@
             </div>
             <p class="audio-setting-note" data-audio-settings-target="outputNote"></p>
         </section>
-
-        <form method="dialog">
-            <button type="submit">Fermer</button>
-        </form>
-    </dialog>
+    </section>
 
     {# Two, to fade one track into the next; player_controller.js listens to the one playing. #}
     <audio data-player-target="audio" data-audio-settings-target="audio"></audio>

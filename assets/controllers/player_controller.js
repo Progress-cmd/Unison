@@ -18,7 +18,10 @@ import { doubleSubmitToken } from '../csrf_token.js';
 const TUNNEL = 5 * 60 * 1000;
 
 // The look of the player, kept on this device like the light or dark theme.
-const MOOD_KEY = 'unison.player-mood';
+// Where the queue comes from (pageOf()), kept on this device.
+const SOURCE_KEY = 'unison.source';
+// How long « suivant » is held down, or under the mouse, before it says what comes next.
+const HOLD = 400;
 
 export default class extends Controller
 {
@@ -35,7 +38,7 @@ export default class extends Controller
         'expand',
         'repeat',
         'shuffle',
-        'queuePanel',
+        'queueScroll',
         'queueTitle',
         'queueList',
         'queueRow',
@@ -43,15 +46,9 @@ export default class extends Controller
         'queueLocate',
         'favorite',
         'favoriteTrack',
-        'add',
         'tip',
         'tipBrowser',
-        'queueToggle',
-        'queueActions',
-        'saveDialog',
-        'saveForm',
-        'saveNote',
-        'saveError',
+        'tool',
         'settings',
         'sleepBadge',
         'sleepValue',
@@ -59,8 +56,17 @@ export default class extends Controller
         'sleepCancel',
         'toast',
         'toastText',
-        'toastAction',
-        'options',
+        'add',
+        'albumLink',
+        'artistLinks',
+        'sourceLabel',
+        'sourceName',
+        'next',
+        'peek',
+        'peekCover',
+        'peekTitle',
+        'peekArtists',
+        'radio',
         'volume',
         'volumeValue',
         'leveling',
@@ -68,7 +74,6 @@ export default class extends Controller
         'discoveries',
         'crossfadeValue',
         'crossfadeChoice',
-        'mood',
         'outside',
     ];
 
@@ -83,8 +88,6 @@ export default class extends Controller
         listenUrl: String,
         outsideUrl: String,
         listenToken: String,
-        playlistUrl: String,
-        playlistToken: String,
     };
 
     queue = [];
@@ -126,18 +129,12 @@ export default class extends Controller
         this.renderVolume();
         this.element.classList.toggle('has-fixed-volume', Volume.isFixed());
 
-        try {
-            this.setMood(localStorage.getItem(MOOD_KEY) === 'on');
-        } catch {
-            // Storage blocked: the ordinary player.
-        }
-
         this.radio = new Radio(this.radioUrlValue);
         this.autoplayTarget.checked = this.radio.autoplay;
 
         this.sound = new SoundAnalyser(this.audioTargets, 120);
         this.drag = new QueueDrag(
-            this.queuePanelTarget,
+            this.queueScrollTarget,
             this.queueListTarget,
             () => this.queueViewTop(),
             (from, to) => this.moveTrack(from, to),
@@ -181,6 +178,7 @@ export default class extends Controller
     play(event)
     {
         this.radio.origin = null;
+        this.source = this.pageOf(event);
         const { tracks, index } = playable(event.detail.tracks, event.detail.index);
 
         this.sourceQueue = tracks;
@@ -192,6 +190,24 @@ export default class extends Controller
         this.loadCurrent();
 
         this.showBackgroundTip();
+    }
+
+    // The page the music is started from, by its title: « Unison - Favoris »…
+    pageOf({ target })
+    {
+        if (this.element.contains(target)) {
+            return 'Ambiance';
+        }
+
+        return document.title.replace(/^Unison( - )?/, '') || 'Accueil';
+    }
+
+    // From the queue.
+    radioFromHere()
+    {
+        if (this.currentTrack) {
+            this.startRadio({ detail: { track: this.currentTrack } });
+        }
     }
 
     // « Lancer la radio »: this track, then others like it, without end.
@@ -249,7 +265,7 @@ export default class extends Controller
         this.notify(event.detail.message);
     }
 
-    // « À la fin de la file, continuer », in « Paramètres audio ».
+    // « À la fin de la file, continuer », in « Réglages ».
     setAutoplay(event)
     {
         this.radio.setAutoplay(event.target.checked);
@@ -389,6 +405,81 @@ export default class extends Controller
         this.loadCurrent();
     }
 
+    // --- « Suivant » held down (phone) or under the mouse: what comes next ---
+
+    holdNext(event)
+    {
+        this.peeked = false;
+
+        if (event.pointerType !== 'mouse') {
+            this.peekSoon();
+        }
+    }
+
+    hoverNext(event)
+    {
+        if (event.pointerType === 'mouse') {
+            this.peekSoon();
+        }
+    }
+
+    peekSoon()
+    {
+        clearTimeout(this.peekTimer);
+        this.peekTimer = setTimeout(() => {
+            this.peeked = true;
+            this.showPeek();
+        }, HOLD);
+    }
+
+    leaveNext(event)
+    {
+        // The mouse button is up, but the mouse still there.
+        if (event.type === 'pointerup' && event.pointerType === 'mouse') {
+            return;
+        }
+
+        clearTimeout(this.peekTimer);
+        this.peekTarget.hidden = true;
+    }
+
+    // Held down to look, not to skip.
+    nextClicked(event)
+    {
+        if (this.peeked && event.pointerType && event.pointerType !== 'mouse') {
+            this.peeked = false;
+
+            return;
+        }
+
+        this.next();
+    }
+
+    // No menu of the browser on a button held down.
+    keepNext(event)
+    {
+        event.preventDefault();
+    }
+
+    showPeek()
+    {
+        const next = this.queue[this.upcomingIndex(this.repeat !== 'off')];
+
+        this.peekCoverTarget.hidden = !next?.cover;
+        this.peekCoverTarget.src = next?.cover ?? '';
+        this.peekTitleTarget.textContent = next?.title ?? 'Rien après ce titre';
+        this.peekArtistsTarget.textContent = next?.artists ?? '';
+        this.peekTarget.hidden = false;
+
+        // Above the button, inside the screen.
+        const button = this.nextTarget.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = this.peekTarget;
+        const middle = button.left + button.width / 2 - width / 2;
+
+        this.peekTarget.style.left = `${Math.max(12, Math.min(middle, document.documentElement.clientWidth - width - 12))}px`;
+        this.peekTarget.style.top = `${button.top - height - 20}px`;
+    }
+
     previous()
     {
         const before = this.queue.slice(0, this.index).findLastIndex(track => this.canPlay(track));
@@ -413,20 +504,20 @@ export default class extends Controller
         this.audio.currentTime = this.progressTarget.value;
     }
 
-    // From the slider of the bar, of the detailed player or of « Paramètres audio ».
+    // From the slider of « Réglages ».
     setVolume(event)
     {
         this.volume.setLevel(Number(event.target.value));
         this.renderVolume();
     }
 
-    // « Égaliser le volume des titres », in « Paramètres audio ».
+    // « Égaliser le volume des titres », in « Réglages ».
     setLeveling(event)
     {
         this.volume.setLeveling(event.target.checked);
     }
 
-    // --- Crossfade, in « Paramètres audio » ---
+    // --- Crossfade, in « Réglages » ---
 
     setCrossfade(event)
     {
@@ -540,7 +631,7 @@ export default class extends Controller
         audio.load();
     }
 
-    // --- Sleep timer, in « Paramètres audio » ---
+    // --- Sleep timer, in « Réglages » ---
 
     // A number of minutes, or « track »: at the end of the one playing.
     setSleep(event)
@@ -613,7 +704,7 @@ export default class extends Controller
         this.renderedSleep = label;
         this.sleepBadgeTarget.textContent = this.sleep.atTrackEnd ? 'fin' : label;
         this.sleepBadgeTarget.hidden = !label;
-        this.settingsTarget.setAttribute('aria-label', label ? `Paramètres audio, minuteur de veille : ${label}` : 'Paramètres audio');
+        this.settingsTarget.setAttribute('aria-label', label ? `Réglages, minuteur de veille : ${label}` : 'Réglages');
         this.sleepValueTarget.textContent = label ? (this.sleep.atTrackEnd ? 'À la fin du titre' : `Dans ${label}`) : 'Désactivé';
         this.sleepCancelTarget.hidden = !label;
         this.sleepChoiceTargets.forEach(button => {
@@ -633,53 +724,64 @@ export default class extends Controller
         this.setExpanded(!this.element.classList.contains('is-expanded'));
     }
 
-    // The other look of the player, with the sliders of the mood (mood_controller.js). Only the look:
-    // the music and the queue don't change. From the bar, it opens to show them.
-    toggleMood()
+    // What shows in place of the cover: 'lyrics', 'queue', 'mood', 'settings', or null.
+    get panel()
     {
-        const mood = !this.element.classList.contains('is-mood');
+        return this.element.dataset.panel ?? null;
+    }
 
-        if (mood && !this.element.classList.contains('is-expanded')) {
-            this.setMood(true);
-            this.setExpanded(true);
+    togglePanel({ params: { panel } })
+    {
+        if (!this.element.classList.contains('is-expanded')) {
+            this.setExpanded(true, true, panel);
         } else {
-            this.animate(() => {
-                this.setMood(mood);
-                this.setQueueOpen(false);
-                this.scrollToCurrent();
-                this.updateQueueLocate();
-            });
-        }
-
-        try {
-            localStorage.setItem(MOOD_KEY, mood ? 'on' : 'off');
-        } catch {
-            // Storage blocked: for this visit only.
+            this.setPanel(panel === this.panel ? null : panel);
         }
     }
 
-    // Escape with a window open over the player (options, audio settings): that window closes,
-    // the player stays open.
-    collapse(event)
+    closePanel()
     {
-        if (event?.type === 'keydown' && document.querySelector('dialog[open]')) {
-            return;
-        }
+        this.setPanel(null);
+    }
 
+    // Escape, one step back at a time: the window open over the page, the panel, then the player.
+    escape(event)
+    {
+        const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+
+        if (dialog) {
+            // As the browser does by itself, but whatever has the focus.
+            if (dialog.requestClose) {
+                event.preventDefault();
+                dialog.requestClose();
+            }
+        } else if (this.panel) {
+            this.closePanel();
+        } else {
+            this.collapse();
+        }
+    }
+
+    collapse()
+    {
         this.setExpanded(false);
     }
 
-    // Following a link from the detailed player (an artist in the options sheet…): the new
-    // page must not stay hidden under it. No animation, Turbo is already changing the page.
+    // Phone: the new page (an artist in the options sheet…) must not stay hidden under the detailed
+    // player. No animation, Turbo is already changing the page. On a computer, it stays beside the page.
     collapseOnVisit()
     {
-        this.setExpanded(false, false);
+        if (!window.matchMedia('(min-width: 1024px)').matches) {
+            this.setExpanded(false, false);
+        }
     }
 
-    // Phone, full screen: the queue takes the place of the cover, and back.
-    toggleQueue()
+    // Out of the page and back in the next one, what was scrolled is back at its top.
+    backOnPage()
     {
-        this.setQueueOpen(!this.element.classList.contains('is-queue-open'));
+        if (this.panel === 'queue') {
+            this.scrollToCurrent();
+        }
     }
 
     // --- Swipe down to close the full-screen player (phone) ---
@@ -690,11 +792,11 @@ export default class extends Controller
             return;
         }
 
-        // The sliders and the handles of the queue follow the finger; a scrolled queue scrolls back up first; a window
-        // over the player (audio settings…) isn't the player.
-        const queue = event.target.closest('.player-queue-panel, .player-mood');
+        // The sliders and the handles of the queue follow the finger; a scrolled panel scrolls back up first; a window
+        // over the player isn't the player.
+        const panel = event.target.closest('.lyrics-scroll, .player-queue-scroll, .player-panel');
 
-        if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (queue && queue.scrollTop > 0)) {
+        if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (panel && panel.scrollTop > 0)) {
             return;
         }
 
@@ -936,99 +1038,14 @@ export default class extends Controller
         this.queueEdited(current);
     }
 
-    // Everything after the current track goes. One click for a long list: it can be undone.
-    clearNext()
-    {
-        const { queue, sourceQueue } = this;
-        const { origin } = this.radio;
-        const current = queue[this.index];
-        const removed = new Set(queue.slice(this.index + 1));
-
-        // The end of the radio too, or it would fill the queue again.
-        this.radio.origin = null;
-        this.queue = queue.slice(0, this.index + 1);
-        this.sourceQueue = this.shuffle ? sourceQueue.filter(track => !removed.has(track)) : this.queue;
-        this.queueEdited(current);
-
-        this.notify(removed.size > 1 ? `${removed.size} titres retirés de la file d'attente.` : 'Un titre retiré de la file d\'attente.', 'Annuler', () => {
-            const playing = this.queue[this.index];
-
-            // Another list was started meanwhile: that one stays.
-            if (!queue.includes(playing)) {
-                return;
-            }
-
-            this.radio.origin = origin;
-            // Shuffle switched meanwhile: the list is put back in the order that goes with it.
-            this.sourceQueue = sourceQueue;
-            this.queue = this.shuffle ? queue : sourceQueue;
-            this.queueEdited(playing);
-        });
-    }
-
-    // --- The queue saved as a playlist ---
-
-    openSaveQueue()
-    {
-        const count = new Set(this.queue.map(track => track.id)).size;
-
-        this.saveNoteTarget.textContent = `Ses ${count} titres, dans l'ordre de la file.`;
-        this.saveErrorTarget.hidden = true;
-        this.saveFormTarget.reset();
-        this.saveDialogTarget.showModal();
-    }
-
-    async saveQueue(event)
-    {
-        event.preventDefault();
-
-        const button = event.submitter;
-        const name = new FormData(event.target).get('name').trim();
-
-        button.disabled = true;
-
-        const response = await fetch(this.playlistUrlValue, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name,
-                tracks: this.queue.map(track => track.id),
-                _token: doubleSubmitToken(this.playlistTokenValue),
-            }),
-        }).catch(() => null);
-        const data = await response?.json().catch(() => null);
-
-        button.disabled = false;
-
-        if (!response?.ok || !data?.url) {
-            this.saveErrorTarget.textContent = data?.error ?? 'La playlist n\'a pas pu être créée. Réessaie dans un instant.';
-            this.saveErrorTarget.hidden = false;
-
-            return;
-        }
-
-        this.saveDialogTarget.close();
-        this.notify(`Playlist « ${name} » créée.`, 'Voir', () => window.Turbo.visit(data.url));
-    }
-
     // A short message above the player, for actions that change nothing visible on the page.
-    // With an action (« Annuler »…), it stays a little longer.
-    notify(message, action = null, run = null)
+    notify(message)
     {
         this.toastTextTarget.textContent = message;
-        this.toastActionTarget.textContent = action;
-        this.toastActionTarget.hidden = !action;
-        this.toastRun = run;
         this.toastTarget.hidden = false;
 
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, action ? 7000 : 3000);
-    }
-
-    runToast()
-    {
-        this.toastTarget.hidden = true;
-        this.toastRun?.();
+        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, 3000);
     }
 
     wakeSound()
@@ -1428,6 +1445,52 @@ export default class extends Controller
         }
     }
 
+    // The title to its album, each name to its artist. A discovery has no page: plain text.
+    renderLinks(track)
+    {
+        this.albumLinkTarget.textContent = track.title;
+        this.albumLinkTarget.title = track.album ? `Voir l'album « ${track.album.title} »` : '';
+
+        if (track.album) {
+            this.albumLinkTarget.href = track.album.url;
+        } else {
+            this.albumLinkTarget.removeAttribute('href');
+        }
+
+        const links = (track.artistLinks ?? []).flatMap(({ name, url }, index) => {
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.textContent = name;
+
+            return index ? [', ', link] : [link];
+        });
+
+        this.artistLinksTarget.replaceChildren(...(links.length ? links : [track.artists]));
+    }
+
+    // The top of the detailed player.
+    renderSource()
+    {
+        const { origin } = this.radio;
+        const open = this.toolTargets.find(button => button.dataset.playerPanelParam === this.panel);
+        let label = '';
+        let name = 'Lecture en cours';
+
+        if (open) {
+            name = open.querySelector('.player-tool-name').textContent;
+        } else if (origin) {
+            label = origin.station ? 'Lecture depuis' : 'Radio';
+            name = origin.title;
+        } else if (this.source) {
+            label = 'Lecture depuis';
+            name = this.source;
+        }
+
+        this.sourceLabelTarget.textContent = label;
+        this.sourceNameTarget.textContent = name;
+    }
+
     // The track at the current index, everywhere but in the <audio>.
     showTrack(follow = true)
     {
@@ -1442,9 +1505,10 @@ export default class extends Controller
         document.documentElement.dataset.currentUrl = track.url;
         // A new track: the cover stops spinning (see vinyl()).
         this.element.classList.remove('is-vinyl');
-        this.coverTarget.src = track.cover;
+        this.coverTargets.forEach(image => { image.src = track.cover; });
         this.titleTarget.textContent = track.title;
         this.artistsTarget.textContent = track.artists;
+        this.renderLinks(track);
 
         this.renderWaveform(track.waveform);
 
@@ -1494,9 +1558,9 @@ export default class extends Controller
         return `${minutes}:${String(rest).padStart(2, '0')}`;
     }
 
-    setExpanded(expanded, animate = true)
+    setExpanded(expanded, animate = true, panel = null)
     {
-        // Escape calls collapse() even when the player is already small: nothing to animate.
+        // A page change collapses the player even when it is already small: nothing to animate.
         if (expanded === this.element.classList.contains('is-expanded')) {
             return;
         }
@@ -1506,23 +1570,20 @@ export default class extends Controller
             this.expandTarget.setAttribute('aria-expanded', expanded);
 
             // Back to the cover next time, and no leftover of a swipe.
-            this.setQueueOpen(false);
+            this.setPanel(panel);
             this.element.style.transform = '';
             this.element.style.transition = '';
 
-            // On a computer the queue shows at once with the card.
-            this.scrollToCurrent();
-            this.updateQueueLocate();
+            // From here: an animation calls apply() a little later, and the player must be open by then.
+            if (expanded) {
+                this.dispatch('expand');
+            }
         };
 
         if (animate) {
             this.animate(apply);
         } else {
             apply();
-        }
-
-        if (expanded) {
-            this.dispatch('expand');
         }
     }
 
@@ -1539,22 +1600,28 @@ export default class extends Controller
         }
     }
 
-    setMood(mood)
+    setPanel(panel)
     {
-        this.element.classList.toggle('is-mood', mood);
-        this.moodTarget.setAttribute('aria-pressed', mood);
-    }
-
-    setQueueOpen(open)
-    {
-        this.element.classList.toggle('is-queue-open', open);
-        this.queueToggleTarget.setAttribute('aria-pressed', open);
-        this.queueToggleTarget.setAttribute('aria-label', open ? 'Revenir à la pochette' : 'Afficher la file d\'attente');
-
-        if (open) {
-            this.scrollToCurrent();
-            this.updateQueueLocate();
+        if (panel === this.panel) {
+            return;
         }
+
+        if (panel) {
+            this.element.dataset.panel = panel;
+        } else {
+            delete this.element.dataset.panel;
+        }
+
+        this.toolTargets.forEach(button => {
+            button.setAttribute('aria-pressed', button.dataset.playerPanelParam === panel);
+        });
+
+        if (panel === 'queue') {
+            this.scrollToCurrent();
+        }
+
+        this.renderSource();
+        this.dispatch('panel', { detail: { panel } });
     }
 
     setShuffle(shuffle)
@@ -1615,20 +1682,12 @@ export default class extends Controller
 
         const changed = this.renderedQueue !== this.queue;
         const wasInView = this.isCurrentInView();
-        const scroll = this.queuePanelTarget.scrollTop;
+        const scroll = this.queueScrollTarget.scrollTop;
 
         if (changed) {
-            // A single track is no list: nothing to show (see .player-queue:empty in player.css).
-            const tracks = this.queue.length > 1 ? this.queue : [];
-
-            this.queueListTarget.replaceChildren(...tracks.map((track, index) => this.createQueueRow(track, index)));
-            this.queuePanelTarget.scrollTop = scroll;
+            this.queueListTarget.replaceChildren(...this.queue.map((track, index) => this.createQueueRow(track, index)));
+            this.queueScrollTarget.scrollTop = scroll;
             this.renderedQueue = this.queue;
-
-            // Phone: the list gone, the cover takes its place back.
-            if (!tracks.length) {
-                this.setQueueOpen(false);
-            }
         }
 
         Array.from(this.queueListTarget.children).forEach((row, index) => {
@@ -1638,11 +1697,12 @@ export default class extends Controller
             row.querySelector('.track-outside').hidden = !this.queue[index].outside;
         });
 
-        this.outsideTarget.hidden = !this.queue[this.index]?.outside;
+        this.outsideTargets.forEach(mark => { mark.hidden = !this.queue[this.index]?.outside; });
 
-        // Nothing after the current track: nothing to clear.
-        this.queueActionsTarget.classList.toggle('is-last', this.index >= this.queue.length - 1);
         this.queueTitleTarget.textContent = this.queueName();
+        this.renderSource();
+        // Already one.
+        this.radioTarget.hidden = Boolean(this.radio.origin && !this.radio.origin.station);
         // A radio has no end: no « 3 / 25 ».
         this.queuePositionTarget.textContent = this.radio.endless ? '' : `${this.index + 1} / ${this.queue.length}`;
 
@@ -1657,6 +1717,7 @@ export default class extends Controller
     {
         const row = this.queueRowTarget.content.cloneNode(true);
 
+        row.querySelector('.player-queue-cover').src = track.cover;
         row.querySelector('.track-title').textContent = track.title;
         row.querySelector('.track-artists').textContent = track.artists;
         row.querySelectorAll('button').forEach(button => { button.dataset.playerIndexParam = index; });
@@ -1666,7 +1727,7 @@ export default class extends Controller
         return row.firstElementChild;
     }
 
-    // Under the sticky header, with the previous track still showing: there is more above.
+    // At the top of the list, with the previous track still showing: there is more above.
     scrollToCurrent()
     {
         const row = this.queueListTarget.querySelector('.is-current');
@@ -1677,7 +1738,9 @@ export default class extends Controller
 
         const first = row.previousElementSibling ?? row;
 
-        this.queuePanelTarget.scrollTop += first.getBoundingClientRect().top - this.queueViewTop();
+        this.queueScrollTarget.scrollTop += first.getBoundingClientRect().top - this.queueViewTop();
+        // Not left to the scroll event: there is none when it was already there.
+        this.updateQueueLocate();
     }
 
     // « Titre en cours », in the header of the queue: only useful once it's out of view.
@@ -1695,13 +1758,13 @@ export default class extends Controller
             return true;
         }
 
-        return row.bottom > this.queueViewTop() && row.top < this.queuePanelTarget.getBoundingClientRect().bottom;
+        return row.bottom > this.queueViewTop() && row.top < this.queueScrollTarget.getBoundingClientRect().bottom;
     }
 
-    // Where the rows start to be visible: the bottom of the sticky header.
+    // Where the rows start to be visible.
     queueViewTop()
     {
-        return this.queuePanelTarget.getBoundingClientRect().top + this.queuePanelTarget.firstElementChild.offsetHeight;
+        return this.queueScrollTarget.getBoundingClientRect().top;
     }
 
     startAnimation()
@@ -1738,6 +1801,28 @@ export default class extends Controller
         return origin.station ? origin.title : `Radio « ${origin.title} »`;
     }
 
+    // The queue is kept by the server, its source by this device: forgotten if another one went on
+    // with something else since.
+    saveSource()
+    {
+        try {
+            localStorage.setItem(SOURCE_KEY, JSON.stringify({ name: this.source ?? null, track: this.currentTrack?.id }));
+        } catch {
+            // Storage blocked: for this visit only.
+        }
+    }
+
+    restoreSource()
+    {
+        try {
+            const { name, track } = JSON.parse(localStorage.getItem(SOURCE_KEY)) ?? {};
+
+            this.source = track === this.currentTrack?.id ? name : null;
+        } catch {
+            this.source = null;
+        }
+    }
+
     saveState()
     {
         if (!this.queue.length) {
@@ -1745,6 +1830,7 @@ export default class extends Controller
         }
 
         this.lastSave = Date.now();
+        this.saveSource();
 
         const state = {
             queue: this.queue.map(track => track.id),
@@ -1811,6 +1897,7 @@ export default class extends Controller
             return position === -1 ? item : unused.splice(position, 1)[0];
         });
         this.index = index;
+        this.restoreSource();
 
         this.radio.origin = state.radio ?? state.station;
         this.setShuffle(state.shuffle);
@@ -1864,8 +1951,6 @@ export default class extends Controller
         this.favoriteTrackTarget.value = track.id;
         this.addTarget.dataset.playlistPickerUrlParam = track.playlistsUrl;
         this.addTarget.dataset.playlistPickerTitleParam = track.title;
-        // The ⋮ of the detailed player opens the options of this track.
-        this.optionsTarget.dataset.track = JSON.stringify(track);
 
         const response = await fetch(`${this.favoriteUrlValue}?track=${track.id}`).catch(() => null);
 
@@ -1895,7 +1980,7 @@ export default class extends Controller
             return;
         }
 
-        if (event.target.closest('input, textarea, select')) {
+        if (event.target.closest('input, textarea, select, .audio-settings')) {
             return;
         }
 
@@ -1903,8 +1988,8 @@ export default class extends Controller
             return;
         }
 
-        // A window open (but the lyrics, which follow the music), or the year recap (its arrows turn the slides).
-        if (document.querySelector('dialog[open]:not(.lyrics), [data-controller~="recap"]')) {
+        // A window open, or the year recap (its arrows turn the slides).
+        if (document.querySelector('dialog[open], [data-controller~="recap"]')) {
             return;
         }
 

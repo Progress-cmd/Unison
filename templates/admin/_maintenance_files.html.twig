@@ -46,7 +46,8 @@
             </dl>
             {{ _self.titles(report.missingAudio) }}
             {% if report.passing %}
-                <p class="help-text">{{ report.passing }} découverte{{ report.passing > 1 ? 's' }} de la radio {{ report.passing > 1 ? 'sont' : 'est' }} de passage ({{ report.passingBytes|file_size }}) : leurs fichiers s'effacent seuls après 30 jours.</p>
+                {% set passingSize = report.passingBytes|file_size %}
+                <p class="help-text">{{ report.passing }} découverte{{ report.passing > 1 ? 's' }} de la radio {{ report.passing > 1 ? 'sont' : 'est' }} de passage ({{ passingSize.value }} {{ passingSize.unit }}) : leurs fichiers s'effacent seuls après 30 jours.</p>
             {% endif %}
             <p class="help-text">Le worker retélécharge l'audio ou la pochette qui manque, cherche la photo des artistes (Deezer) et le genre des titres (iTunes, environ 17 par minute), et mesure leur volume (pour l'égaliser), leur énergie et leur rythme (pour les playlists par ambiance) ; le reste (playlists, favoris, écoutes) ne bouge pas.</p>
             <form method="post" action="{{ path('app_admin_maintenance_repair') }}">

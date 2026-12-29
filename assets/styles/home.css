@@ -301,7 +301,7 @@
 
 @media (min-width: 1280px) {
     .home-columns {
-        grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+        grid-template-columns: minmax(0, 1fr) var(--aside-width);
     }
 }
 

@@ -9,7 +9,6 @@
         'data-mood-player-outlet': '#player',
         'data-action': 'input->mood#changed discover:play@window->mood#leave stations:play@window->mood#leave track-list:play@window->mood#leave track-options:radio@window->mood#leave',
     }}) }}
-        <h2>Ton ambiance</h2>
         {% include 'playlist/_mood_fields.html.twig' with {prefix: 'mood'} %}
 
         <button type="button" class="mood-listen" data-mood-target="listen" data-action="mood#listen" disabled>
