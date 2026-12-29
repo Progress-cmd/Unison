@@ -1513,16 +1513,17 @@ export default class extends Controller
             // On a computer the queue shows at once with the card.
             this.scrollToCurrent();
             this.updateQueueLocate();
+
+            // From here: an animation calls apply() a little later, and the player must be open by then.
+            if (expanded) {
+                this.dispatch('expand');
+            }
         };
 
         if (animate) {
             this.animate(apply);
         } else {
             apply();
-        }
-
-        if (expanded) {
-            this.dispatch('expand');
         }
     }
 
