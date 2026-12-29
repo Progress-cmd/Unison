@@ -32,6 +32,9 @@
             modifiée le {{ playlist.updatedAt|date('d/m') }}
         </div>
 
+        {% if playlist.playlistTracks|length %}
+            {% include 'library/_play_buttons.html.twig' only %}
+        {% endif %}
         {% include 'library/_download.html.twig' with {kind: 'playlist', id: playlist.id, name: playlist.name, seconds: totalSeconds} only %}
 
         {% if playlist.createdBy == app.user %}

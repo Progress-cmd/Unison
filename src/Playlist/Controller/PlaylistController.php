@@ -19,6 +19,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class PlaylistController extends AbstractController
 {
+    // Before « Voir les … playlists ».
+    private const SHOWN = 5;
+
     #[Route('/playlists', name: 'app_playlists')]
     public function index(Request $request, EntityManagerInterface $em, PlaylistRepository $playlistRepository, Mixes $mixes, SmartTracks $smartTracks, #[CurrentUser] User $user): Response
     {
@@ -34,9 +37,14 @@ final class PlaylistController extends AbstractController
             return $this->redirectToRoute('app_playlists');
         }
 
+        // The last changed first, but this account's before the others'.
+        $playlists = $playlistRepository->findBy([], ['updatedAt' => 'DESC']);
+        usort($playlists, fn (Playlist $a, Playlist $b) => ($b->getCreatedBy() === $user) <=> ($a->getCreatedBy() === $user));
+
         return $this->render('playlist/index.html.twig', [
             'form' => $form,
-            'playlists' => $playlistRepository->findBy([], ['updatedAt' => 'DESC']),
+            'playlists' => $playlists,
+            'shown' => self::SHOWN,
             'smartPlaylists' => $smartTracks->cards($user),
             'smartPresets' => Preset::cases(),
             // The « 100 % » of the artists and genres the account listens to most (not saved, not shared).

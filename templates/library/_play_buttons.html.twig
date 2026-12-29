@@ -1,0 +1,11 @@
+{# Plays the list of tracks of the page, in its order or not (list_play_controller.js). #}
+<div class="playlist-actions play-buttons" data-controller="list-play">
+    <button type="button" class="btn" data-action="list-play#play" data-list-play-shuffle-param="false">
+        {{ ux_icon('material-symbols:play-arrow') }}
+        Lire
+    </button>
+    <button type="button" class="btn btn-secondary" data-action="list-play#play" data-list-play-shuffle-param="true">
+        {{ ux_icon('material-symbols:shuffle') }}
+        Lecture aléatoire
+    </button>
+</div>
