@@ -42,6 +42,15 @@ final class ManifestController extends AbstractController
             'background_color' => '#f8f7f5',
             'theme_color' => '#f8f7f5',
             'categories' => ['music'],
+            // « Partager » in the YouTube app, then Unison (Android). The page asks before importing: any
+            // site can open this address.
+            'share_target' => [
+                'action' => $this->generateUrl('app_import'),
+                'method' => 'GET',
+                'params' => ['title' => 'share_title', 'text' => 'share_text', 'url' => 'share_url'],
+            ],
+            // Already open: assets/launch.js changes the page, the music goes on.
+            'launch_handler' => ['client_mode' => 'focus-existing'],
             'icons' => [
                 $icon('icon-192.png', '192x192'),
                 $icon('icon-512.png', '512x512'),

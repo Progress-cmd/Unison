@@ -43,6 +43,40 @@
     align-self: flex-end;
 }
 
+/* --- Shared from another app: one thing to do, its button keeps its name on a phone --- */
+
+.import-shared .import-heading {
+    margin-bottom: 8px;
+    font-size: 18px;
+}
+
+/* In full: it's what is being agreed to. */
+.import-shared .track-title {
+    white-space: normal;
+}
+
+.import-shared-note {
+    margin: 0;
+}
+
+.import-shared .youtube-action-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+}
+
+.import-shared .youtube-queued,
+.track .youtube-import:is(.import-shared *) {
+    padding: 8px 14px 8px 10px;
+}
+
+.track .youtube-import:is(.import-shared *) {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: white;
+}
+
 /* --- Search bar --- */
 
 /* One rounded field: magnifier, input, round "go" button.

@@ -12,6 +12,15 @@
 
 <div class="import-layout">
     <div class="import-main">
+        {% if shared %}
+            {% include 'import/_shared.html.twig' %}
+        {% elseif sharedNothing %}
+            <p class="youtube-error" role="alert">
+                {{ ux_icon('material-symbols:cancel-outline') }}
+                Ce partage ne contient pas de lien vers une vidéo ou une playlist YouTube.
+            </p>
+        {% endif %}
+
         <form class="search-bar" action="{{ path('app_import') }}" method="get" role="search" data-controller="magic-words" data-action="submit->magic-words#check">
             {{ ux_icon('material-symbols:search', {class: 'search-bar-icon'}) }}
             <input type="search" name="q" value="{{ q }}" placeholder="Titre ou artiste" aria-label="Rechercher" autocomplete="off" enterkeyhint="search" data-magic-words-target="input">
@@ -58,7 +67,7 @@
                     </ul>
                 </turbo-frame>
             </section>
-        {% else %}
+        {% elseif not shared %}
             <div class="search-hint">
                 {{ ux_icon('material-symbols:queue-music') }}
                 <p>Ta bibliothèque d'abord, puis YouTube :<br>un clic suffit pour importer ce qui te manque.</p>
