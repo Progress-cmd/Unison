@@ -5,6 +5,9 @@ namespace App\Tests\Functional;
 use App\Account\Entity\User;
 use App\History\Entity\Listen;
 use App\Library\Entity\FavoriteTrack;
+use App\Library\Entity\Track;
+use App\Playback\Entity\OutsideSuggestion;
+use App\Playback\Outside\OutsideTracks;
 use App\Subsonic\Security\AppPassword;
 use App\Tests\Support\AppTestCase;
 
@@ -113,13 +116,90 @@ final class SubsonicTest extends AppTestCase
         self::assertSame('ok', $this->call('getSimilarSongs', 'id=ar-'.$artist->getId())['status']);
     }
 
+    public function testMixesDiscoveriesIn(): void
+    {
+        $seed = $this->track($this->user, 'Départ');
+        $other = $this->track($this->user, 'Autre');
+        $this->track($this->user, 'Encore');
+        $close = $this->outside($seed, 'Inconnue');
+        $this->outside($other, 'À son goût');
+
+        $mix = $this->call('getSimilarSongs2', "id=tr-{$seed->getId()}&count=6")['similarSongs2']['song'];
+        self::assertSame(['Inconnue', 'À son goût'], [$mix[2]['title'], $mix[3]['title']]);
+        self::assertSame('Découverte', $mix[2]['album']);
+        self::assertArrayNotHasKey('artistId', $mix[2]);
+        self::assertNotSame('', $mix[2]['artist']);
+
+        // Known by its id, for the app's queue; not in the library.
+        $id = "id=tr-{$close->getId()}";
+        self::assertSame('Inconnue', $this->call('getSong', $id)['song']['title']);
+        self::assertSame(['Autre', 'Départ', 'Encore'], array_column($this->call('search3', 'query=&songCount=10')['searchResult3']['song'], 'title'));
+
+        // Listened to on two days, sent together by an app that was offline: it stays.
+        $time = strtotime('yesterday 10:00');
+        $this->call('scrobble', "$id&time={$time}000");
+        self::assertSame(3, $this->howMany(Track::class));
+        $this->call('scrobble', "$id&time=".($time - 2 * 86400).'000');
+        self::assertSame(4, $this->howMany(Track::class));
+    }
+
+    public function testKeepsADiscoveryMadeAFavourite(): void
+    {
+        $outside = $this->outside($this->track($this->user), 'Inconnue');
+
+        $this->call('star', "id=tr-{$outside->getId()}");
+        self::assertSame(['Inconnue'], array_column($this->call('getStarred2')['starred2']['song'], 'title'));
+    }
+
+    public function testMakesAMixOfTheLibraryAloneWhenTheAccountPrefers(): void
+    {
+        $seed = $this->track($this->user, 'Départ');
+        $this->track($this->user, 'Suite');
+        $this->outside($seed, 'Inconnue');
+        $this->user->setDiscoveries(false);
+        $this->em()->flush();
+
+        self::assertSame(['Suite'], array_column($this->call('getSimilarSongs2', 'id=tr-'.$seed->getId())['similarSongs2']['song'], 'title'));
+    }
+
+    // What the app asks for with the id alone.
+    public function testPlaysADiscoveryAndShowsItsCover(): void
+    {
+        $outside = $this->outside($this->track($this->user), 'Inconnue');
+        $outside->setCover('https://i.ytimg.com/vi/essai/hqdefault.jpg');
+        $this->em()->flush();
+        $dir = self::getContainer()->getParameter('kernel.project_dir').'/var/test-music';
+        @mkdir($dir);
+        file_put_contents("$dir/{$outside->getFileName()}", str_repeat('x', 5000));
+
+        $this->request('stream', "id=tr-{$outside->getId()}");
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'audio/mp4');
+
+        $this->request('getCoverArt', "id=tr-{$outside->getId()}");
+        self::assertResponseRedirects('https://i.ytimg.com/vi/essai/hqdefault.jpg');
+    }
+
+    private function outside(Track $seed, string $title): Track
+    {
+        $track = $this->track($this->user, $title)->passThrough(OutsideTracks::fileUntil());
+        $this->save(new OutsideSuggestion($seed, $track));
+
+        return $track;
+    }
+
     private function call(string $method, string $query = ''): array
+    {
+        $this->request($method, $query);
+        self::assertResponseIsSuccessful();
+
+        return json_decode($this->browser->getResponse()->getContent(), true)['subsonic-response'];
+    }
+
+    private function request(string $method, string $query): void
     {
         $salt = 'sel-de-test';
         $login = http_build_query(['u' => $this->user->getEmail(), 't' => md5($this->password.$salt), 's' => $salt, 'v' => '1.15.0', 'c' => 'Tempus', 'f' => 'json']);
         $this->browser->request('GET', "/rest/$method?$login&$query");
-        self::assertResponseIsSuccessful();
-
-        return json_decode($this->browser->getResponse()->getContent(), true)['subsonic-response'];
     }
 }

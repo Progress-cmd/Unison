@@ -25,6 +25,17 @@ final class MoodAnalyserTest extends TestCase
         }
     }
 
+    // A light note between the beats, in the highs only, isn't a beat: 75, not 150.
+    public function testDoesNotCountTheNotesBetweenTheBeats(): void
+    {
+        $all = $this->drums(150, 0.3);
+        $everyOther = $this->drums(75, 0.3);
+
+        self::assertEqualsWithDelta(75, $this->analyse([...array_slice($everyOther, 0, 3), $all[3]])->tempo, 1);
+        // In half of the bands, as a snare between two kicks: they are beats.
+        self::assertEqualsWithDelta(150, $this->analyse([...array_slice($everyOther, 0, 2), ...array_slice($all, 2)])->tempo, 1);
+    }
+
     public function testALoudDrummedTrackHasMoreEnergyThanAQuietOne(): void
     {
         $loud = $this->analyse($this->drums(140, 0.5))->energy;

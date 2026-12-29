@@ -51,10 +51,12 @@ final class Items
             'parent' => $album ? 'al-'.$album->getId() : null,
             'isDir' => false,
             'title' => $track->getTitle(),
-            'album' => $album?->getTitle(),
+            // From outside the library: the only line of the app where it can be said.
+            'album' => $track->isPassing() ? 'Découverte' : $album?->getTitle(),
             'albumId' => $album ? 'al-'.$album->getId() : null,
             'artist' => $this->names($track->getArtists()),
-            'artistId' => $artist ? 'ar-'.$artist->getId() : null,
+            // An artist nobody has a track of has no page.
+            'artistId' => $artist && !$track->isPassing() ? 'ar-'.$artist->getId() : null,
             'track' => $track->getTrackNumber(),
             'year' => $album?->getYear(),
             'genre' => $genre?->getName(),

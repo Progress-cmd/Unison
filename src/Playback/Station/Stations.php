@@ -125,6 +125,33 @@ final class Stations
     }
 
     /**
+     * Discoveries for a mix made in one go (the music apps): those that go with it, then others to the
+     * account's taste. The first ones take a minute each to come, and such a mix can't wait for them.
+     * The tracks passing through must be visible.
+     *
+     * @param list<int> $seeds
+     *
+     * @return list<Track>
+     */
+    public function discoveriesFor(User $user, array $seeds, int $count): array
+    {
+        if (!$user->hasDiscoveries() || !$seeds || $count < 1) {
+            return [];
+        }
+
+        $picked = $this->outsideTracks->pick($user, $seeds, $seeds, $count);
+
+        if (count($this->outsideTracks->ready($user, $seeds, [...$seeds, ...$picked])['new']) < OutsideTracks::STOCK) {
+            $this->bus->dispatch(new FindOutsideTracks($user->getId(), $seeds, [...$seeds, ...$picked]));
+        }
+
+        return [
+            ...$this->trackRepository->findByIdsInOrder($picked),
+            ...$this->outside($user, $this->library($user), [...$seeds, ...$picked], $count - count($picked)),
+        ];
+    }
+
+    /**
      * The tracks of the library a tile plays, in order.
      *
      * @param array<int, array<string, mixed>> $library

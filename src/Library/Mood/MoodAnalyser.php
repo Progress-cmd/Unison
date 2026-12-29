@@ -16,6 +16,10 @@ final class MoodAnalyser
     // Where a listener taps their foot most often. A beat also fits half and twice its tempo: the
     // nearest to this one wins.
     private const USUAL_TEMPO = 118;
+    // When the track is that many times more alike every two beats than from one beat to the next, every
+    // other beat is hardly there: the notes between the beats were counted too (« Let Her Go », 75
+    // and not 150). At the right tempo, it's 1.5 times at most.
+    private const EVERY_OTHER = 1.7;
     // Below, the best tempo is only the least bad.
     private const FAINTEST_BEAT = 0.05;
     private const SILENCE = 0.0005;
@@ -121,6 +125,12 @@ final class MoodAnalyser
             if ($score > $bestScore) {
                 [$best, $bestScore] = [$tempo, $score];
             }
+        }
+
+        $lag = 60 * self::RATE / $best;
+
+        if ($best / 2 >= self::SLOWEST && 2 * $lag <= $longest && $at(2 * $lag) > self::EVERY_OTHER * max(0, $at($lag))) {
+            $best /= 2;
         }
 
         return [$best, max(0, $bestScore)];
