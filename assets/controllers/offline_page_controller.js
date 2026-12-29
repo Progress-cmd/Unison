@@ -57,6 +57,8 @@ export default class extends Controller
         }
 
         rows.forEach(row => row.remove());
+        // Their pages may be here too (assets/offline/pages.js).
+        window.dispatchEvent(new CustomEvent('unison:rows'));
     }
 
     addList(list)

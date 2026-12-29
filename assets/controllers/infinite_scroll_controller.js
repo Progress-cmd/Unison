@@ -52,6 +52,7 @@ export default class extends Controller
 
             range.selectNodeContents(this.element);
             more.replaceWith(range.createContextualFragment(await response.text()));
+            window.dispatchEvent(new CustomEvent('unison:rows'));
         } catch {
             // Network lost (phone in a tunnel…): the row offers to try again.
             delete more.dataset.loading;

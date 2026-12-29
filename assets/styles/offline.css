@@ -87,11 +87,17 @@
     opacity: var(--without-network, 0.4);
 }
 
-.is-offline :is(.navbar a, .tabs a:not([data-offline-link])) {
+/* The pages this device doesn't have (assets/offline/pages.js marks the others). */
+.is-offline :is(.navbar a, .tabs a, .album-card, .artist-card, .genre-card, .mix-card, .playlist-list a):not([data-kept]) {
     opacity: 0.4;
 }
 
-.is-offline .offline-list-page {
+/* Unison chooses their tracks: not without a network. */
+.is-offline .track-card {
+    opacity: 0.4;
+}
+
+.is-offline .offline-list-page:not([data-kept]) {
     display: none;
 }
 
@@ -262,7 +268,7 @@
     display: none;
 }
 
-/* The only tab that opens: first, instead of out of sight at the end of the row on a phone. */
+/* What there is to listen to: first, instead of out of sight at the end of the row on a phone. */
 .is-offline .tabs a[data-offline-link] {
     order: -1;
 }
