@@ -29,35 +29,4 @@ final class PlaylistTest extends AppTestCase
         $this->browser->request('GET', "/playlists/{$playlist->getId()}/edit");
         self::assertResponseStatusCodeSame(403);
     }
-
-    public function testSavesTheQueueInItsOrder(): void
-    {
-        $user = $this->user();
-        [$a, $b, $c] = [$this->track($user, 'A')->getId(), $this->track($user, 'B')->getId(), $this->track($user, 'C')->getId()];
-        $this->browser->loginUser($user);
-
-        // « C » queued twice, and a track deleted since.
-        self::assertSame(201, $this->saveQueue('  Ma file ', [$c, $a, $c, 999999, $b]));
-
-        $this->em()->clear();
-        $playlist = $this->em()->getRepository(Playlist::class)->findOneBy(['name' => 'Ma file']);
-        self::assertSame(['C', 'A', 'B'], $playlist->getPlaylistTracks()->map(fn ($item) => $item->getTrack()->getTitle())->getValues());
-    }
-
-    public function testRefusesAQueueWithoutNameOrTracks(): void
-    {
-        $user = $this->user();
-        $track = $this->track($user)->getId();
-        $this->browser->loginUser($user);
-
-        self::assertSame(422, $this->saveQueue(' ', [$track]));
-        self::assertSame(422, $this->saveQueue(str_repeat('é', 51), [$track]));
-        self::assertSame(422, $this->saveQueue('Vide', []));
-        self::assertSame(0, $this->howMany(Playlist::class));
-    }
-
-    private function saveQueue(string $name, array $tracks): int
-    {
-        return $this->postJson('/playlists/from-queue', ['name' => $name, 'tracks' => $tracks, '_token' => $this->playerToken()]);
-    }
 }

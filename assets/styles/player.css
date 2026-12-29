@@ -470,34 +470,6 @@
     cursor: pointer;
 }
 
-/* Save, clear: at the end of the header, « Titre en cours » before them when it shows. */
-.player-queue-actions {
-    display: flex;
-    margin-left: auto;
-}
-
-.player-queue-locate:not([hidden]) + .player-queue-actions {
-    margin-left: 0;
-}
-
-.player-queue-actions .icon-btn {
-    padding: 6px;
-    color: rgb(255 255 255 / 65%);
-}
-
-.player-queue-actions .icon-btn:hover {
-    color: white;
-}
-
-.player-queue-actions svg {
-    width: 20px;
-    height: 20px;
-}
-
-.player-queue-actions.is-last .player-queue-clear {
-    display: none;
-}
-
 .player-queue-locate:hover {
     background: rgb(255 255 255 / 10%);
 }
@@ -885,19 +857,6 @@
     box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
 }
 
-/* « Annuler », « Voir »: said by the same words as a link, in the toast's own color. */
-.player-toast button {
-    margin-left: 8px;
-    padding: 0;
-    background: none;
-    border: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 @media (min-width: 1024px) {
     /* Centred on the content, beside the sidebar, above the floating bar. */
     .player-toast {
@@ -905,20 +864,6 @@
         bottom: calc(var(--player-height) + 32px);
         max-width: calc(100vw - var(--sidebar-width) - 32px);
     }
-}
-
-/* --- The queue saved as a playlist --- */
-
-.queue-save {
-    text-align: left;
-}
-
-.queue-save .audio-setting-note {
-    margin: 0 0 16px;
-}
-
-.queue-save form[method="dialog"] {
-    margin-top: 12px;
 }
 
 /* --- « Paramètres audio » --- */

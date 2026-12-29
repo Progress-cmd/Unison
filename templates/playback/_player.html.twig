@@ -34,8 +34,6 @@
     data-player-listen-url-value="{{ path('app_listen_record') }}"
     data-player-outside-url-value="{{ path('app_listen_outside') }}"
     data-player-listen-token-value="{{ csrf_token('listen_record') }}"
-    data-player-playlist-url-value="{{ path('app_playlist_from_queue') }}"
-    data-player-playlist-token-value="{{ csrf_token('playlist_from_queue') }}"
     data-player-load-url-value="{{ path('app_playback_state_load') }}"
     data-player-random-url-value="{{ path('app_random_mix') }}"
     data-player-radio-url-value="{{ path('app_radio') }}"
@@ -250,14 +248,6 @@
             <h2 id="player-queue-title" data-player-target="queueTitle">File d'attente</h2>
             <span class="player-queue-position" data-player-target="queuePosition"></span>
             <button type="button" class="player-queue-locate" data-player-target="queueLocate" data-action="player#scrollToCurrent" hidden>Titre en cours</button>
-            <span class="player-queue-actions" data-player-target="queueActions">
-                <button type="button" class="icon-btn" aria-label="Enregistrer la file en playlist" title="Enregistrer la file en playlist" aria-haspopup="dialog" data-action="player#openSaveQueue">
-                    {{ ux_icon('material-symbols:playlist-add') }}
-                </button>
-                <button type="button" class="icon-btn player-queue-clear" aria-label="Vider la suite" title="Vider la suite" data-action="player#clearNext">
-                    {{ ux_icon('material-symbols:playlist-remove') }}
-                </button>
-            </span>
         </header>
         <ol class="player-queue" data-player-target="queueList"></ol>
         <template data-player-target="queueRow">
@@ -283,23 +273,8 @@
     {# "Ajouté à la file d'attente"…: confirms actions that change nothing visible. #}
     <div class="player-toast" role="status" hidden data-player-target="toast">
         <span data-player-target="toastText"></span>
-        <button type="button" data-player-target="toastAction" data-action="player#runToast" hidden></button>
     </div>
 
-    <dialog class="queue-save" aria-labelledby="queue-save-title" data-player-target="saveDialog">
-        <h2 id="queue-save-title">Enregistrer la file en playlist</h2>
-        <p class="audio-setting-note" data-player-target="saveNote"></p>
-        <form class="form" data-player-target="saveForm" data-action="player#saveQueue">
-            <label>Nom de la playlist <input type="text" name="name" required maxlength="50" autocomplete="off"></label>
-            <p class="alert alert-error" role="alert" data-player-target="saveError" hidden></p>
-            <button type="submit" class="btn">Créer la playlist</button>
-        </form>
-        <form method="dialog">
-            <button type="submit">Fermer</button>
-        </form>
-    </dialog>
-
-    {# Filled and run by audio_settings_controller.js. #}
     <dialog class="audio-settings" aria-labelledby="audio-settings-title" data-audio-settings-target="dialog">
         <h2 id="audio-settings-title">Paramètres audio</h2>
 

@@ -46,11 +46,6 @@ export default class extends Controller
         'tip',
         'tipBrowser',
         'queueToggle',
-        'queueActions',
-        'saveDialog',
-        'saveForm',
-        'saveNote',
-        'saveError',
         'settings',
         'sleepBadge',
         'sleepValue',
@@ -58,7 +53,6 @@ export default class extends Controller
         'sleepCancel',
         'toast',
         'toastText',
-        'toastAction',
         'options',
         'volume',
         'volumeValue',
@@ -82,8 +76,6 @@ export default class extends Controller
         listenUrl: String,
         outsideUrl: String,
         listenToken: String,
-        playlistUrl: String,
-        playlistToken: String,
     };
 
     queue = [];
@@ -964,99 +956,14 @@ export default class extends Controller
         this.queueEdited(current);
     }
 
-    // Everything after the current track goes. One click for a long list: it can be undone.
-    clearNext()
-    {
-        const { queue, sourceQueue } = this;
-        const { origin } = this.radio;
-        const current = queue[this.index];
-        const removed = new Set(queue.slice(this.index + 1));
-
-        // The end of the radio too, or it would fill the queue again.
-        this.radio.origin = null;
-        this.queue = queue.slice(0, this.index + 1);
-        this.sourceQueue = this.shuffle ? sourceQueue.filter(track => !removed.has(track)) : this.queue;
-        this.queueEdited(current);
-
-        this.notify(removed.size > 1 ? `${removed.size} titres retirés de la file d'attente.` : 'Un titre retiré de la file d\'attente.', 'Annuler', () => {
-            const playing = this.queue[this.index];
-
-            // Another list was started meanwhile: that one stays.
-            if (!queue.includes(playing)) {
-                return;
-            }
-
-            this.radio.origin = origin;
-            // Shuffle switched meanwhile: the list is put back in the order that goes with it.
-            this.sourceQueue = sourceQueue;
-            this.queue = this.shuffle ? queue : sourceQueue;
-            this.queueEdited(playing);
-        });
-    }
-
-    // --- The queue saved as a playlist ---
-
-    openSaveQueue()
-    {
-        const count = new Set(this.queue.map(track => track.id)).size;
-
-        this.saveNoteTarget.textContent = `Ses ${count} titres, dans l'ordre de la file.`;
-        this.saveErrorTarget.hidden = true;
-        this.saveFormTarget.reset();
-        this.saveDialogTarget.showModal();
-    }
-
-    async saveQueue(event)
-    {
-        event.preventDefault();
-
-        const button = event.submitter;
-        const name = new FormData(event.target).get('name').trim();
-
-        button.disabled = true;
-
-        const response = await fetch(this.playlistUrlValue, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name,
-                tracks: this.queue.map(track => track.id),
-                _token: doubleSubmitToken(this.playlistTokenValue),
-            }),
-        }).catch(() => null);
-        const data = await response?.json().catch(() => null);
-
-        button.disabled = false;
-
-        if (!response?.ok || !data?.url) {
-            this.saveErrorTarget.textContent = data?.error ?? 'La playlist n\'a pas pu être créée. Réessaie dans un instant.';
-            this.saveErrorTarget.hidden = false;
-
-            return;
-        }
-
-        this.saveDialogTarget.close();
-        this.notify(`Playlist « ${name} » créée.`, 'Voir', () => window.Turbo.visit(data.url));
-    }
-
     // A short message above the player, for actions that change nothing visible on the page.
-    // With an action (« Annuler »…), it stays a little longer.
-    notify(message, action = null, run = null)
+    notify(message)
     {
         this.toastTextTarget.textContent = message;
-        this.toastActionTarget.textContent = action;
-        this.toastActionTarget.hidden = !action;
-        this.toastRun = run;
         this.toastTarget.hidden = false;
 
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, action ? 7000 : 3000);
-    }
-
-    runToast()
-    {
-        this.toastTarget.hidden = true;
-        this.toastRun?.();
+        this.toastTimer = setTimeout(() => { this.toastTarget.hidden = true; }, 3000);
     }
 
     wakeSound()
@@ -1670,7 +1577,6 @@ export default class extends Controller
         this.outsideTarget.hidden = !this.queue[this.index]?.outside;
 
         // Nothing after the current track: nothing to clear.
-        this.queueActionsTarget.classList.toggle('is-last', this.index >= this.queue.length - 1);
         this.queueTitleTarget.textContent = this.queueName();
         // A radio has no end: no « 3 / 25 ».
         this.queuePositionTarget.textContent = this.radio.endless ? '' : `${this.index + 1} / ${this.queue.length}`;
