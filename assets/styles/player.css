@@ -497,20 +497,45 @@
     overscroll-behavior: contain;
 }
 
-/* Stays above the rows while they scroll. */
+/* Its name at the top and the radio at the bottom don't move: only the tracks between them scroll. */
+.player.is-expanded[data-panel="queue"] .player-queue-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+
+/* The rows fade out at the bottom: there is more below. */
+.player-queue-scroll {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    mask: linear-gradient(black calc(100% - 28px), transparent);
+}
+
+/* A thin scrollbar, without a track. With a mouse, the list and the settings leave it the margin of the player. */
+.player-queue-scroll,
+.player-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 30%) transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .player-queue-scroll {
+        margin-right: -16px;
+        padding-right: 5px;
+        scrollbar-gutter: stable;
+    }
+}
+
 .player-queue-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
     min-height: 32px;
-    padding-bottom: 4px;
-    background: rgb(20 20 20 / 60%);
-    backdrop-filter: blur(14px);
-    padding-inline: 8px;
-    border-radius: 10px;
+    padding: 0 6px 6px;
 }
 
 .player-queue-header h2 {
@@ -678,17 +703,15 @@
 
 /* At the bottom of the queue, always in view. */
 .player-radio {
-    position: sticky;
-    bottom: 0;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     width: 100%;
-    margin-top: 10px;
+    margin-top: 4px;
     padding: 10px;
-    background: rgb(40 40 40 / 80%);
-    backdrop-filter: blur(14px);
+    background: rgb(255 255 255 / 8%);
     border: 1px solid rgb(255 255 255 / 18%);
     border-radius: 12px;
     color: white;
@@ -698,7 +721,7 @@
 }
 
 .player-radio:hover {
-    background: rgb(70 70 70 / 85%);
+    background: rgb(255 255 255 / 16%);
 }
 
 .player-radio[hidden] {
@@ -896,12 +919,15 @@
         box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
     }
 
-    /* A column on the right, over the whole height. */
+    /* A card at the bottom right, just high enough for the cover: the same height whatever it shows.
+       No border: it would draw a black line around the tint. */
     .player.is-expanded {
-        inset: 16px 20px 16px auto;
+        inset: auto 20px 16px auto;
         width: var(--aside-width);
+        height: min(740px, 100dvh - 32px);
         max-height: none;
         row-gap: 14px;
+        border: 0;
         border-radius: 20px;
     }
 

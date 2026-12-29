@@ -239,15 +239,15 @@
     <section
         class="player-panel player-queue-panel"
         aria-labelledby="player-queue-title"
-        data-player-target="queuePanel"
-        data-action="scroll->player#updateQueueLocate:passive"
     >
         <header class="player-queue-header">
             <h2 id="player-queue-title" data-player-target="queueTitle">File d'attente</h2>
             <span class="player-queue-position" data-player-target="queuePosition"></span>
             <button type="button" class="player-queue-locate" data-player-target="queueLocate" data-action="player#scrollToCurrent" hidden>Titre en cours</button>
         </header>
-        <ol class="player-queue" data-player-target="queueList"></ol>
+        <div class="player-queue-scroll" data-player-target="queueScroll" data-action="scroll->player#updateQueueLocate:passive">
+            <ol class="player-queue" data-player-target="queueList"></ol>
+        </div>
         <template data-player-target="queueRow">
             <li>
                 <button type="button" class="player-queue-row" data-action="player#jumpTo">

@@ -38,7 +38,7 @@ export default class extends Controller
         'expand',
         'repeat',
         'shuffle',
-        'queuePanel',
+        'queueScroll',
         'queueTitle',
         'queueList',
         'queueRow',
@@ -134,7 +134,7 @@ export default class extends Controller
 
         this.sound = new SoundAnalyser(this.audioTargets, 120);
         this.drag = new QueueDrag(
-            this.queuePanelTarget,
+            this.queueScrollTarget,
             this.queueListTarget,
             () => this.queueViewTop(),
             (from, to) => this.moveTrack(from, to),
@@ -794,7 +794,7 @@ export default class extends Controller
 
         // The sliders and the handles of the queue follow the finger; a scrolled panel scrolls back up first; a window
         // over the player isn't the player.
-        const panel = event.target.closest('.lyrics-scroll, .player-panel');
+        const panel = event.target.closest('.lyrics-scroll, .player-queue-scroll, .player-panel');
 
         if (event.target.closest('input[type="range"], dialog, .player-queue-move') || (panel && panel.scrollTop > 0)) {
             return;
@@ -1618,7 +1618,6 @@ export default class extends Controller
 
         if (panel === 'queue') {
             this.scrollToCurrent();
-            this.updateQueueLocate();
         }
 
         this.renderSource();
@@ -1683,11 +1682,11 @@ export default class extends Controller
 
         const changed = this.renderedQueue !== this.queue;
         const wasInView = this.isCurrentInView();
-        const scroll = this.queuePanelTarget.scrollTop;
+        const scroll = this.queueScrollTarget.scrollTop;
 
         if (changed) {
             this.queueListTarget.replaceChildren(...this.queue.map((track, index) => this.createQueueRow(track, index)));
-            this.queuePanelTarget.scrollTop = scroll;
+            this.queueScrollTarget.scrollTop = scroll;
             this.renderedQueue = this.queue;
         }
 
@@ -1728,7 +1727,7 @@ export default class extends Controller
         return row.firstElementChild;
     }
 
-    // Under the sticky header, with the previous track still showing: there is more above.
+    // At the top of the list, with the previous track still showing: there is more above.
     scrollToCurrent()
     {
         const row = this.queueListTarget.querySelector('.is-current');
@@ -1739,7 +1738,9 @@ export default class extends Controller
 
         const first = row.previousElementSibling ?? row;
 
-        this.queuePanelTarget.scrollTop += first.getBoundingClientRect().top - this.queueViewTop();
+        this.queueScrollTarget.scrollTop += first.getBoundingClientRect().top - this.queueViewTop();
+        // Not left to the scroll event: there is none when it was already there.
+        this.updateQueueLocate();
     }
 
     // « Titre en cours », in the header of the queue: only useful once it's out of view.
@@ -1757,13 +1758,13 @@ export default class extends Controller
             return true;
         }
 
-        return row.bottom > this.queueViewTop() && row.top < this.queuePanelTarget.getBoundingClientRect().bottom;
+        return row.bottom > this.queueViewTop() && row.top < this.queueScrollTarget.getBoundingClientRect().bottom;
     }
 
-    // Where the rows start to be visible: the bottom of the sticky header.
+    // Where the rows start to be visible.
     queueViewTop()
     {
-        return this.queuePanelTarget.getBoundingClientRect().top + this.queuePanelTarget.firstElementChild.offsetHeight;
+        return this.queueScrollTarget.getBoundingClientRect().top;
     }
 
     startAnimation()

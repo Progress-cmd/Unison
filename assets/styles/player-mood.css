@@ -56,7 +56,11 @@
     opacity: 0;
 }
 
+/* Always in view, above the choices that scroll. */
 .mood-listen {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
