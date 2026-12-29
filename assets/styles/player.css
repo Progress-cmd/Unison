@@ -683,6 +683,11 @@
     opacity: 1;
 }
 
+/* Not on this device, without a network. */
+.player-queue .is-out-of-reach .player-queue-row {
+    opacity: 0.35;
+}
+
 .player-queue .is-current .track-title {
     font-weight: 600;
 }
