@@ -1,4 +1,5 @@
 import exclusively from './exclusively.js';
+import { forgetQueue } from './last_queue.js';
 import network from './network.js';
 
 // What this device keeps, to listen without a network: the tracks and their covers, under their
@@ -363,6 +364,7 @@ class Device
     async forget()
     {
         remember(FORGET, '1');
+        forgetQueue();
         this.lists.clear();
         this.here.clear();
         this.lyricsHere.clear();
