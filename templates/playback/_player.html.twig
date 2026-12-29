@@ -1,7 +1,7 @@
 <div
     id="player"
     class="player"
-    data-controller="player audio-settings"
+    data-controller="player audio-settings lyrics"
     data-action="
         track-list:play@window->player#play
         track-list:queue@window->player#extendQueue
@@ -18,6 +18,9 @@
         turbo:load@document->player#refreshFavorite
         turbo:submit-end@document->player#refreshFavorite
         turbo:visit@document->player#collapseOnVisit
+        turbo:visit@document->lyrics#close
+        player:change->lyrics#changed
+        player:expand->lyrics#changed
         keydown@window->player#shortcut
         unison:vinyl@window->player#vinyl
         touchstart->player#swipeStart:passive
@@ -200,6 +203,11 @@
             {{ ux_icon('material-symbols:auto-awesome-outline') }}
         </button>
 
+        {# On a computer, or in the mode « Ambiance »; otherwise the phone has its own button, below. #}
+        <button type="button" class="icon-btn player-lyrics" aria-label="Paroles" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
+            {{ ux_icon('material-symbols:lyrics-outline') }}
+        </button>
+
         {# Volume in percent and audio output: in the bar on a computer, in the detailed player. #}
         <button
             type="button"
@@ -220,18 +228,27 @@
         <p class="mood-count">Chargement…</p>
     </turbo-frame>
 
-    {# Phone, full screen: shows the queue in place of the cover, so nothing needs scrolling. #}
-    <button
-        type="button"
-        class="player-queue-toggle"
-        aria-pressed="false"
-        aria-label="Afficher la file d'attente"
-        data-player-target="queueToggle"
-        data-action="player#toggleQueue"
-    >
-        {{ ux_icon('material-symbols:queue-music') }}
-        <span>File d'attente</span>
-    </button>
+    {# Phone, full screen. #}
+    <div class="player-pills">
+        <button type="button" class="player-pill" aria-haspopup="dialog" data-action="lyrics#open">
+            {{ ux_icon('material-symbols:lyrics-outline') }}
+            <span data-lyrics-target="openText">Paroles</span>
+        </button>
+        {# Shows the queue in place of the cover, so nothing needs scrolling. #}
+        <button
+            type="button"
+            class="player-pill player-queue-toggle"
+            aria-pressed="false"
+            aria-label="Afficher la file d'attente"
+            data-player-target="queueToggle"
+            data-action="player#toggleQueue"
+        >
+            {{ ux_icon('material-symbols:queue-music') }}
+            <span>File d'attente</span>
+        </button>
+    </div>
+
+    {% include 'playback/_lyrics.html.twig' %}
 
     {# The whole queue, already played tracks included: opens on the current one, scrolls both ways. #}
     <section
