@@ -18,6 +18,10 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class PlaybackStateController extends AbstractController
 {
+    // Of a longer queue: the tracks around the one playing, a few before it for « previous ».
+    private const MAX = 500;
+    private const BEFORE = 50;
+
     #[WithPassingTracks]
     #[Route('/playback/state', name: 'app_playback_state_load', methods: ['GET'])]
     public function load(#[CurrentUser] User $user, PlaybackStateRepository $playbackStateRepository, TrackRepository $trackRepository, QueueItems $queueItems): Response
@@ -72,6 +76,15 @@ final class PlaybackStateController extends AbstractController
             $currentIndex = 0;
         }
 
+        if (count($queue) > self::MAX) {
+            $first = min(max(0, $currentIndex - self::BEFORE), count($queue) - self::MAX);
+            $queue = array_slice($queue, $first, self::MAX);
+            $currentIndex -= $first;
+        }
+
+        // The same tracks in both orders, the one playing among them.
+        $sourceQueue = array_slice(array_values(array_intersect($sourceQueue, $queue)), 0, self::MAX);
+
         $position = max(0, (int) ($data['position'] ?? 0));
         $shuffle = (bool) ($data['shuffle'] ?? false);
 
@@ -96,8 +109,7 @@ final class PlaybackStateController extends AbstractController
     private function cleanIds(mixed $ids): array
     {
         $ids = array_map(intval(...), (array) $ids);
-        $ids = array_filter($ids, fn (int $id) => $id > 0);
 
-        return array_slice(array_values($ids), 0, 500);
+        return array_values(array_filter($ids, fn (int $id) => $id > 0));
     }
 }

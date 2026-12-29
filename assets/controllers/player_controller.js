@@ -1252,10 +1252,12 @@ export default class extends Controller
         if (!online) {
             // The next track may change: one that is here.
             this.prepareAhead();
+            this.markOutOfReach();
 
             return;
         }
 
+        this.markOutOfReach();
         sendWaitingListens(this.listenUrlValue, this.listenTokenValue);
 
         if (this.lostAt && this.audio.error && Date.now() - this.lostAt < TUNNEL) {
@@ -1518,6 +1520,8 @@ export default class extends Controller
         // downloading the next track: the start of this one keeps the network and the phone for itself,
         // and a page just opened (track loaded but not played) downloads nothing.
         this.cache.keep(this.aheadUrls());
+        // What it freed may be out of reach now.
+        this.markOutOfReach();
         this.lastPrepare = Date.now() - 10000;
 
         this.dispatch('change', { detail: { url: track.url } });
@@ -1711,6 +1715,21 @@ export default class extends Controller
         }
 
         this.updateQueueLocate();
+        this.markOutOfReach();
+    }
+
+    // Without a network, « suivant » goes past the tracks that aren't here: greyed, so the next one is
+    // the first that isn't. The one playing goes on.
+    markOutOfReach()
+    {
+        // The queue changes and its rows a little later: they are drawn, then marked.
+        if (this.renderedQueue !== this.queue) {
+            return;
+        }
+
+        Array.from(this.queueListTarget.children).forEach((row, index) => {
+            row.classList.toggle('is-out-of-reach', index !== this.index && !this.canPlay(this.queue[index]));
+        });
     }
 
     createQueueRow(track, index)
