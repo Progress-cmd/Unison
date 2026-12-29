@@ -7,6 +7,8 @@ import network from './network.js';
 const TRACKS = 'offline-tracks';
 const PAGES = 'offline-pages';
 const LISTS = '/offline-lists/';
+// The tracks downloaded one by one: a list this device makes by itself, unknown to Unison.
+const SINGLES = 'singles';
 const OWNER = 'unison.offline.owner';
 const FORGET = 'unison.offline.forget';
 
@@ -221,20 +223,89 @@ class Device
         this.failed.clear();
 
         const known = this.lists.get(key);
-        const answer = await this.fetchList(key) ?? known;
+        const answer = (key === SINGLES ? null : await this.fetchList(key)) ?? known;
 
         if (!answer) {
             throw new Error('Pas de connexion : impossible de télécharger.');
         }
 
         const list = { ...answer, key, paused: false, at: known?.at ?? Date.now() };
-        const needed = this.missing(list).reduce((size, track) => size + track.size, 0);
-        const { room } = await this.space();
 
-        if (needed > room) {
-            throw new Error('Pas assez de place sur cet appareil.');
+        await this.checkRoom(this.missing(list));
+        await this.keep(list);
+    }
+
+    // One track, by the address that describes it. Throws the message to show.
+    async downloadTrack(address)
+    {
+        const track = await this.fetchList(address);
+
+        if (!track) {
+            throw new Error(await network.check() ? 'Ce titre ne peut pas être téléchargé.' : 'Pas de connexion : impossible de télécharger.');
         }
 
+        await this.checkRoom([track]);
+        this.failed.delete(track.url);
+
+        // Read last, with nothing awaited before it's saved: two tracks may be asked for at once.
+        const known = this.lists.get(SINGLES);
+
+        await this.keep({
+            name: 'Titres à l\'unité',
+            icon: 'track',
+            // Nothing to compare it with (see update()).
+            fixed: true,
+            key: SINGLES,
+            paused: false,
+            at: known?.at ?? Date.now(),
+            tracks: [...(known?.tracks ?? []).filter(({ url }) => url !== track.url), track],
+        });
+    }
+
+    async removeTrack(url)
+    {
+        const list = this.lists.get(SINGLES);
+        const tracks = list?.tracks.filter(track => track.url !== url) ?? [];
+
+        if (!tracks.length) {
+            await this.remove(SINGLES);
+
+            return;
+        }
+
+        // Being downloaded: stops, the next one follows.
+        if (this.fetching === url) {
+            this.abort?.abort();
+        }
+
+        await this.save({ ...list, tracks });
+        await this.prune(await caches.open(TRACKS));
+    }
+
+    // What the options of a track offer. list: the playlist or the album that keeps it here.
+    trackStatus(url)
+    {
+        const lists = [...this.lists.values()].filter(({ tracks }) => tracks.some(track => track.url === url));
+        const single = lists.find(({ key }) => key === SINGLES);
+
+        return {
+            here: this.has(url),
+            running: Boolean(single) && !single.paused && !this.has(url) && !this.failed.has(url),
+            list: lists.find(({ key }) => key !== SINGLES)?.name ?? null,
+        };
+    }
+
+    async checkRoom(tracks)
+    {
+        const { room } = await this.space();
+
+        if (tracks.reduce((size, track) => size + track.size, 0) > room) {
+            throw new Error('Pas assez de place sur cet appareil.');
+        }
+    }
+
+    async keep(list)
+    {
         remember(OWNER, this.account);
         await this.save(list);
         this.openWithoutNetwork();
@@ -442,6 +513,7 @@ class Device
             const { list, track } = next;
 
             this.current = list.key;
+            this.fetching = track.url;
             this.abort = new AbortController();
             this.changed();
 

@@ -5,6 +5,7 @@ namespace App\Playback\Controller;
 use App\Account\Entity\User;
 use App\Library\Entity\Album;
 use App\Library\Entity\Track;
+use App\Library\Passing\WithPassingTracks;
 use App\Library\Repository\TrackRepository;
 use App\Playback\Service\QueueItems;
 use App\Playlist\Entity\Playlist;
@@ -60,6 +61,14 @@ final class OfflineController extends AbstractController
         });
     }
 
+    // One track, from its options. A discovery too: what is on the device stays there.
+    #[WithPassingTracks]
+    #[Route('/library/offline/track/{id}', name: 'app_offline_track', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function track(Track $track): Response
+    {
+        return $this->json($this->items([$track])[0] ?? throw $this->createNotFoundException());
+    }
+
     private function playlist(Playlist $playlist): array
     {
         $tracks = array_map(fn ($row) => $row->getTrack(), $playlist->getPlaylistTracks()->toArray());
@@ -92,6 +101,12 @@ final class OfflineController extends AbstractController
     /** @param iterable<Track> $tracks */
     private function describe(string $kind, string $name, string $icon, string $page, iterable $tracks): array
     {
+        return ['kind' => $kind, 'name' => $name, 'icon' => $icon, 'page' => $page, 'tracks' => $this->items($tracks)];
+    }
+
+    /** @param iterable<Track> $tracks */
+    private function items(iterable $tracks): array
+    {
         $items = [];
 
         foreach ($tracks as $track) {
@@ -106,7 +121,7 @@ final class OfflineController extends AbstractController
             $items[] = $item + ['duration' => $track->getDuration(), 'size' => filesize($path)];
         }
 
-        return ['kind' => $kind, 'name' => $name, 'icon' => $icon, 'page' => $page, 'tracks' => $items];
+        return $items;
     }
 
     /**

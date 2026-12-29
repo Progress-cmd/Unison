@@ -41,6 +41,16 @@
                 <span>Ajouter à une playlist</span>
             </button>
         </li>
+        {# On this device, to listen without a network (assets/offline/device.js). Hidden when it can't. #}
+        <li data-track-options-target="download" data-url="{{ path('app_offline_track', {id: 0}) }}" data-action="unison:offline@window->track-options#renderDownload" hidden>
+            <button type="button" data-action="track-options#download">
+                <span class="download-icon download-icon--get">{{ ux_icon('material-symbols:download') }}</span>
+                <span class="download-icon download-icon--stop">{{ ux_icon('material-symbols:close') }}</span>
+                <span class="download-icon download-icon--done">{{ ux_icon('material-symbols:check-circle-outline') }}</span>
+                <span class="download-icon download-icon--remove">{{ ux_icon('material-symbols:delete-outline') }}</span>
+                <span data-track-options-target="downloadLabel">Télécharger</span>
+            </button>
+        </li>
     </ul>
 
     {# Album and artists, filled for each track. #}
