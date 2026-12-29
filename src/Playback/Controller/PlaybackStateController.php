@@ -7,6 +7,7 @@ use App\Library\Repository\TrackRepository;
 use App\Playback\Entity\PlaybackState;
 use App\Playback\Repository\PlaybackStateRepository;
 use App\Playback\Service\QueueItems;
+use App\Playback\Station\Station;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Library\Passing\WithPassingTracks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +50,7 @@ final class PlaybackStateController extends AbstractController
             'repeatMode' => $state->getRepeatMode(),
             // Its title too, shown above the queue. Deleted since: an ordinary queue again.
             'radio' => $radio ? ['id' => $radio->getId(), 'title' => $radio->getTitle()] : null,
+            'station' => $state->getStation()?->origin(),
         ]);
     }
 
@@ -85,7 +87,7 @@ final class PlaybackStateController extends AbstractController
             $em->persist($state);
         }
 
-        $state->update($queue, $sourceQueue, $currentIndex, $position, $shuffle, $repeatMode, ((int) ($data['radio'] ?? 0)) ?: null);
+        $state->update($queue, $sourceQueue, $currentIndex, $position, $shuffle, $repeatMode, ((int) ($data['radio'] ?? 0)) ?: null, Station::tryFrom((string) ($data['station'] ?? '')));
         $em->flush();
 
         return new Response(null, 204);

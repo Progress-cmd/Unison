@@ -52,7 +52,7 @@ final class PagesTest extends AppTestCase
             'app_smart_playlist' => $smart, 'app_smart_playlist_play' => $smart, 'app_smart_playlist_edit' => $smart,
             'app_track_mix' => $track, 'app_track_playlists' => $track, 'app_admin_content_edit' => $track,
             'app_admin_account' => $this->user('Camille'),
-        ], ['year' => $year, 'kind' => 'artist']);
+        ], ['year' => $year, 'kind' => 'artist', 'station' => 'random']);
     }
 
     // The day an account opens an Unison with nothing in it.

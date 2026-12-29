@@ -39,16 +39,7 @@
 
     <div class="home-columns">
         <div class="home-main">
-            <section class="home-section">
-                <h2>À découvrir</h2>
-                <ul class="discover-grid" data-controller="discover">
-                    {% for track in discoverTracks %}
-                        <li>
-                            {% include "library/_track_card.html.twig" %}
-                        </li>
-                    {% endfor %}
-                </ul>
-            </section>
+            {{ include('shared/_stations.html.twig') }}
             <section class="home-section">
                 <div class="home-section-header">
                     <h2>Albums récents</h2>

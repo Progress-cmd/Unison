@@ -7,7 +7,7 @@
         'data-mood-url-value': path('app_smart_playlist_preview'),
         'data-mood-remember-value': 'true',
         'data-mood-player-outlet': '#player',
-        'data-action': 'input->mood#changed discover:play@window->mood#leave track-list:play@window->mood#leave track-options:radio@window->mood#leave',
+        'data-action': 'input->mood#changed discover:play@window->mood#leave stations:play@window->mood#leave track-list:play@window->mood#leave track-options:radio@window->mood#leave',
     }}) }}
         <h2>Ton ambiance</h2>
         {% include 'playlist/_mood_fields.html.twig' with {prefix: 'mood'} %}

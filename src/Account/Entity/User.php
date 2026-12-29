@@ -62,6 +62,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => true])]
     private bool $discoveries = true;
 
+    // Whether the home page shows the tiles that start a queue (Playback\Station), or tracks at random.
+    #[ORM\Column(options: ['default' => true])]
+    private bool $stations = true;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -221,6 +225,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDiscoveries(bool $discoveries): static
     {
         $this->discoveries = $discoveries;
+
+        return $this;
+    }
+
+    public function hasStations(): bool
+    {
+        return $this->stations;
+    }
+
+    public function setStations(bool $stations): static
+    {
+        $this->stations = $stations;
 
         return $this;
     }
