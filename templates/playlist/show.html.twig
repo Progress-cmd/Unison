@@ -32,6 +32,8 @@
             modifiée le {{ playlist.updatedAt|date('d/m') }}
         </div>
 
+        {% include 'library/_download.html.twig' with {kind: 'playlist', id: playlist.id, name: playlist.name, seconds: totalSeconds} only %}
+
         {% if playlist.createdBy == app.user %}
             <div class="playlist-actions">
                 <a class="btn btn-secondary" href="{{ path('app_playlist_edit', {'id': playlist.id}) }}">

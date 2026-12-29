@@ -7,4 +7,6 @@
     <a href="{{ path('app_albums') }}" aria-current="{{ active == 'albums' ? 'page' : 'false' }}">Albums <span class="tab-count">{{ stats.albums }}</span></a>
     <a href="{{ path('app_artists') }}" aria-current="{{ active == 'artists' ? 'page' : 'false' }}">Artistes <span class="tab-count">{{ stats.artists }}</span></a>
     <a href="{{ path('app_genres') }}" aria-current="{{ active == 'genres' ? 'page' : 'false' }}">Genres <span class="tab-count">{{ stats.genres }}</span></a>
+    {# How many tracks this device keeps (offline_controller.js). #}
+    <a href="{{ path('app_offline') }}" aria-current="{{ active == 'offline' ? 'page' : 'false' }}" data-offline-link>Hors ligne <span class="tab-count" data-offline-count></span></a>
 </nav>

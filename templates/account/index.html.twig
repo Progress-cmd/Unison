@@ -91,7 +91,7 @@
 </section>
 
 <section class="account-section">
-    <form action="{{ path('app_logout') }}" method="post">
+    <form action="{{ path('app_logout') }}" method="post" data-offline-forget>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
         <button class="btn btn-danger" type="submit">Déconnexion</button>
     </form>

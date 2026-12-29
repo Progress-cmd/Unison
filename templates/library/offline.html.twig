@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Unison - Hors ligne{% endblock %}
+
+{% block section %}library{% endblock %}
+
+{# Kept by the service worker, and filled by offline_page_controller.js from the device: nothing here
+   may depend on the moment it was made. #}
+{% block body %}
+{% include 'library/_heading.html.twig' %}
+{% include 'library/_tabs.html.twig' with {active: 'offline'} %}
+<div data-controller="offline-page" data-action="unison:offline@window->offline-page#render">
+    <p class="offline-empty" data-offline-page-target="unsupported" hidden>Ce navigateur ne sait pas garder de musique. Essaie avec une version récente de Chrome, Firefox ou Safari.</p>
+
+    <div data-offline-page-target="panel">
+        <section class="offline-room">
+            <p class="offline-room-line">
+                <strong data-offline-page-target="summary">Sur cet appareil</strong>
+                <span data-offline-page-target="size"></span>
+            </p>
+            <div class="offline-gauge"><span data-offline-page-target="gauge"></span></div>
+            <p class="offline-room-note" data-offline-page-target="room"></p>
+        </section>
+
+        <p class="offline-empty" data-offline-page-target="empty" hidden>Rien pour l'instant. Ouvre une playlist, un album ou tes favoris, puis touche « Télécharger ».</p>
+        <ul class="offline-lists" data-offline-page-target="lists"></ul>
+    </div>
+
+    <template data-offline-page-target="list">
+        <li class="offline-list">
+            <details>
+                <summary>
+                    <span class="offline-list-picture"></span>
+                    <span class="offline-list-info">
+                        <span class="offline-list-name"></span>
+                        <span class="offline-list-note"></span>
+                    </span>
+                    {{ ux_icon('material-symbols:expand-more') }}
+                </summary>
+                <div class="offline-list-actions">
+                    <button type="button" class="btn btn-secondary" data-action="offline-page#shuffle">
+                        {{ ux_icon('material-symbols:shuffle') }}
+                        Lecture aléatoire
+                    </button>
+                    <button type="button" class="btn btn-secondary offline-list-resume" data-action="offline-page#resume" hidden>
+                        {{ ux_icon('material-symbols:download') }}
+                        Reprendre
+                    </button>
+                    <a class="btn btn-secondary offline-list-page" href="">Ouvrir sa page</a>
+                </div>
+                <ul class="track-list" data-controller="track-list" data-action="player:change@window->track-list#highlight"></ul>
+            </details>
+            <button type="button" class="icon-btn offline-list-remove" title="Retirer de cet appareil" data-action="offline-page#remove">
+                {{ ux_icon('material-symbols:delete-outline') }}
+            </button>
+        </li>
+    </template>
+    <template data-offline-page-target="track">
+        <li class="track" data-track-list-target="track">
+            <button type="button" class="icon-btn" data-action="track-list#play">{{ ux_icon('material-symbols:play-arrow') }}</button>
+            <img class="track-cover" alt="" loading="lazy">
+            <div class="track-info">
+                <span class="track-title"></span>
+                <span class="track-artists"></span>
+            </div>
+            <span class="track-duration"></span>
+            <button type="button" class="icon-btn" aria-haspopup="dialog" data-action="track-options#open">{{ ux_icon('material-symbols:more-vert') }}</button>
+        </li>
+    </template>
+    {% for icon, file in {playlist: 'queue-music', favorites: 'favorite', smart: 'auto-awesome-outline', album: 'album'} %}
+        <template data-offline-page-target="icon" data-icon="{{ icon }}">{{ ux_icon('material-symbols:' ~ file) }}</template>
+    {% endfor %}
+</div>
+{% endblock %}

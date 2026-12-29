@@ -1,6 +1,9 @@
+import device from '../offline/device.js';
+
 // Downloads whole tracks ahead of time, so they play from the phone's memory.
 // With the screen off, Android cuts the network of background apps: a track streamed
 // piece by piece then fails half-way. A track already in memory doesn't need the network.
+// Those kept on the device (offline/device.js) come from there.
 export default class TrackCache
 {
     // url → { controller, objectUrl }: objectUrl stays null until the download is complete.
@@ -24,15 +27,14 @@ export default class TrackCache
 
         this.entries.set(url, entry);
 
-        fetch(url, { signal: entry.controller.signal })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
+        entry.ready = device.blob(url)
+            .then(blob => blob ?? this.download(url, entry.controller.signal))
+            .then(blob => {
+                // No longer wanted.
+                if (this.entries.get(url) !== entry) {
+                    return;
                 }
 
-                return response.blob();
-            })
-            .then(blob => {
                 entry.objectUrl = URL.createObjectURL(blob);
             })
             .catch(() => {
@@ -40,6 +42,24 @@ export default class TrackCache
                     this.entries.delete(url);
                 }
             });
+    }
+
+    // The same, for a track that is about to play: once done, get() has it, unless it failed.
+    async open(url)
+    {
+        this.prefetch(url);
+        await this.entries.get(url)?.ready;
+    }
+
+    async download(url, signal)
+    {
+        const response = await fetch(url, { signal });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        return response.blob();
     }
 
     // Keeps only these urls (the current track and the next one): the others are

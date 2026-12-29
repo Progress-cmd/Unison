@@ -17,5 +17,6 @@
                 dernier ajout le {{ summary.lastAddedAt|date('d/m/Y') }}
             {% endif %}
         </div>
+        {% include 'library/_download.html.twig' with {kind: 'favorites', name: 'Tes favoris', seconds: summary.seconds} only %}
     </div>
 </div>

@@ -1,0 +1,23 @@
+{# « Télécharger »: keeps this list on the device, to listen without a network (download_controller.js).
+   Needs kind and id (OfflineController), name and seconds. Hidden until the browser says it can. #}
+{% if seconds > 0 %}
+    {# The files all have the same quality: about 16 KB a second, exact enough for « 160 Mo ». #}
+    {% set megabytes = seconds * 0.0162 %}
+    <div
+        class="download"
+        data-controller="download"
+        data-download-key-value="{{ path('app_offline_list', {kind: kind, id: id ?? 0}) }}"
+        data-download-name-value="{{ name }}"
+        data-download-size-value="{{ megabytes >= 1000 ? (megabytes / 1000)|number_format(1, ',') ~ ' Go' : (megabytes >= 100 ? (megabytes / 10)|round * 10 : megabytes|round(0, 'ceil')) ~ ' Mo' }}"
+        data-action="unison:offline@window->download#render"
+        hidden
+    >
+        <button type="button" class="btn btn-secondary download-btn" data-download-target="button" data-action="download#press" data-state="none">
+            <span class="download-bar" data-download-target="bar"></span>
+            <span class="download-icon download-icon--get">{{ ux_icon('material-symbols:download') }}</span>
+            <span class="download-icon download-icon--stop">{{ ux_icon('material-symbols:close') }}</span>
+            <span class="download-icon download-icon--done">{{ ux_icon('material-symbols:check-circle-outline') }}</span>
+            <span data-download-target="label">Télécharger</span>
+        </button>
+    </div>
+{% endif %}

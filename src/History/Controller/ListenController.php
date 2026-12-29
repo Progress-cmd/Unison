@@ -19,6 +19,8 @@ final class ListenController extends AbstractController
 {
     // Every hundred hours of listening, a cloud of butterflies (butterflies_controller.js).
     private const MILESTONE_HOURS = 100;
+    // A listen sent again, its first answer lost on the way: the same one.
+    private const SAME_LISTEN_SECONDS = 20;
 
     #[WithPassingTracks]
     #[Route('/listens', name: 'app_listen_record', methods: ['POST'])]
@@ -36,7 +38,14 @@ final class ListenController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $listen = new Listen();
+        // Made without a network, and sent once it is back (assets/offline/listens.js).
+        $at = $this->listenedAt((int) ($data['at'] ?? 0));
+
+        if ($at && $listenRepository->existsAround($user, $track, $at, self::SAME_LISTEN_SECONDS)) {
+            return new Response(null, 204);
+        }
+
+        $listen = new Listen($at);
 
         $listen->setUser($user);
         $listen->setTrack($track);
@@ -57,6 +66,14 @@ final class ListenController extends AbstractController
         }
 
         return new Response(null, 204);
+    }
+
+    // Null: now, also for a device whose clock is ahead.
+    private function listenedAt(int $seconds): ?\DateTimeImmutable
+    {
+        $now = new \DateTimeImmutable();
+
+        return $seconds > 0 && $seconds < $now->getTimestamp() ? $now->setTimestamp($seconds) : null;
     }
 
     // A track from outside the library, listened to in full or skipped at once: whether it stays,

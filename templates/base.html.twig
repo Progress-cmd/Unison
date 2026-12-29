@@ -17,6 +17,8 @@
         {# After a form redirects to the page it came from, keep the scroll position. #}
         <meta name="turbo-refresh-scroll" content="preserve">
         {% if app.user %}
+            {# Whose music this device keeps (assets/offline/). #}
+            <meta name="account" content="{{ app.user.id }}">
             {# Where assets/error_reporter.js sends the JavaScript errors (logged-in visitors only). #}
             <meta name="error-report-url" content="{{ path('app_browser_error') }}">
         {% endif %}
@@ -33,6 +35,13 @@
         {% endif %}
 
         <main>
+            {% if app.user %}
+                {# Shown without a network only (offline.css). #}
+                <p class="offline-notice" role="status" data-controller="offline" data-offline-account-value="{{ app.user.id }}" data-action="unison:offline@window->offline#render submit@document->offline#forget">
+                    {{ ux_icon('material-symbols:cloud-off-outline') }}
+                    <span>Pas de connexion. <span data-offline-target="kept" hidden>Tu peux écouter ce qui est sur cet appareil, le reste est grisé.</span></span>
+                </p>
+            {% endif %}
             <div class="notif">
                 {% for type, messages in app.flashes %}
                     {% for message in messages %}
