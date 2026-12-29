@@ -9,8 +9,11 @@ use App\Library\Entity\Album;
 use App\Library\Entity\Artist;
 use App\Library\Entity\FavoriteTrack;
 use App\Library\Entity\Track;
+use App\Library\Passing\PassingTracks;
 use App\Library\Repository\GenreRepository;
+use App\Playback\Outside\OutsideTracks;
 use App\Playback\Radio\Radio;
+use App\Playback\Station\Stations;
 use App\Playlist\Entity\Playlist;
 use App\Playlist\Entity\PlaylistTrack;
 use App\Playlist\Entity\SmartPlaylist;
@@ -45,6 +48,9 @@ final class SubsonicController extends AbstractController
         private readonly ListenRepository $listens,
         private readonly SmartTracks $smartTracks,
         private readonly Radio $radio,
+        private readonly Stations $stations,
+        private readonly OutsideTracks $outsideTracks,
+        private readonly PassingTracks $passingTracks,
         #[Autowire('%env(resolve:MUSIC_DIR)%')]
         private readonly string $musicDir,
         #[Autowire('%kernel.project_dir%/public')]
@@ -186,7 +192,7 @@ final class SubsonicController extends AbstractController
 
     private function song(string $id): Response
     {
-        return Envelope::ok(['song' => $this->songs([$this->find(Track::class, 'tr', $id)->getId()])[0]]);
+        return $this->passingTracks->including(fn () => Envelope::ok(['song' => $this->songs([$this->track($id)->getId()])[0]]));
     }
 
     // Browsing « by folder »: an artist holds their albums, an album its tracks.
@@ -247,25 +253,26 @@ final class SubsonicController extends AbstractController
         ];
     }
 
-    // From a track, or from a few tracks of an artist or of an album.
+    // From a track, or from a few tracks of an artist or of an album. One in three from outside the
+    // library, as on the site, as far as some are ready.
     private function similar(InputBag $input): array
     {
         $id = $this->id($input);
         $tracks = match (substr($id, 0, 3)) {
             'ar-' => $this->find(Artist::class, 'ar', $id)->getTracks()->toArray(),
             'al-' => $this->find(Album::class, 'al', $id)->getTracks()->toArray(),
-            default => [$this->find(Track::class, 'tr', $id)],
+            default => [$this->track($id)],
         };
         shuffle($tracks);
+        $seeds = array_map(fn (Track $track) => $track->getId(), array_slice($tracks, 0, 5));
+        $count = min(200, max(1, $input->getInt('count', 50)));
 
-        return $this->items->songs(
-            $this->radio->tracks(
-                $this->account(),
-                array_map(fn (Track $track) => $track->getId(), array_slice($tracks, 0, 5)),
-                count: min(200, max(1, $input->getInt('count', 50))),
-            ),
-            $this->favorites(),
-        );
+        return $this->passingTracks->including(function () use ($seeds, $count): array {
+            $outside = $this->stations->discoveriesFor($this->account(), $seeds, intdiv($count, OutsideTracks::ONE_IN));
+            $ours = $this->radio->tracks($this->account(), $seeds, count: $count - count($outside));
+
+            return $this->items->songs(OutsideTracks::mix($ours, $outside), $this->favorites());
+        });
     }
 
     private function playlists(): Response
@@ -331,7 +338,7 @@ final class SubsonicController extends AbstractController
     // The file as it is: always AAC, which every phone plays (the format the app asks for is ignored).
     private function sound(string $id, bool $download): Response
     {
-        $track = $this->find(Track::class, 'tr', $id);
+        $track = $this->track($id);
         $path = $this->musicDir.'/'.$track->getFileName();
 
         if (!is_file($path)) {
@@ -401,6 +408,8 @@ final class SubsonicController extends AbstractController
 
             $this->em->persist((new Listen($at))->setUser($this->account())->setTrack($track));
             $this->em->flush();
+            // A discovery may join the library. The app doesn't say when one is skipped.
+            $this->outsideTracks->heard($this->account(), $track, true, $at);
         }
 
         return Envelope::ok();
@@ -418,7 +427,7 @@ final class SubsonicController extends AbstractController
     private function cover(string $id): Response
     {
         $cover = match (substr($id, 0, 3)) {
-            'tr-' => $this->find(Track::class, 'tr', $id)->getCover(),
+            'tr-' => $this->track($id)->getCover(),
             'al-' => $this->find(Album::class, 'al', $id)->getCover(),
             'pl-' => $this->playlistCover($this->find(Playlist::class, 'pl', $id)),
             'sp-' => $this->smartTracks->covers($this->smartTracks->list($this->smartPlaylist($id))->ids)[0] ?? null,
@@ -488,12 +497,18 @@ final class SubsonicController extends AbstractController
         return $this->em->find($class, $number) ?? throw SubsonicException::notFound($id);
     }
 
+    // Passing through or not: an app keeps the discoveries of a mix in its queue.
+    private function track(string $id): Track
+    {
+        return $this->passingTracks->including(fn () => $this->find(Track::class, 'tr', $id));
+    }
+
     /** @return non-empty-list<Track> those of every « id » sent */
     private function tracks(Request $request): array
     {
         $ids = $this->all($request, 'id') ?: throw new SubsonicException('Il manque « id ».', SubsonicException::MISSING_PARAMETER);
 
-        return array_map(fn (string $id) => $this->find(Track::class, 'tr', $id), $ids);
+        return array_map($this->track(...), $ids);
     }
 
     /**

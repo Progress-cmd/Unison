@@ -84,11 +84,12 @@ final class OutsideTracks
     }
 
     /**
-     * Notes that the account listened to the track in full, or skipped it.
+     * Notes that the account listened to the track in full, or skipped it. $at: when, if not now (an
+     * app that was offline).
      *
      * @return bool whether it has just joined the library
      */
-    public function heard(User $user, Track $track, bool $inFull): bool
+    public function heard(User $user, Track $track, bool $inFull, \DateTimeImmutable $at = new \DateTimeImmutable()): bool
     {
         if (!$track->isPassing()) {
             return false;
@@ -98,7 +99,7 @@ final class OutsideTracks
         $this->em->getConnection()->executeStatement(
             'INSERT INTO outside_hearing (track_id, user_id, heard_on, in_full) VALUES (?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE in_full = GREATEST(in_full, VALUES(in_full))',
-            [$track->getId(), $user->getId(), (new \DateTimeImmutable('now', new \DateTimeZone(LocalCalendar::TIMEZONE)))->format('Y-m-d'), (int) $inFull],
+            [$track->getId(), $user->getId(), $at->setTimezone(new \DateTimeZone(LocalCalendar::TIMEZONE))->format('Y-m-d'), (int) $inFull],
         );
 
         if (!$inFull) {
