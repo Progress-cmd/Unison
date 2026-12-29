@@ -1,0 +1,264 @@
+/* The lyrics, over the whole screen, on the colours of the cover (lyrics_controller.js). Always dark,
+   like the player. */
+
+.lyrics {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: calc(16px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+    /* Not hidden, which a script or the focus could still scroll towards the cover, larger than the screen. */
+    overflow: clip;
+    background: #17110e;
+    color: white;
+    border: none;
+    border-radius: 0;
+}
+
+.lyrics[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+/* [hidden] and the player's own sizes for a cover aside: this one is the light behind the words. */
+.lyrics-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(40px) brightness(0.36) saturate(1.3);
+    scale: 1.3;
+    pointer-events: none;
+}
+
+.lyrics > :not(.lyrics-back) {
+    position: relative;
+}
+
+.lyrics-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.player .lyrics .track-cover {
+    display: block;
+    width: 46px;
+    height: 46px;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+.player .lyrics [hidden] {
+    display: none;
+}
+
+.lyrics .track-info {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.lyrics .track-title {
+    max-width: 100%;
+    font-weight: 600;
+}
+
+.lyrics .track-artists {
+    max-width: 100%;
+    color: rgb(255 255 255 / 65%);
+}
+
+.lyrics .icon-btn:not(.player-play) {
+    padding: 8px;
+}
+
+.lyrics .icon-btn svg {
+    width: 28px;
+    height: 28px;
+}
+
+/* --- The words --- */
+
+.lyrics-words {
+    flex: 1;
+    width: min(820px, 100%);
+    min-height: 0;
+    margin: 0 auto;
+}
+
+.lyrics-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    outline: none;
+    mask: linear-gradient(transparent, black 14%, black 86%, transparent);
+}
+
+/* Room for the first and the last line to reach the middle. */
+.lyrics-scroll::before,
+.lyrics-scroll::after {
+    content: '';
+    display: block;
+    height: 45%;
+}
+
+.lyrics-scroll[data-kind="text"]::before {
+    height: 14%;
+}
+
+.lyrics-scroll > * {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 10px 0;
+    background: none;
+    border: none;
+    color: rgb(255 255 255 / 42%);
+    font: inherit;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.22;
+    text-align: left;
+    text-wrap: balance;
+    transition: color 0.25s ease;
+}
+
+.lyrics-scroll > button {
+    cursor: pointer;
+}
+
+.lyrics-scroll > .is-sung {
+    color: rgb(255 255 255 / 60%);
+}
+
+.lyrics-scroll > [aria-current],
+.lyrics-scroll > button:focus-visible {
+    color: white;
+}
+
+@media (hover: hover) {
+    .lyrics-scroll > button:hover {
+        color: rgb(255 255 255 / 80%);
+    }
+}
+
+.lyrics-scroll[data-kind="text"] > p {
+    min-height: 1.4em;
+    padding: 4px 0;
+    color: rgb(255 255 255 / 90%);
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.lyrics-scroll > p.lyrics-note {
+    color: rgb(255 255 255 / 70%);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.lyrics-follow {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    padding: 8px 16px;
+    background: white;
+    border: none;
+    border-radius: 999px;
+    color: black;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    translate: -50% 0;
+}
+
+/* --- Position and buttons --- */
+
+.lyrics-footer {
+    flex: none;
+    margin-top: 8px;
+}
+
+.lyrics-progress {
+    display: block;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.lyrics-progress::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, white var(--played, 0%), rgb(255 255 255 / 28%) 0);
+}
+
+.lyrics-progress::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, white var(--played, 0%), rgb(255 255 255 / 28%) 0);
+}
+
+.lyrics-progress::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: white;
+    appearance: none;
+}
+
+.lyrics-progress::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: white;
+}
+
+.lyrics-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 65%);
+}
+
+.lyrics-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+}
+
+.lyrics .player-play {
+    width: 52px;
+    height: 52px;
+}
+
+@media (min-width: 1024px) {
+    .lyrics {
+        padding: 28px 48px;
+    }
+
+    .player .lyrics .track-cover {
+        width: 64px;
+        height: 64px;
+    }
+
+    .lyrics-scroll:not([data-kind="text"]) > :not(.lyrics-note) {
+        padding: 13px 0;
+        font-size: 40px;
+    }
+}

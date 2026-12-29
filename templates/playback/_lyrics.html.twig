@@ -1,0 +1,37 @@
+{# The words of the track playing, over the whole screen (lyrics_controller.js). Inside the player: its
+   buttons, and is-playing, work here too. #}
+<dialog class="lyrics" aria-label="Paroles" data-lyrics-target="dialog" data-action="close->lyrics#closed">
+    <img class="lyrics-back" alt="" data-lyrics-target="cover">
+
+    <header class="lyrics-header">
+        <img class="track-cover" alt="" data-lyrics-target="cover">
+        <div class="track-info">
+            <span class="track-title" data-lyrics-target="title"></span>
+            <span class="track-artists" data-lyrics-target="artists"></span>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Fermer les paroles" data-action="lyrics#close">
+            {{ ux_icon('material-symbols:close') }}
+        </button>
+    </header>
+
+    <div class="lyrics-words">
+        <div class="lyrics-scroll" tabindex="0" autofocus data-lyrics-target="scroll" data-action="keydown.up->lyrics#wander keydown.down->lyrics#wander wheel->lyrics#wander:passive touchmove->lyrics#wander:passive"></div>
+        <button type="button" class="lyrics-follow" data-lyrics-target="follow" data-action="lyrics#follow" hidden>Suivre la musique</button>
+    </div>
+
+    <footer class="lyrics-footer">
+        <input type="range" class="lyrics-progress" min="0" max="100" value="0" step="0.1" aria-label="Position dans le morceau" data-lyrics-target="progress" data-action="input->lyrics#seek">
+        <div class="lyrics-times">
+            <span data-lyrics-target="elapsed">0:00</span>
+            <span data-lyrics-target="duration">0:00</span>
+        </div>
+        <div class="lyrics-controls">
+            <button type="button" class="icon-btn" aria-label="Morceau précédent" data-action="player#previous">{{ ux_icon('material-symbols:skip-previous') }}</button>
+            <button type="button" class="icon-btn player-play" aria-label="Lecture ou pause" data-action="player#toggle">
+                {{ ux_icon('material-symbols:play-arrow', {class: 'icon-play'}) }}
+                {{ ux_icon('material-symbols:pause', {class: 'icon-pause'}) }}
+            </button>
+            <button type="button" class="icon-btn" aria-label="Morceau suivant" data-action="player#next">{{ ux_icon('material-symbols:skip-next') }}</button>
+        </div>
+    </footer>
+</dialog>

@@ -50,7 +50,7 @@ final class PagesTest extends AppTestCase
             'app_mix' => $artist, 'app_mix_play' => $artist,
             'app_playlist_show' => $playlist, 'app_playlist_edit' => $playlist,
             'app_smart_playlist' => $smart, 'app_smart_playlist_play' => $smart, 'app_smart_playlist_edit' => $smart,
-            'app_track_mix' => $track, 'app_track_playlists' => $track, 'app_offline_list' => $artist, 'app_admin_content_edit' => $track,
+            'app_track_mix' => $track, 'app_track_lyrics' => $track, 'app_track_playlists' => $track, 'app_offline_list' => $artist, 'app_admin_content_edit' => $track,
             'app_admin_account' => $this->user('Camille'),
         ], ['year' => $year, 'kind' => 'artist', 'station' => 'random']);
     }

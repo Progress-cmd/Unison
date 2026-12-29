@@ -1520,6 +1520,10 @@ export default class extends Controller
         } else {
             apply();
         }
+
+        if (expanded) {
+            this.dispatch('expand');
+        }
     }
 
     // The browser pictures the player before and after apply(), then animates
@@ -1899,8 +1903,8 @@ export default class extends Controller
             return;
         }
 
-        // A window open, or the year recap (its arrows turn the slides).
-        if (document.querySelector('dialog[open], [data-controller~="recap"]')) {
+        // A window open (but the lyrics, which follow the music), or the year recap (its arrows turn the slides).
+        if (document.querySelector('dialog[open]:not(.lyrics), [data-controller~="recap"]')) {
             return;
         }
 

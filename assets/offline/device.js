@@ -11,6 +11,9 @@ const OWNER = 'unison.offline.owner';
 const FORGET = 'unison.offline.forget';
 
 const isTrack = path => path.endsWith('/stream');
+// Where the lyrics of a track are, from the address of its sound (LyricsController.php).
+const lyricsOf = url => url.replace(/stream$/, 'lyrics');
+const isLyrics = path => path.endsWith('/lyrics');
 
 function remember(key, value)
 {
@@ -41,6 +44,8 @@ class Device
     lists = new Map();
     // The addresses of the tracks here.
     here = new Set();
+    // Those of their lyrics.
+    lyricsHere = new Set();
     // Those that couldn't be downloaded: not tried again until Unison is opened again.
     failed = new Set();
     // The list being downloaded.
@@ -106,6 +111,7 @@ class Device
         if (!await caches.has(TRACKS)) {
             this.lists = new Map();
             this.here = new Set();
+            this.lyricsHere = new Set();
             this.changed();
 
             return;
@@ -117,6 +123,7 @@ class Device
 
         this.lists = new Map(lists.sort((a, b) => a.at - b.at).map(list => [list.key, list]));
         this.here = new Set(paths.filter(isTrack));
+        this.lyricsHere = new Set(paths.filter(isLyrics));
         this.changed();
     }
 
@@ -142,6 +149,36 @@ class Device
 
             return null;
         }
+    }
+
+    // The answer of the server, kept when the track is here. Null: none for now.
+    async fetchLyrics(url)
+    {
+        try {
+            const response = await fetch(lyricsOf(url));
+
+            if (!response.ok || response.redirected) {
+                return null;
+            }
+
+            if (this.has(url)) {
+                const cache = await caches.open(TRACKS);
+
+                await cache.put(lyricsOf(url), response.clone());
+                this.lyricsHere.add(lyricsOf(url));
+            }
+
+            return response;
+        } catch {
+            return null;
+        }
+    }
+
+    async lyrics(url)
+    {
+        return this.lyricsHere.has(lyricsOf(url))
+            ? caches.match(lyricsOf(url), { cacheName: TRACKS, ignoreVary: true }).catch(() => null)
+            : null;
     }
 
     // Every track here, once.
@@ -257,6 +294,7 @@ class Device
         remember(FORGET, '1');
         this.lists.clear();
         this.here.clear();
+        this.lyricsHere.clear();
         this.abort?.abort();
         this.changed();
 
@@ -347,7 +385,7 @@ class Device
     // What no list has any more.
     async prune(cache)
     {
-        const wanted = new Set([...this.lists.values()].flatMap(list => list.tracks.flatMap(track => [track.url, track.cover])));
+        const wanted = new Set([...this.lists.values()].flatMap(list => list.tracks.flatMap(track => [track.url, track.cover, lyricsOf(track.url)])));
 
         for (const request of await cache.keys()) {
             const path = new URL(request.url).pathname;
@@ -355,6 +393,7 @@ class Device
             if (!path.startsWith(LISTS) && !wanted.has(path)) {
                 await cache.delete(request);
                 this.here.delete(path);
+                this.lyricsHere.delete(path);
             }
         }
 
@@ -369,7 +408,12 @@ class Device
 
         this.running = true;
 
-        Promise.resolve(exclusively('download', () => this.downloadAll())).catch(() => {}).finally(() => {
+        Promise.resolve(exclusively('download', async () => {
+            await this.downloadAll();
+            this.current = null;
+            this.changed();
+            await this.downloadLyrics();
+        })).catch(() => {}).finally(() => {
             this.running = false;
             this.current = null;
             this.changed();
@@ -421,6 +465,30 @@ class Device
                 }
 
                 this.failed.add(track.url);
+            }
+        }
+    }
+
+    // After the music, and slowly: the server may have to ask LRCLIB for each. Those missing come next time.
+    async downloadLyrics()
+    {
+        for (const { url } of this.tracks) {
+            // A list asked for meanwhile goes first.
+            if (this.next()) {
+                await this.downloadAll();
+                this.current = null;
+                this.changed();
+
+                // Stopped half-way: no network, no lyrics either.
+                return this.next() ? undefined : this.downloadLyrics();
+            }
+
+            if (this.has(url) && !this.lyricsHere.has(lyricsOf(url))) {
+                if (!await this.fetchLyrics(url)) {
+                    return;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1000));
             }
         }
     }

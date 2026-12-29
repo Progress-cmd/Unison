@@ -28,6 +28,7 @@ import './styles/account.css';
 import './styles/history.css';
 import './styles/charts.css';
 import './styles/admin.css';
+import './styles/lyrics.css';
 import './styles/offline.css';
 import './styles/easter-eggs.css';
 import './styles/recap.css';

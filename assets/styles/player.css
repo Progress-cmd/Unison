@@ -638,8 +638,8 @@
     font-size: 12px;
 }
 
-/* The queue button only exists in the phone's full-screen player (see below). */
-.player-queue-toggle {
+/* « Paroles » and « File d'attente » only exist in the phone's full-screen player (see below). */
+.player-pills {
     display: none;
 }
 
@@ -697,9 +697,14 @@
         overscroll-behavior: contain;
     }
 
-    .player.is-expanded .player-queue-toggle {
+    .player.is-expanded .player-pills {
         grid-area: queue;
         justify-self: center;
+        display: flex;
+        gap: 8px;
+    }
+
+    .player-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -713,12 +718,17 @@
         cursor: pointer;
     }
 
-    .player.is-expanded .player-queue-toggle svg {
+    .player-pill svg {
         width: 18px;
         height: 18px;
     }
 
-    .player.is-expanded .player-queue-toggle[aria-pressed="true"] {
+    .player-pill:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    .player-pill[aria-pressed="true"] {
         border-color: var(--color-accent);
         color: white;
         background: rgb(255 255 255 / 8%);
@@ -726,7 +736,7 @@
 
     /* No other track in the queue: no button. */
     .player.is-expanded:has(.player-queue:empty) .player-queue-toggle {
-        visibility: hidden;
+        display: none;
     }
 }
 
@@ -988,6 +998,12 @@
     .player-tools {
         display: flex;
         flex: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .player:not(.is-mood) .player-lyrics {
+        display: none;
     }
 }
 
