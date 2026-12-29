@@ -11,6 +11,35 @@
     {{ form_row(form.name) }}
     <button type="submit" class="btn">Créer</button>
 {{ form_end(form) }}
+{# First: the reason to come here. This account's own, then the others'; only a few, or the rest of the
+   page would be a long way down. #}
+<h2>Nos playlists</h2>
+<ul class="playlist-list">
+    {% for playlist in playlists|slice(0, shown) %}
+        <li>
+            {% include "playlist/_playlist_row.html.twig" %}
+        </li>
+    {% else %}
+        <li>Aucune playlist</li>
+    {% endfor %}
+</ul>
+{% if playlists|length > shown %}
+    <details class="playlist-more">
+        <summary>
+            <span class="playlist-more-open">Voir les {{ playlists|length }} playlists</span>
+            <span class="playlist-more-close">Réduire</span>
+            {{ ux_icon('material-symbols:expand-more') }}
+        </summary>
+        <ul class="playlist-list">
+            {% for playlist in playlists|slice(shown) %}
+                <li>
+                    {% include "playlist/_playlist_row.html.twig" %}
+                </li>
+            {% endfor %}
+        </ul>
+    </details>
+{% endif %}
+
 {# Filled by their rules, for this account only (SmartTracks). #}
 <div class="smart-heading">
     <h2>Intelligentes</h2>
@@ -39,7 +68,7 @@
 {% endif %}
 
 {# Made by Unison from the library: every track of an artist or of a genre, kept apart from the
-   playlists below. #}
+   playlists above. #}
 {% if artistMixes is not empty or genreMixes is not empty %}
     <h2>100 %</h2>
     <p class="mixes-subtitle">Tous les titres d'un artiste ou d'un genre, tenus à jour tout seuls.</p>
@@ -71,15 +100,4 @@
         </ul>
     </details>
 {% endif %}
-
-<h2>Nos playlists</h2>
-<ul class="playlist-list">
-    {% for playlist in playlists %}
-        <li>
-            {% include "playlist/_playlist_row.html.twig" %}
-        </li>
-    {% else %}
-        <li>Aucune playlist</li>
-    {% endfor %}
-</ul>
 {% endblock %}
