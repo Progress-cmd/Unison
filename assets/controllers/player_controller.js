@@ -662,14 +662,27 @@ export default class extends Controller
         }
     }
 
-    // Escape with a window open over the player (options, audio settings): that window closes,
-    // the player stays open.
-    collapse(event)
+    // Escape, one step back at a time: the window open over the player (the browser closes it by itself),
+    // the mode « Ambiance », the queue on a phone, then the player.
+    escape()
     {
-        if (event?.type === 'keydown' && document.querySelector('dialog[open]')) {
+        const { classList } = this.element;
+
+        if (document.querySelector('dialog[open]') || !classList.contains('is-expanded')) {
             return;
         }
 
+        if (classList.contains('is-mood')) {
+            this.toggleMood();
+        } else if (classList.contains('is-queue-open')) {
+            this.setQueueOpen(false);
+        } else {
+            this.collapse();
+        }
+    }
+
+    collapse()
+    {
         this.setExpanded(false);
     }
 
@@ -1511,7 +1524,7 @@ export default class extends Controller
 
     setExpanded(expanded, animate = true)
     {
-        // Escape calls collapse() even when the player is already small: nothing to animate.
+        // A page change collapses the player even when it is already small: nothing to animate.
         if (expanded === this.element.classList.contains('is-expanded')) {
             return;
         }
