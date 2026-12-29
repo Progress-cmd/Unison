@@ -10,7 +10,8 @@
                 <p class="maintenance-value">Version {{ ytDlpVersion }}{% if ytDlpAge is not null %} · il y a {{ ytDlpAge }} jour{{ ytDlpAge > 1 ? 's' }}{% endif %}</p>
                 <p class="help-text">
                     {% if ytDlpOld %}<strong>Plus d'un mois et demi :</strong>{% endif %}
-                    YouTube change souvent ; reconstruire l'image prend la dernière version (<code>sudo update.sh unison --build</code> sur le serveur).
+                    YouTube change souvent : le worker cherche une nouvelle version chaque jour.
+                    {% if ytDlpOld %}Il n'y arrive peut-être plus : <code>sudo docker logs unison-worker</code>, ou <code>sudo update.sh unison --build</code> pour la prendre avec l'image.{% endif %}
                 </p>
             {% else %}
                 <p class="maintenance-value">yt-dlp ne répond pas sur ce serveur.</p>

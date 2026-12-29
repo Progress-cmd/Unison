@@ -24,5 +24,14 @@ if [ "$1" = "apache2-foreground" ]; then
     exec docker-php-entrypoint "$@"
 fi
 
+# Le worker télécharge : son yt-dlp doit être à jour.
+case "$*" in
+    *messenger:consume*)
+        if [ -n "$cookies_dir" ] && [ -d "$cookies_dir" ]; then
+            setpriv --reuid=www-data --regid=www-data --init-groups update-yt-dlp "$cookies_dir" || true
+        fi
+        ;;
+esac
+
 # Toute autre commande (le worker) tourne sous www-data.
 exec setpriv --reuid=www-data --regid=www-data --init-groups "$@"

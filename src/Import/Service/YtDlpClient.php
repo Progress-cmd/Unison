@@ -76,10 +76,18 @@ class YtDlpClient
         private readonly int $rateLimitPause = 15 * 60,
     ) {}
 
+    // The one the worker keeps up to date, next to the cookies (docker/update-yt-dlp.sh); else the image's.
+    private function binary(): string
+    {
+        $updated = $this->cookiesFile ? dirname($this->cookiesFile).'/yt-dlp' : null;
+
+        return $updated && is_executable($updated) ? $updated : 'yt-dlp';
+    }
+
     // The version installed: its date (2026.10.26). Null if yt-dlp doesn't answer.
     public function version(): ?string
     {
-        $process = new Process(['yt-dlp', '--version']);
+        $process = new Process([$this->binary(), '--version']);
         $process->setTimeout(10);
         $process->run();
 
@@ -132,7 +140,7 @@ class YtDlpClient
     private function run(array $arguments, bool $patient = true, int $timeout = 600): string
     {
         // --sleep-requests: a second between the requests of one extraction (yt-dlp's advice).
-        $commonArguments = ['yt-dlp', '--js-runtimes', 'quickjs', '--sleep-requests', '1'];
+        $commonArguments = [$this->binary(), '--js-runtimes', 'quickjs', '--sleep-requests', '1'];
 
         if ($this->cookiesFile && is_file($this->cookiesFile)) {
             array_push($commonArguments, '--cookies', $this->cookiesFile);

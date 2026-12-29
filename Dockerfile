@@ -83,12 +83,14 @@ RUN printf 'APP_ENV=prod\nDEFAULT_URI=https://unison.pi5.ovh\nMUSIC_DIR=/data/mu
  && chown -R www-data:www-data var public/covers
 
 COPY docker/entrypoint.sh /usr/local/bin/unison-entrypoint
-RUN chmod +x /usr/local/bin/unison-entrypoint
+COPY docker/update-yt-dlp.sh /usr/local/bin/update-yt-dlp
+RUN chmod +x /usr/local/bin/unison-entrypoint /usr/local/bin/update-yt-dlp
 
 # yt-dlp, la dernière version de GitHub (pas le paquet Debian : il doit suivre les changements de
 # YouTube de très près). Avec ADD, Docker revérifie le fichier à chaque construction et le reprend
 # dès qu'une version est sortie ; avec un RUN curl, il gardait en cache la première téléchargée.
-# En dernier : une nouvelle version ne refait que cette étape.
+# En dernier : une nouvelle version ne refait que cette étape. Ensuite, le worker la tient à jour
+# seul (update-yt-dlp.sh).
 ADD --chmod=755 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp /usr/local/bin/yt-dlp
 
 ENTRYPOINT ["unison-entrypoint"]
