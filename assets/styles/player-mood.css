@@ -183,7 +183,11 @@
         text-align: left;
     }
 
-    .player.is-mood.is-expanded :is(.player-add, .player-volume, .player-queue-toggle) {
+    .player.is-mood.is-expanded .player-track .player-artists {
+        justify-content: flex-start;
+    }
+
+    .player.is-mood.is-expanded :is(.player-add, .player-volume, .player-pills) {
         display: none;
     }
 
