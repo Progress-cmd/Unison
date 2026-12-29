@@ -10,6 +10,7 @@ use App\Import\Entity\ImportJob;
 use App\Import\Form\ImportType;
 use App\Import\Repository\ImportJobRepository;
 use App\Import\Service\ImportLauncher;
+use App\Import\Service\SharedLink;
 use App\Import\Service\TitleCleaner;
 use App\Import\Service\YouTubeMusicSearch;
 use App\Import\Service\YouTubeOEmbed;
@@ -34,7 +35,7 @@ final class ImportController extends AbstractController
     private const PLAYLIST_URL = 'https://www.youtube.com/playlist?list=';
 
     #[Route('/import', name: 'app_import')]
-    public function index(Request $request, ImportLauncher $importLauncher, #[CurrentUser] User $user, EntityManagerInterface $em, YouTubeOEmbed $youTubeOEmbed, LibrarySearch $librarySearch, FavoriteTrackRepository $favoriteTrackRepository): Response
+    public function index(Request $request, ImportLauncher $importLauncher, #[CurrentUser] User $user, EntityManagerInterface $em, YouTubeOEmbed $youTubeOEmbed, LibrarySearch $librarySearch, FavoriteTrackRepository $favoriteTrackRepository, ImportJobRepository $importJobRepository, TitleCleaner $titleCleaner, TrackRepository $trackRepository, MergedSourceRepository $mergedSourceRepository, AlbumRepository $albumRepository): Response
     {
         $form = $this->createForm(ImportType::class);
 
@@ -70,6 +71,29 @@ final class ImportController extends AbstractController
         // empty instead of running the last search again.
         $query = trim($request->query->getString('q'));
 
+        // From another app (ManifestController): YouTube puts the link in the text. Pasted in the search,
+        // it means the same.
+        $sent = trim(implode(' ', array_map($request->query->getString(...), ['share_url', 'share_text', 'share_title'])));
+        $link = SharedLink::find($sent.' '.$query);
+        $shared = null;
+
+        if ($link) {
+            $query = '';
+            $track = $link['playlist'] ? null : $trackRepository->findOneBy(['sourceUrl' => $link['url']]) ?? $mergedSourceRepository->findTrack($link['url']);
+            $album = $link['playlist'] ? $albumRepository->findOneBy(['sourceUrl' => $link['url']]) : null;
+            $about = $track || $album ? [] : $youTubeOEmbed->fetch($link['url']);
+            $shared = [
+                'track' => $track,
+                'album' => $album,
+                'item' => $link + [
+                    'title' => isset($about['title']) ? ($link['playlist'] ? $about['title'] : $titleCleaner->clean($about['title'])->title) : ($link['playlist'] ? 'Playlist YouTube' : 'Vidéo YouTube'),
+                    'author' => $about['author_name'] ?? null,
+                    'thumbnail' => $about['thumbnail_url'] ?? null,
+                ],
+                'queuedUrls' => $importJobRepository->findPendingUrls($user, [$link['url']]),
+            ];
+        }
+
         $results = [];
         $approximate = false;
 
@@ -82,6 +106,8 @@ final class ImportController extends AbstractController
         return $this->render('import/index.html.twig', [
             'form' => $form,
             'q' => $query,
+            'shared' => $shared,
+            'sharedNothing' => '' !== $sent && !$link,
             'results' => $results,
             'approximate' => $approximate,
             'favoriteIds' => $favoriteTrackRepository->findTrackIds($user),

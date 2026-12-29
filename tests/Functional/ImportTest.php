@@ -24,6 +24,41 @@ final class ImportTest extends AppTestCase
         self::assertSame([], $this->sent());
     }
 
+    // Shared from the YouTube app: shown, and imported only once asked.
+    public function testAsksBeforeImportingWhatIsShared(): void
+    {
+        $this->browser->loginUser($this->user());
+        $page = $this->browser->request('GET', '/import?share_text='.urlencode('Écoute ça https://youtu.be/dQw4w9WgXcQ?si=suivi'));
+
+        self::assertSame([], $this->sent());
+        $this->browser->submit($page->filter('.import-shared form')->form());
+        self::assertResponseIsSuccessful();
+        self::assertSame([ImportTrack::class], $this->sent());
+    }
+
+    public function testRecognizesWhatIsSharedAndAlreadyHere(): void
+    {
+        $user = $this->user();
+        $track = $this->track($user, 'Déjà là')->setSourceUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        $this->save($track);
+        $this->browser->loginUser($user);
+
+        // In the search too.
+        foreach (['share_url', 'q'] as $field) {
+            $page = $this->browser->request('GET', '/import?'.http_build_query([$field => 'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVM']));
+            self::assertSame('Déjà là', $page->filter('.import-shared .track-title')->text());
+            self::assertCount(0, $page->filter('.import-shared .youtube-import'));
+        }
+    }
+
+    public function testSaysWhenAShareHasNoLink(): void
+    {
+        $this->browser->loginUser($this->user());
+        $this->browser->request('GET', '/import?share_text='.urlencode('https://exemple.fr/musique'));
+
+        self::assertSelectorTextContains('.import-main [role=alert]', 'ne contient pas de lien');
+    }
+
     private function send(string $links): void
     {
         $this->browser->loginUser($this->user());

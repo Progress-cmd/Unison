@@ -13,6 +13,12 @@ class YouTubeOEmbed
 
     public function fetchTitle(string $url): ?string
     {
+        return $this->fetch($url)['title'] ?? null;
+    }
+
+    // title, author_name, thumbnail_url… Empty when YouTube doesn't know, or doesn't answer.
+    public function fetch(string $url): array
+    {
         try {
             $response = $this->httpClient->request(
                 'GET', 'https://www.youtube.com/oembed',
@@ -20,9 +26,9 @@ class YouTubeOEmbed
                 'timeout' => 2,
                 'max_duration' => 2]
             );
-            return $response->toArray()['title'] ?? null;
+            return $response->toArray();
         } catch (ExceptionInterface) {
-            return null;
+            return [];
         }
     }
 }

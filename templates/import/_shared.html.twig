@@ -1,0 +1,24 @@
+{# What was shared to Unison from another app, or a link typed in the search (ImportController). #}
+<section class="import-card import-shared" aria-label="Lien partagé">
+    <h2 class="import-heading">{{ shared.track or shared.album ? 'Déjà dans la bibliothèque' : 'Importer ce lien ?' }}</h2>
+    {% if shared.track %}
+        <ul class="track-list" data-controller="track-list" data-action="player:change@window->track-list#highlight">
+            {% include 'library/_track.html.twig' with {track: shared.track} %}
+        </ul>
+    {% elseif shared.album %}
+        <p class="import-shared-note"><a href="{{ path('app_albums_show', {id: shared.album.id}) }}">Voir l'album « {{ shared.album.title }} »</a></p>
+    {% else %}
+        <div class="track">
+            {% if shared.item.thumbnail %}
+                <img class="track-cover" src="{{ shared.item.thumbnail }}" alt="">
+            {% else %}
+                <div class="track-cover"></div>
+            {% endif %}
+            <div class="track-info">
+                <span class="track-title">{{ shared.item.title }}</span>
+                <span class="track-artists">{{ shared.item.playlist ? 'Playlist' }}{{ shared.item.playlist and shared.item.author ? ' · ' }}{{ shared.item.author }}</span>
+            </div>
+            {% include 'import/_youtube_import.html.twig' with {item: shared.item, queuedUrls: shared.queuedUrls} %}
+        </div>
+    {% endif %}
+</section>
