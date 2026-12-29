@@ -20,6 +20,8 @@ final class OutsideTracks
     // How many are ready ahead: at one in three, more than half an hour of radio.
     public const STOCK = 4;
     public const FILE_DAYS = 30;
+    // Two of ours, then one from outside.
+    public const ONE_IN = 3;
     private const DAYS_TO_KEEP = 2;
     // One in that many, among those of a radio, was already listened to in full: it comes back, and
     // that is how it can stay.
@@ -115,6 +117,23 @@ final class OutsideTracks
         $this->em->flush();
 
         return !$track->isPassing();
+    }
+
+    /**
+     * @param list<Track> $ours
+     * @param list<Track> $outside
+     *
+     * @return list<Track>
+     */
+    public static function mix(array $ours, array $outside): array
+    {
+        $mixed = [];
+
+        while ($ours || $outside) {
+            array_push($mixed, ...array_splice($ours, 0, self::ONE_IN - 1), ...array_splice($outside, 0, 1));
+        }
+
+        return $mixed;
     }
 
     public static function fileUntil(): \DateTimeImmutable

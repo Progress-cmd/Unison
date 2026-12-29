@@ -4,16 +4,18 @@ const KEY = 'unison.autoplay';
 // the network, and the next tries come with the next tracks.
 const LEFT = { radio: 6, autoplay: 3 };
 const SEEDS = 5;
-// Tracks of the library between two discoveries (RadioController::OUTSIDE).
+// Tracks of the library between two discoveries (OutsideTracks::ONE_IN).
 const OURS = 2;
 
-// The music that goes on by itself: the radio of a track, or, when « À la fin de la file, continuer »
-// is on, a queue that ends. It says when more tracks are needed and fetches them (RadioController.php);
-// the player puts them in its queue.
+// The music that goes on by itself: the radio of a track, some tiles of the home page, or, when « À la
+// fin de la file, continuer » is on, a queue that ends. It says when more tracks are needed and fetches
+// them (RadioController.php, StationController.php); the player puts them in its queue.
 export default class Radio
 {
-    // The track the radio started from ({ id, title }); null for an ordinary queue.
-    seed = null;
+    // Where the queue comes from, null for an ordinary one:
+    // the track of a radio, { id, title };
+    // a tile of the home page, { station, title, url, endless, mixed } (Station::origin()).
+    origin = null;
     autoplay = false;
     loading = false;
 
@@ -39,20 +41,36 @@ export default class Radio
         }
     }
 
+    // More tracks come as it goes, without end.
+    get endless()
+    {
+        return this.origin !== null && (!this.origin.station || this.origin.endless);
+    }
+
+    // One track in three comes from outside the library.
+    get mixed()
+    {
+        return this.origin !== null && (!this.origin.station || this.origin.mixed);
+    }
+
     needsMore(queue, index)
     {
         const left = queue.length - 1 - index;
 
-        return !this.loading && queue.length > 0 && (this.seed ? left < LEFT.radio : this.autoplay && left < LEFT.autoplay);
+        return !this.loading && queue.length > 0 && (this.endless ? left < LEFT.radio : this.autoplay && left < LEFT.autoplay);
     }
 
     // The next tracks, none if the network fails: asked again a little later.
     async more(queue)
     {
+        if (this.endless && this.origin.station) {
+            return this.ask(this.origin.url, [], queue);
+        }
+
         // A queue goes on like its last tracks. Those added here don't count: from one to the
         // next, the music would drift far from what was chosen.
         const chosen = queue.filter(track => !track.suggested);
-        const seeds = this.seed ? [this.seed] : (chosen.length ? chosen : queue).slice(-SEEDS);
+        const seeds = this.endless ? [this.origin] : (chosen.length ? chosen : queue).slice(-SEEDS);
 
         return this.ask(this.url, seeds, queue);
     }
@@ -83,7 +101,9 @@ export default class Radio
     // The discoveries ready for this radio, $count at most.
     discoveries(queue, count)
     {
-        return this.ask(`${this.url}/outside`, [this.seed], queue, `&count=${count}`);
+        return this.origin.station
+            ? this.ask(this.origin.url, [], queue, `&outside=${count}`)
+            : this.ask(`${this.url}/outside`, [this.origin], queue, `&count=${count}`);
     }
 
     async ask(url, seeds, queue, more = '')

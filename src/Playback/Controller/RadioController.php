@@ -30,8 +30,6 @@ final class RadioController extends AbstractController
     // The player keeps 500 tracks at most (PlaybackStateController): enough not to repeat itself.
     private const MAX = 500;
     private const BATCH = 9;
-    // Two of ours, then one from outside.
-    private const OUTSIDE = 3;
 
     // The next tracks of a radio, or of a queue that goes on by itself (player_controller.js):
     // ?seeds=12,45, the tracks to look like; &queued=…, those already in the queue.
@@ -42,7 +40,7 @@ final class RadioController extends AbstractController
         $seeds = array_slice($this->ids($request, 'seeds'), 0, 5);
 
         $queued = $this->ids($request, 'queued');
-        $outside = $this->pickOutside($user, $seeds, $queued, intdiv(self::BATCH, self::OUTSIDE));
+        $outside = $this->pickOutside($user, $seeds, $queued, intdiv(self::BATCH, OutsideTracks::ONE_IN));
         // More of ours when there aren't enough of the others.
         $ours = $seeds ? $radio->tracks($user, $seeds, $queued, self::BATCH - count($outside)) : [];
 
@@ -52,7 +50,7 @@ final class RadioController extends AbstractController
 
         $this->restock($user, $seeds, $queued, $outside);
 
-        return $this->json($this->queueItems->fromTracks($this->mix($ours, $outside)));
+        return $this->json($this->queueItems->fromTracks(OutsideTracks::mix($ours, $outside)));
     }
 
     // Those from outside the library alone, &count= of them at most: the first ones take a minute
@@ -63,7 +61,7 @@ final class RadioController extends AbstractController
     {
         $seeds = array_slice($this->ids($request, 'seeds'), 0, 5);
         $queued = $this->ids($request, 'queued');
-        $count = max(0, min($request->query->getInt('count'), intdiv(self::BATCH, self::OUTSIDE)));
+        $count = max(0, min($request->query->getInt('count'), intdiv(self::BATCH, OutsideTracks::ONE_IN)));
         $outside = $this->pickOutside($user, $seeds, $queued, $count);
 
         // None ready: they were already asked for, and this comes back every twenty seconds.
@@ -119,23 +117,6 @@ final class RadioController extends AbstractController
         if (count($this->outsideTracks->ready($user, $seeds, $taken)['new']) < OutsideTracks::STOCK) {
             $this->bus->dispatch(new FindOutsideTracks($user->getId(), $seeds, $taken));
         }
-    }
-
-    /**
-     * @param list<Track> $ours
-     * @param list<Track> $outside
-     *
-     * @return list<Track>
-     */
-    private function mix(array $ours, array $outside): array
-    {
-        $mixed = [];
-
-        while ($ours || $outside) {
-            array_push($mixed, ...array_splice($ours, 0, self::OUTSIDE - 1), ...array_splice($outside, 0, 1));
-        }
-
-        return $mixed;
     }
 
     /** @return list<int> */

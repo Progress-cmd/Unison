@@ -172,6 +172,52 @@
     outline-offset: 2px;
 }
 
+/* --- Tiles that start a queue (templates/shared/_stations.html.twig) --- */
+
+/* As small as the tracks at random they took the place of (.discover-grid, .track-card): a coloured
+   square with an icon instead of the cover. */
+/* On a phone, wide enough for their words to be read whole. */
+.station-grid {
+    grid-auto-columns: 260px;
+}
+
+.station-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: stretch;
+    width: 52px;
+    min-height: 52px;
+    background: var(--station-color);
+    color: #fff;
+}
+
+.station-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.station-detail {
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.station-random { --station-color: #8f3d27; }
+.station-mixed { --station-color: #2f5d62; }
+.station-fresh { --station-color: #5b4a8a; }
+.station-long-ago { --station-color: #7d5a10; }
+.station-never { --station-color: #4d6135; }
+.station-habits { --station-color: #2d4470; }
+.station-others { --station-color: #7d3355; }
+.station-rising { --station-color: #994510; }
+
+.track-card[aria-busy="true"] {
+    opacity: 0.6;
+}
+
 /* --- Side column --- */
 
 /* Favorites in a narrow column: the duration is the first thing to go. */
@@ -206,6 +252,16 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         padding-bottom: 0;
         overflow: visible;
+    }
+
+    /* Their words must be read whole: as many by row as fit. */
+    .station-grid {
+        grid-template-columns: repeat(auto-fill, minmax(max(256px, 22%), 1fr));
+    }
+
+    .station-icon {
+        width: 60px;
+        min-height: 60px;
     }
 
     .home .album-grid {

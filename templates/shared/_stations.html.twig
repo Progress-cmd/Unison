@@ -1,0 +1,46 @@
+{# The tiles that each start a queue (Playback\Station). Switched off, what was here before them: a few
+   tracks at random. The frame: the switch changes them without moving the page. #}
+<turbo-frame id="stations" target="_top">
+<section class="home-section" data-controller="stations">
+    <div class="home-section-header">
+        <h2>{{ tiles ? 'Lancer la musique' : 'À découvrir' }}</h2>
+        <form action="{{ path('app_stations_switch') }}" method="post" data-turbo-frame="stations">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('stations') }}">
+            <label class="switch">
+                Tuiles spéciales
+                <input type="checkbox" role="switch" name="on" value="1"{{ app.user.hasStations ? ' checked' }} data-action="stations#save">
+            </label>
+        </form>
+    </div>
+
+    {% if tiles %}
+        <ul class="discover-grid station-grid">
+            {% for tile in tiles %}
+                <li>
+                    <button
+                        type="button"
+                        class="track-card station-{{ tile.station.value }}"
+                        title="{{ tile.station.help }}"
+                        data-action="stations#play"
+                        data-stations-url-param="{{ path('app_station', {station: tile.station.value}) }}"
+                    >
+                        <span class="station-icon">{{ ux_icon(tile.station.icon) }}</span>
+                        <span class="track-info">
+                            <span class="track-title">{{ tile.title }}</span>
+                            <span class="station-detail">{{ tile.coming ? 'Elles se téléchargent…' : tile.station.detail }}</span>
+                        </span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <ul class="discover-grid" data-controller="discover">
+            {% for track in discoverTracks %}
+                <li>
+                    {% include "library/_track_card.html.twig" %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+</turbo-frame>

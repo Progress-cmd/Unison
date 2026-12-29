@@ -6,6 +6,8 @@
         track-list:play@window->player#play
         track-list:queue@window->player#extendQueue
         discover:play@window->player#play
+        stations:play@window->player#playStation
+        stations:empty@window->player#stationEmpty
         track-options:play-next@window->player#playNext
         track-options:add-to-queue@window->player#addToQueue
         track-options:radio@window->player#startRadio
@@ -357,7 +359,7 @@
                 <input type="checkbox" {{ app.user.discoveries ? 'checked' }} data-player-target="discoveries" data-action="player#setDiscoveries">
                 Des découvertes dans la radio
             </label>
-            <p class="audio-setting-note">Un titre sur trois vient d'en dehors de la bibliothèque. Sans, elle ne joue que ce qui y est déjà.</p>
+            <p class="audio-setting-note">Un titre sur trois vient d'en dehors de la bibliothèque. Sans, elle ne joue que ce qui y est déjà, et les tuiles de l'accueil qui en proposent disparaissent.</p>
         </section>
 
         <section class="audio-setting">
