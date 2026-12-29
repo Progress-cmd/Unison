@@ -55,6 +55,13 @@ class ImportJob
         return $this->url;
     }
 
+    public function setUrl(string $url): static
+    {
+        $this->url = $url;
+
+        return $this;
+    }
+
     public function getStatus(): ?ImportStatus
     {
         return $this->status;

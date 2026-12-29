@@ -18,6 +18,7 @@ final class PagesTest extends AppTestCase
         'app_login', 'app_logout', // LoginTest
         'app_reset_password', 'app_reset_password_token', // need the link of an email
         'app_track_stream', // PlayerTest
+        'app_import_spotify', 'app_import_spotify_search', // SpotifyTest
         'app_offline_track', // OfflineTest: needs a file
         'app_subsonic', // SubsonicTest
         'app_import_youtube', 'app_admin_maintenance_ytdlp', // start yt-dlp

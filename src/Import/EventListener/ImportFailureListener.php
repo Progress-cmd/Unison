@@ -6,6 +6,7 @@ use App\Admin\Entity\ErrorReport;
 use App\Admin\Enum\ErrorSource;
 use App\Import\Enum\ImportStatus;
 use App\Import\Message\ImportPlaylist;
+use App\Import\Message\ImportSpotifySong;
 use App\Import\Message\ImportTrack;
 use App\Import\Message\RepairTrack;
 use App\Import\Repository\ImportJobRepository;
@@ -37,7 +38,7 @@ class ImportFailureListener
             return;
         }
 
-        if (!$message instanceof ImportTrack && !$message instanceof ImportPlaylist) {
+        if (!$message instanceof ImportTrack && !$message instanceof ImportPlaylist && !$message instanceof ImportSpotifySong) {
             return;
         }
         $job = null !== $message->jobId ? $this->importJobRepository->find($message->jobId) : null;
@@ -47,7 +48,7 @@ class ImportFailureListener
             $job->setError(mb_substr($failure->getMessage(), 0, 255));
         }
 
-        $this->em->persist(new ErrorReport(ErrorSource::Import, $failure->getMessage(), $message->url, $job));
+        $this->em->persist(new ErrorReport(ErrorSource::Import, $failure->getMessage(), $message instanceof ImportSpotifySong ? $job?->getUrl() ?? $message->song->url : $message->url, $job));
 
         $this->em->flush();
     }
