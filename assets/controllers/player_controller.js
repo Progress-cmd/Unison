@@ -637,8 +637,6 @@ export default class extends Controller
             this.animate(() => {
                 this.setMood(mood);
                 this.setQueueOpen(false);
-                this.scrollToCurrent();
-                this.updateQueueLocate();
             });
         }
 
@@ -655,7 +653,7 @@ export default class extends Controller
     }
 
     // Escape, one step back at a time: the window open over the player (the browser closes it by itself),
-    // the mode « Ambiance », the queue on a phone, then the player.
+    // the mode « Ambiance », the queue, then the player.
     escape()
     {
         const { classList } = this.element;
@@ -685,7 +683,7 @@ export default class extends Controller
         this.setExpanded(false, false);
     }
 
-    // Phone, full screen: the queue takes the place of the cover, and back.
+    // Detailed player: the queue takes the place of the cover, and back.
     toggleQueue()
     {
         // The sliders of the mood leave it no room: back to the ordinary player, open on the queue.
@@ -1445,10 +1443,6 @@ export default class extends Controller
             this.element.style.transform = '';
             this.element.style.transition = '';
 
-            // On a computer the queue shows at once with the card.
-            this.scrollToCurrent();
-            this.updateQueueLocate();
-
             // From here: an animation calls apply() a little later, and the player must be open by then.
             if (expanded) {
                 this.dispatch('expand');
@@ -1561,7 +1555,7 @@ export default class extends Controller
             this.queuePanelTarget.scrollTop = scroll;
             this.renderedQueue = this.queue;
 
-            // Phone: the list gone, the cover takes its place back.
+            // The list gone, the cover takes its place back.
             if (!tracks.length) {
                 this.setQueueOpen(false);
             }
@@ -1576,7 +1570,6 @@ export default class extends Controller
 
         this.outsideTarget.hidden = !this.queue[this.index]?.outside;
 
-        // Nothing after the current track: nothing to clear.
         this.queueTitleTarget.textContent = this.queueName();
         // A radio has no end: no « 3 / 25 ».
         this.queuePositionTarget.textContent = this.radio.endless ? '' : `${this.index + 1} / ${this.queue.length}`;

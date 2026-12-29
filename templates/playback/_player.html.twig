@@ -177,8 +177,8 @@
         >
     </div>
 
-    {# One group, two looks: icons at the end of the bar on a computer, a row with their names at the bottom
-       of the phone's full screen. #}
+    {# One group, two looks: icons at the end of the computer's bar, a row with their names at the bottom
+       of the detailed player. #}
     <div class="player-tools">
         {# Its name also says when there are none (lyrics_controller.js). #}
         <button type="button" class="icon-btn" title="Paroles" aria-haspopup="dialog" data-action="lyrics#open">
@@ -186,7 +186,7 @@
             <span class="player-tool-name" data-lyrics-target="openText">Paroles</span>
         </button>
 
-        {# Phone only: shows the queue in place of the cover, so nothing needs scrolling. #}
+        {# Detailed player only: shows the queue in place of the cover, so nothing needs scrolling. #}
         <button
             type="button"
             class="icon-btn player-queue-toggle"

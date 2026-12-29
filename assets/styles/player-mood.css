@@ -196,14 +196,13 @@
         width: min(800px, calc(100vw - var(--sidebar-width) - 32px));
         grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr) auto;
         grid-template-areas:
-            "close tools tools options"
+            "close . . options"
             "mood cover cover cover"
             "mood track track favorite"
             "mood wave wave wave"
             "mood elapsed . duration"
             "mood controls controls controls"
-            "mood volume volume volume"
-            "mood upcoming upcoming upcoming";
+            "mood tools tools tools";
     }
 
     .player.is-mood.is-expanded .player-mood {

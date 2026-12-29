@@ -237,33 +237,31 @@
 
 /* --- Detailed card --- */
 
-/* From top to bottom: close and the tools, cover, title and heart, waveform, times,
-   controls, volume, then the queue. Its other look: player-mood.css. */
+/* From top to bottom: close and ⋮, cover, title and heart, waveform, times, controls, then the
+   buttons with their names. Nothing to scroll: the cover takes the space left by the other rows,
+   and the queue shows in its place behind the button « File ». A full screen on a phone, a card
+   at the bottom right on a computer. Its other look: player-mood.css. */
 .player.is-expanded {
     inset: 0;
     z-index: 10;
     height: auto;
     display: grid;
     grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) repeat(5, auto);
     grid-template-areas:
-        "close tools options"
+        "close . options"
         "cover cover cover"
         "track track favorite"
         "wave wave wave"
         "elapsed . duration"
         "controls controls controls"
-        "volume volume volume"
-        "upcoming upcoming upcoming";
-    /* Each row keeps the height of its content. Without it, Firefox squeezes the rows
-       when the screen is shorter than the card, and the controls cover the queue:
-       the card scrolls instead. */
-    grid-auto-rows: max-content;
-    align-content: safe center;
-    gap: 12px 16px;
-    padding: 24px;
+        "tools tools tools";
+    align-content: stretch;
+    gap: 10px 16px;
+    padding: calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));
     background: black;
     max-height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 .player.is-expanded .player-close {
@@ -280,12 +278,14 @@
 .player.is-expanded .track-cover {
     display: block;
     grid-area: cover;
-    justify-self: center;
-    /* Smaller on a short screen, so the controls stay in view without scrolling. */
-    width: min(260px, 100%, 34dvh);
+    place-self: center;
+    /* As big as the free space allows, square, never stretched. */
+    width: auto;
     height: auto;
+    max-width: min(100%, 340px);
+    max-height: 100%;
+    min-height: 0;
     aspect-ratio: 1;
-    margin-bottom: 4px;
     border-radius: 12px;
     box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
 }
@@ -385,27 +385,9 @@
     height: 28px;
 }
 
+/* In the audio settings. */
 .player.is-expanded .player-volume {
-    grid-area: volume;
-    justify-self: center;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: min(100%, 260px);
-}
-
-.player.is-expanded .player-volume svg {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    color: rgb(255 255 255 / 65%);
-}
-
-.player.is-expanded .player-volume input {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-    accent-color: var(--color-accent);
+    display: none;
 }
 
 /* iPhone and iPad: only the device's buttons change the volume. */
@@ -415,15 +397,22 @@
     display: none;
 }
 
-.player.is-expanded .player-queue-panel {
-    display: block;
-    grid-area: upcoming;
-    max-height: 180px;
-    margin-top: 8px;
-    overflow-y: auto;
+.player.is-expanded.is-queue-open .track-cover {
+    display: none;
 }
 
-.player.is-expanded .player-queue-panel:has(.player-queue:empty) {
+/* Exactly the cover's space (stretch: .player centres its items), scrolling inside. */
+.player.is-expanded.is-queue-open .player-queue-panel {
+    display: block;
+    grid-area: cover;
+    align-self: stretch;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* No other track in the queue: no button. */
+.player.is-expanded:has(.player-queue:empty) .player-queue-toggle {
     display: none;
 }
 
@@ -586,69 +575,6 @@
     font-size: 12px;
 }
 
-/* --- Phone: full-screen player that fits the screen --- */
-
-/* Nothing to scroll: the cover takes the space left by the other rows, and the queue
-   shows in the cover's place behind the button « File ». */
-@media (max-width: 1023px) {
-    .player.is-expanded {
-        grid-template-rows: auto minmax(0, 1fr) repeat(5, auto);
-        grid-template-areas:
-            "close . options"
-            "cover cover cover"
-            "track track favorite"
-            "wave wave wave"
-            "elapsed . duration"
-            "controls controls controls"
-            "tools tools tools";
-        align-content: stretch;
-        gap: 10px 16px;
-        padding: calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));
-        overflow: hidden;
-    }
-
-    /* As big as the free space allows, square, never stretched. */
-    .player.is-expanded .track-cover {
-        align-self: center;
-        width: auto;
-        height: auto;
-        max-width: min(100%, 340px);
-        max-height: 100%;
-        min-height: 0;
-        margin-bottom: 0;
-    }
-
-    .player.is-expanded .player-queue-panel {
-        display: none;
-    }
-
-    .player.is-expanded.is-queue-open .track-cover {
-        display: none;
-    }
-
-    /* Exactly the cover's space (stretch: .player centres its items), scrolling inside. */
-    .player.is-expanded.is-queue-open .player-queue-panel {
-        display: block;
-        grid-area: cover;
-        align-self: stretch;
-        max-height: none;
-        min-height: 0;
-        margin: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    /* The phone has its own buttons for it; also in the audio settings. */
-    .player.is-expanded .player-volume {
-        display: none;
-    }
-
-    /* No other track in the queue: no button. */
-    .player.is-expanded:has(.player-queue:empty) .player-queue-toggle {
-        display: none;
-    }
-}
-
 /* --- Phone: floating mini-player --- */
 
 /* A black rounded pill above the navigation bar: play, title and artists, next.
@@ -775,32 +701,18 @@
         box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
     }
 
-    /* The whole height of the window, and only the queue scrolls: one scrollbar, in the
-       list, instead of the card's and the list's one inside the other. */
+    /* Same right and bottom gap as the floating bar: the card grows from its corner. */
     .player.is-expanded {
-        /* Same right and bottom gap as the floating bar: the card grows from its corner. */
         inset: auto 16px 16px auto;
-        width: 340px;
-        height: calc(100dvh - 32px);
+        width: 360px;
+        height: min(690px, 100dvh - 32px);
         max-height: none;
         border-radius: 20px;
-        /* At least a few tracks of the queue: on a very short window, the card scrolls instead. */
-        grid-template-rows: repeat(7, auto) minmax(120px, 1fr);
-        align-content: stretch;
     }
 
-    .player.is-expanded .player-queue-panel {
-        align-self: stretch;
-        max-height: none;
-        min-height: 0;
-    }
-
-    /* No other track in the queue: the card shrinks to its content, centred at the bottom right. */
-    .player.is-expanded:has(.player-queue:empty) {
-        height: auto;
-        max-height: calc(100dvh - 32px);
-        grid-template-rows: none;
-        align-content: safe center;
+    /* Taller for the queue: the card grows upwards, the buttons don't move. */
+    .player.is-expanded.is-queue-open {
+        height: calc(100dvh - 32px);
     }
 
     .player-track {
@@ -868,20 +780,12 @@
 
 /* --- « Paramètres audio » --- */
 
-/* Lyrics, queue, mode « Ambiance », audio settings. On a computer, icons in the bar (after the volume)
-   and at the top of the detailed player, next to ⋮. On a phone, a row at the bottom of the full
-   screen, with their names; never in the mini-player. */
+/* Lyrics, queue, mode « Ambiance », audio settings. In the detailed player, a row at the bottom with
+   their names; in the computer's bar, icons after the volume; never in the phone's mini-player. */
 .player-tools {
     display: none;
     align-items: center;
     gap: 6px;
-}
-
-.player.is-expanded .player-tools {
-    display: flex;
-    grid-area: tools;
-    justify-self: end;
-    gap: 12px;
 }
 
 .player-tools .icon-btn {
@@ -898,22 +802,15 @@
     height: 22px;
 }
 
-.player.is-expanded .player-tools svg {
-    width: 24px;
-    height: 24px;
-}
-
 @media (min-width: 1024px) {
     .player-tools {
         display: flex;
         flex: none;
     }
+}
 
-    /* The queue is always in the card. */
-    .player-queue-toggle,
-    .player-tool-name {
-        display: none;
-    }
+.player:not(.is-expanded) :is(.player-queue-toggle, .player-tool-name) {
+    display: none;
 }
 
 /* On: lit, like the heart. */
@@ -926,55 +823,57 @@
     color: black;
 }
 
-@media (max-width: 1023px) {
-    .player.is-expanded .player-tools {
-        justify-self: stretch;
-        align-items: stretch;
-        gap: 0;
-        margin-top: 4px;
-        padding-top: 8px;
-        border-top: 1px solid rgb(255 255 255 / 14%);
-    }
+.player.is-expanded .player-tools {
+    display: flex;
+    grid-area: tools;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgb(255 255 255 / 14%);
+}
 
-    /* As wide as one another: they don't move when a name changes. */
-    .player-tools .icon-btn {
-        position: relative;
-        flex: 1 1 0;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        min-width: 0;
-        padding: 4px 0;
-        color: rgb(255 255 255 / 75%);
-        font-family: inherit;
-        font-size: 12px;
-        line-height: 1.3;
-        white-space: nowrap;
-    }
+/* As wide as one another: they don't move when a name changes. */
+.player.is-expanded .player-tools .icon-btn {
+    position: relative;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 4px 0;
+    border-radius: 8px;
+    color: rgb(255 255 255 / 75%);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
 
-    /* On: the icon in a white pill, the name lit. */
-    .player-tools svg {
-        box-sizing: content-box;
-        padding: 3px 14px;
-        border-radius: 999px;
-    }
+/* On: the icon in a white pill, the name lit. */
+.player.is-expanded .player-tools svg {
+    box-sizing: content-box;
+    width: 24px;
+    height: 24px;
+    padding: 3px 14px;
+    border-radius: 999px;
+}
 
-    .player-tools [aria-pressed="true"] {
-        background: none;
-        color: white;
-    }
+.player.is-expanded .player-tools :is([aria-pressed="true"], .icon-btn:not(:disabled):hover) {
+    background: none;
+    color: white;
+}
 
-    .player-tools [aria-pressed="true"] svg {
-        background: white;
-        color: black;
-    }
+.player.is-expanded .player-tools [aria-pressed="true"] svg {
+    background: white;
+    color: black;
+}
 
-    .player-tools .player-sleep {
-        position: absolute;
-        top: 0;
-        left: calc(50% + 16px);
-        font-size: 11px;
-    }
+.player.is-expanded .player-sleep {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 16px);
+    font-size: 11px;
 }
 
 /* The time left, beside the icon. */
