@@ -72,6 +72,46 @@
     color: var(--color-text-muted);
 }
 
+/* The rest of a long list, unfolded in place. */
+.playlist-more {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 24px;
+}
+
+.playlist-more summary {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--color-accent);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+
+.playlist-more summary::-webkit-details-marker {
+    display: none;
+}
+
+.playlist-more summary svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.2s ease;
+}
+
+.playlist-more[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.playlist-more[open] .playlist-more-open,
+.playlist-more:not([open]) .playlist-more-close {
+    display: none;
+}
+
 /* --- Playlist page header --- */
 
 .playlist-summary {
@@ -85,6 +125,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+/* Before what is done less often: download, edit… */
+.play-buttons {
+    margin-top: 12px;
 }
 
 /* « Lecture aléatoire »: its icon level with its text. */

@@ -25,6 +25,9 @@
         {% endif %}
         <span>{% if album.tracks|length == 0 %}Aucun titre{% elseif album.tracks|length == 1 %}1 titre{% else %}{{ album.tracks|length }} titres{% endif %}
         </span>
+        {% if album.tracks|length %}
+            {% include 'library/_play_buttons.html.twig' only %}
+        {% endif %}
         {% include 'library/_download.html.twig' with {kind: 'album', id: album.id, name: album.title, seconds: album.tracks|reduce((sum, track) => sum + track.duration, 0)} only %}
     </div>
 </div>

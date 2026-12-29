@@ -186,6 +186,11 @@ export default class extends Controller
         this.queue = tracks;
         this.index = index;
 
+        // « Lire » or « Lecture aléatoire », at the top of a list.
+        if (typeof event.detail.shuffle === 'boolean') {
+            this.setShuffle(event.detail.shuffle);
+        }
+
         this.arrangeQueue();
 
         this.loadCurrent();

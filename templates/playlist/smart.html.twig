@@ -32,9 +32,13 @@
 
         {% include 'library/_download.html.twig' with {kind: 'smart', id: playlist.id, name: playlist.name, seconds: list.seconds} only %}
 
-        <div class="playlist-actions" data-controller="discover">
+        <div class="playlist-actions" data-controller="discover list-play">
             {% if count %}
-                <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_smart_playlist_play', {id: playlist.id}) }}">
+                <button type="button" class="btn" data-action="list-play#play" data-list-play-shuffle-param="false">
+                    {{ ux_icon('material-symbols:play-arrow') }}
+                    Lire
+                </button>
+                <button type="button" class="btn btn-secondary" data-action="discover#play" data-discover-url-param="{{ path('app_smart_playlist_play', {id: playlist.id}) }}">
                     {{ ux_icon('material-symbols:shuffle') }}
                     Lecture aléatoire
                 </button>

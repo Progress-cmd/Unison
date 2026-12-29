@@ -24,8 +24,12 @@
             tenue à jour par Unison
         </div>
         {% include 'library/_download.html.twig' with {kind: kind, id: subject.id, name: '100 % ' ~ subject.name, seconds: seconds} only %}
-        <div class="playlist-actions" data-controller="discover">
-            <button type="button" class="btn" data-action="discover#play" data-discover-url-param="{{ path('app_mix_play', {kind: kind, id: subject.id}) }}">
+        <div class="playlist-actions" data-controller="discover list-play">
+            <button type="button" class="btn" data-action="list-play#play" data-list-play-shuffle-param="false">
+                {{ ux_icon('material-symbols:play-arrow') }}
+                Lire
+            </button>
+            <button type="button" class="btn btn-secondary" data-action="discover#play" data-discover-url-param="{{ path('app_mix_play', {kind: kind, id: subject.id}) }}">
                 {{ ux_icon('material-symbols:shuffle') }}
                 Lecture aléatoire
             </button>

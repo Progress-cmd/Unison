@@ -15,14 +15,26 @@ export default class extends Controller
 
     play(event)
     {
-        const tracks = this.trackTargets.map(row => JSON.parse(row.dataset.track));
-
         // The position of the row in the list: rows come and go (favourite removed, more loaded).
-        const index = this.trackTargets.indexOf(event.currentTarget.closest('[data-track-list-target="track"]'));
+        this.start(this.trackTargets.indexOf(event.currentTarget.closest('[data-track-list-target="track"]')));
+    }
+
+    // The buttons at the top of the page (list_play_controller.js): the whole list, in its order or not.
+    playAll(shuffle)
+    {
+        if (this.trackTargets.length) {
+            this.start(shuffle ? Math.floor(Math.random() * this.trackTargets.length) : 0, shuffle);
+        }
+    }
+
+    // shuffle: turned on or off with it, left as it is when not said.
+    start(index, shuffle = null)
+    {
+        const tracks = this.trackTargets.map(row => JSON.parse(row.dataset.track));
 
         // Plays at once with the rows on the page (a phone only lets sound start right after
         // the tap), then the whole list takes over when it arrives.
-        this.dispatch('play', { detail: { tracks: tracks, index: index } });
+        this.dispatch('play', { detail: { tracks, index, shuffle } });
 
         if (this.hasQueueUrlValue && this.element.querySelector('[data-infinite-scroll-target="more"]')) {
             this.loadWholeList(index);
