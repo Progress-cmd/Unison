@@ -58,6 +58,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => 0])]
     private int $listeningMilestone = 0;
 
+    // Whether the radio may play tracks from outside the library (Playback\Outside).
+    #[ORM\Column(options: ['default' => true])]
+    private bool $discoveries = true;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -205,6 +209,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function enable(): static
     {
         $this->disabledAt = null;
+
+        return $this;
+    }
+
+    public function hasDiscoveries(): bool
+    {
+        return $this->discoveries;
+    }
+
+    public function setDiscoveries(bool $discoveries): static
+    {
+        $this->discoveries = $discoveries;
 
         return $this;
     }

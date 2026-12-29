@@ -58,6 +58,7 @@ export default class extends Controller
         'volumeValue',
         'leveling',
         'autoplay',
+        'discoveries',
         'crossfadeValue',
         'crossfadeChoice',
         'mood',
@@ -70,6 +71,7 @@ export default class extends Controller
         loadUrl: String,
         randomUrl: String,
         radioUrl: String,
+        discoveriesUrl: String,
         favoriteUrl: String,
         listenUrl: String,
         outsideUrl: String,
@@ -219,6 +221,43 @@ export default class extends Controller
         this.refill();
     }
 
+    // « Des découvertes dans la radio »: kept with the account. Without, those still to come leave
+    // the queue at once.
+    async setDiscoveries(event)
+    {
+        const on = event.target.checked;
+        const response = await fetch(this.discoveriesUrlValue, {
+            method: 'POST',
+            body: JSON.stringify({ on, _token: doubleSubmitToken(this.saveTokenValue) }),
+        }).catch(() => null);
+
+        // Not saved: the box says what is.
+        if (!response?.ok || response.redirected) {
+            this.discoveriesTarget.checked = !on;
+            this.notify('Réglage non enregistré : pas de connexion.');
+
+            return;
+        }
+
+        if (on || !this.queue.length) {
+            this.slipDiscoveries();
+
+            return;
+        }
+
+        const current = this.queue[this.index];
+        const gone = new Set(this.queue.slice(this.index + 1).filter(track => track.outside));
+
+        if (gone.size) {
+            const without = list => list.filter(track => !gone.has(track));
+
+            this.sourceQueue = without(this.sourceQueue);
+            this.queue = this.shuffle ? without(this.queue) : this.sourceQueue;
+            this.queueEdited(current);
+            this.refill();
+        }
+    }
+
     // The discoveries of a radio come after it starts, one by one: each goes into the queue as soon as
     // it is ready, not at its end, half an hour away.
     async slipDiscoveries()
@@ -226,7 +265,7 @@ export default class extends Controller
         const { seed } = this.radio;
 
         // One request at a time: two could bring the same track.
-        if (!seed || this.radio.loading || this.repeat === 'all') {
+        if (!seed || !this.discoveriesTarget.checked || this.radio.loading || this.repeat === 'all') {
             return;
         }
 

@@ -33,6 +33,7 @@
     data-player-load-url-value="{{ path('app_playback_state_load') }}"
     data-player-random-url-value="{{ path('app_random_mix') }}"
     data-player-radio-url-value="{{ path('app_radio') }}"
+    data-player-discoveries-url-value="{{ path('app_radio_discoveries') }}"
     data-player-favorite-url-value="{{ path('app_favorite_state') }}"
 >
     <button
@@ -351,7 +352,12 @@
                 <input type="checkbox" data-player-target="autoplay" data-action="player#setAutoplay">
                 À la fin de la file, continuer
             </label>
-            <p class="audio-setting-note">Avec des titres proches des derniers, dont quelques découvertes, au lieu de s'arrêter.</p>
+            <p class="audio-setting-note">Avec des titres proches des derniers, au lieu de s'arrêter.</p>
+            <label class="audio-setting-check">
+                <input type="checkbox" {{ app.user.discoveries ? 'checked' }} data-player-target="discoveries" data-action="player#setDiscoveries">
+                Des découvertes dans la radio
+            </label>
+            <p class="audio-setting-note">Un titre sur trois vient d'en dehors de la bibliothèque. Sans, elle ne joue que ce qui y est déjà.</p>
         </section>
 
         <section class="audio-setting">

@@ -10,6 +10,7 @@ use App\Playback\Message\FindOutsideTracks;
 use App\Playback\Outside\OutsideTracks;
 use App\Playback\Radio\Radio;
 use App\Playback\Service\QueueItems;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,6 +74,22 @@ final class RadioController extends AbstractController
         return $this->json($this->queueItems->fromTracks($outside));
     }
 
+    // « Des découvertes dans la radio », in « Paramètres audio »: for the account, on all its devices.
+    #[Route('/radio/discoveries', name: 'app_radio_discoveries', methods: ['POST'])]
+    public function discoveries(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user): Response
+    {
+        $data = $request->toArray();
+
+        if (!$this->isCsrfTokenValid('playback_state', $data['_token'] ?? '')) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $user->setDiscoveries((bool) ($data['on'] ?? true));
+        $em->flush();
+
+        return new Response(null, 204);
+    }
+
     /**
      * @param list<int> $seeds
      * @param list<int> $queued
@@ -81,7 +98,7 @@ final class RadioController extends AbstractController
      */
     private function pickOutside(User $user, array $seeds, array $queued, int $count): array
     {
-        return $this->trackRepository->findByIdsInOrder($this->outsideTracks->pick($user, $seeds, $queued, $count));
+        return $user->hasDiscoveries() ? $this->trackRepository->findByIdsInOrder($this->outsideTracks->pick($user, $seeds, $queued, $count)) : [];
     }
 
     /**
@@ -93,6 +110,10 @@ final class RadioController extends AbstractController
      */
     private function restock(User $user, array $seeds, array $queued, array $outside): void
     {
+        if (!$user->hasDiscoveries()) {
+            return;
+        }
+
         $taken = [...$queued, ...array_map(fn (Track $track) => $track->getId(), $outside)];
 
         if (count($this->outsideTracks->ready($user, $seeds, $taken)['new']) < OutsideTracks::STOCK) {

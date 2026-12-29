@@ -87,6 +87,23 @@ final class OutsideTracksTest extends AppTestCase
         self::assertSame(['Deuxième'], $ask(3, (string) $first->getId()));
     }
 
+    public function testStayOutWhenTheAccountDoesntWantThem(): void
+    {
+        [$user, $other] = [$this->user(), $this->user('Camille')];
+        $seed = $this->track($user);
+        $this->track($user, 'Nôtre');
+        $this->outside($user, $seed, 'Inconnue');
+        $this->browser->loginUser($user);
+        self::assertSame(204, $this->postJson('/radio/discoveries', ['on' => false, '_token' => $this->playerToken()]));
+
+        $this->browser->loginUser($this->em()->find(User::class, $user->getId()));
+        self::assertSame(['Nôtre'], array_column($this->radio($seed), 'title'));
+        self::assertNotContains(FindOutsideTracks::class, $this->sent('background'));
+
+        $this->browser->loginUser($this->em()->find(User::class, $other->getId()));
+        self::assertContains('Inconnue', array_column($this->radio($seed), 'title'));
+    }
+
     public function testKeepTheirPlaceInTheQueueAndTheListens(): void
     {
         $user = $this->user();
